@@ -1,0 +1,717 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1.1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+
+\newcommand{\meet}{\mathbin{\wedge}}
+\newcommand{\join}{\mathbin{\vee}}
+\newcommand{\bigmeet}{\bigwedge}
+\newcommand{\bigjoin}{\bigvee}
+\newcommand{\cF}{\mathcal F}
+\newcommand{\cL}{\mathcal L}
+\newcommand{\cM}{\mathcal M}
+\newcommand{\cO}{\mathcal O}
+\newcommand{\cK}{\mathcal K}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\diam}{\operatorname{diam}}
+\newcommand{\rad}{\operatorname{rad}}
+\newcommand{\Fix}{\operatorname{Fix}}
+\newcommand{\Span}{\operatorname{span}}
+\newcommand{\1}{\mathbf 1}
+
+\title{Almost Invariant Elements in Modular Lattices and Subspaces}
+\author{Alexander Polishchuk and Jack Ryan}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let a group act on a modular lattice $L$ and let $(a_x)$ be a family permuted by the action with $d(a_x,a_y)=\ell[a_x\meet a_y,a_x]\le r$. For a single orbit we construct an invariant element at rank distance at most $2r-1$, either when the orbit is finite (for any $L$) or when $L$ has finite rank (for any group, via circumcenters in the $\mathrm{CAT}(0)$ orthoscheme complex); this is sharp for infinitely many $r$. For arbitrary families, groups, and lattices, multi-level submodular minimization produces an invariant element $w$ with $d(w,a_x)\le r$, $d(a_x,w)\le r(r+1)$, and an invariant finite join of finite meets $D$ with $d(D,a_x)\le r$, $d(a_x,D)=O(r^2\log r)$. For subspaces this proves the polynomial conjecture of Kazhdan and Polishchuk in the exact form of their Theorem~A; projective planes show that over any division ring of characteristic different from $2$, the second bound must be at least $r^2$, ruling out a linear bound. We also show that the finite-sum-of-intersections form forces total error of order $r\log r/\log\log r$, that total error $2r$ is not attainable invariantly for multi-orbit families, and that the majority subspace fails already for $r=1$. The subspace-lattice and submodule-lattice family theorems, the finite-height modular-lattice forms, the quadratic lower bound, and the $r=1$ counterexample are formally verified in Lean~4.
+\end{abstract}
+
+\section{Introduction and main results}\label{sec:intro}
+
+Let $V$ be a vector space (possibly infinite-dimensional) over a division ring $k$. For a pair of subspaces $A,B\subset V$ we write
+\[
+ d(A,B):=\dim_k\frac{A}{A\cap B},\qquad \delta(A,B):=d(A,B)+d(B,A).
+\]
+Assume a group $G$ acts linearly on $V$, and let $(A_x)_{x\in X}$ be a $G$-invariant family of subspaces in $V$ satisfying $d(A_x,A_y)\le r$ for all $x,y\in X$ for some fixed $r\ge1$.
+A natural question is whether there exists a $G$-invariant subspace $W\subset V$ such that for all $x$ one has $\delta(A_x,W)\le c(r)$ for some function $r\mapsto c(r)$. In the case when the family is a single $G$-orbit $(gA)_{g\in G}$, the assumption should be viewed as an approximate invariance of a subspace $A\subset V$ under the action of $G$, and we are asking whether every approximately $G$-invariant subspace is close to a $G$-invariant subspace.
+
+Approximate invariance under group actions has been studied across several algebraic settings, including subgroups close to normal subgroups~\cite{BL}, subsets close to invariant subsets~\cite{BPP,Neumann}, near-invariant subspaces for matrix groups in the case $r=1$~\cite{MOR}, and general almost invariant families in the sense of Wagner~\cite{Wagner}. In particular, Neumann~\cite{Neumann} proved that for a single orbit $(gA)_{g\in G}$ of subsets such that $|A\setminus gA|\le r$, there exists an invariant subset within distance $2r-1$, and that this bound is sharp.
+
+For the above question in the vector-space setting, Kazhdan and Polishchuk~\cite{KP} 
+%gave an explicit quantitative form of Wagner's theorem: if a group $G$ acts linearly on $V$ and $(A_x)_{x\in X}$ is a $G$-invariant family of subspaces satisfying $d(A_x,A_y)\le r$ for all $x,y\in X$ ($r\ge1$), then there exists a $G$-invariant subspace $W$, expressible as a finite sum of finite intersections of members $A_x$, such that
+proved existence of $W$, expressible as a finite sum of finite intersections of members $A_x$, such that
+\begin{equation}\label{eq:kp-original}
+ d(W,A_x)\le r,\qquad d(A_x,W)\le r(r+1)^{r+1}\qquad (x\in X).
+\end{equation}
+%After proving~\eqref{eq:kp-original}, Kazhdan and Polishchuk 
+It was further conjectured in \cite{KP} that $r(r+1)^{r+1}$ can be improved to a polynomial (possibly linear) function of $r$, at least when $G$ is finite. Also, at the end of \cite[Section~3]{KP} the question is raised whether for a finite group $G$ the explicit majority subspace
+\begin{equation}\label{eq:kp-majority}
+ W_{\mathrm{maj}}:=\sum_{\substack{S\subset G\\ |S|>|G|/2}}\;\bigcap_{g\in S} gA
+\end{equation}
+satisfies a polynomial (or linear) bound in terms of $r$.
+
+In this paper we settle the polynomial conjecture and the majority question of~\cite{KP} (in the positive and in the negative, respectively), and establish several related 
+quantitative bounds, working in the framework of modular lattices (see Section~\ref{sec:mod-lat} for some background).
+%across the natural modular-lattice regimes. 
+The behavior separates sharply along three axes: (1) bounding the \emph{total rank distance} $\delta$ versus imposing the \emph{one-sided constraint} $d(W,A_x)\le r$; (2) allowing an arbitrary invariant element versus requiring a finite join of finite meets (a finite sum of finite intersections in the subspace lattice); and (3) a single orbit versus a multi-orbit family.
+
+Throughout the paper, the almost-invariance parameter $r$ is a nonnegative integer ($r\in\mathbb Z_{\ge0}$).
+
+\medskip
+\noindent\textbf{Summary of main results.}
+Let $L$ be a modular lattice, with directed distance $d(x,y)=\ell[x\meet y,x]$ and symmetric rank distance $\delta(x,y)=d(x,y)+d(y,x)$ whenever the relevant intervals have finite length (see Section~\ref{sec:mod-lat}).
+
+\begin{enumerate}[label=\textup{(\arabic*)}]
+\item \emph{Total distance $2r-1$ for a single orbit (lattice analogue of Neumann's theorem).}
+Let $G$ act by lattice automorphisms on $L$ and let $a\in L$ satisfy $d(a,ga)\le r$ for all $g\in G$, with $r\ge1$.
+\begin{itemize}
+\item If the orbit $G\cdot a$ is finite of size $m>1$ (with no finite-rank assumption on $L$), there is a canonical $G$-fixed element $a_0\in L$ with 
+$$\delta(a,a_0)\le\lfloor 2r(m-1)/m\rfloor\le 2r-1$$ 
+(Theorem~\ref{thm:finite-group}).
+\item If $L$ has finite rank $n$ and $G$ is arbitrary, there is a $G$-fixed element $a_0\in L$ with 
+$$\delta(a,a_0)\le\lfloor 2nr/(n+1)\rfloor\le 2r-1$$ 
+(Theorem~\ref{thm:finite-rank}), and for $n\ge1$ in fact $\delta(a,a_0)\le\lfloor 2(n-1)r/n\rfloor$ (Remark~\ref{rem:rank-slice}).
+\end{itemize}
+The bound $2r-1$ is sharp for infinitely many $r$ ($r=2^{d-2}$, $d\ge2$) already for complex representations of $\mathrm{GL}_d(\mathbb F_2)$ (Proposition~\ref{prop:2r-1-sharp}).
+
+\item \emph{Polynomial Theorem~A for arbitrary families, groups, and dimensions.}
+Let $(a_x)_{x\in X}$ be a nonempty family in an arbitrary modular lattice $L$ with $d(a_x,a_y)\le r$ for all $x,y\in X$ (neither finiteness of the group, finiteness of the orbit, nor finite rank of $L$ is assumed). Let $H$ be the group of all order automorphisms of $L$ permuting the member set $\cF=\{a_x:x\in X\}$. Then:
+\begin{itemize}
+\item There is an $H$-fixed element $w\in L$ with $d(w,a_x)\le r$ and $d(a_x,w)\le r(r+1)$ for all $x\in X$ (Theorem~\ref{thm:one-sided}).
+\item There is an $H$-fixed element $D\in L$ that is a \emph{finite join of finite meets} of members of $\cF$, satisfying
+\[
+ d(D,a_x)\le r,\qquad d(a_x,D)\le rK_r\le r^2(r+1)\qquad (x\in X),
+\]
+where $K_r=\sum_{j=1}^r\lceil(r+1)/j\rceil\le r(H_r+1)=O(r\log r)$ (Theorem~\ref{thm:poly-A}).
+This establishes the polynomial conjecture of~\cite{KP} for arbitrary groups, arbitrary division rings, and arbitrary infinite dimension, including semilinear (e.g.\ Galois) actions as in \cite[Theorem~B]{KP}.
+\item For total distance, there is an $H$-fixed finite join of finite meets $D$ with 
+$$\delta(D,a_x)\le 2r-1+r(1+\lfloor\log_2(2r)\rfloor)$$ 
+(Corollary~\ref{cor:si-total-upper}), and an arbitrary $H$-fixed element $w$ with $\delta(a_x,w)\le 3r$ for all $x\in X$ (Theorem~\ref{thm:3r}).
+\end{itemize}
+
+\item \emph{Lower bounds and remaining gaps.}
+\begin{itemize}
+\item For every prime power $q$ and every division ring $k$ with $\operatorname{char}k\ne2$, there is a single finite-group orbit of subspaces with $r=q$ such that every invariant subspace $W$ satisfying $d(W,A_x)\le r$ has $d(A_x,W)=q^2=r^2$ (Theorem~\ref{thm:quadratic-lower}). Thus the linear improvement suggested in~\cite{KP} is false in the one-sided form of Theorem~A, and $r(r+1)$ is asymptotically optimal (while the gap between $r^2$ and $rK_r$ for finite sums of finite intersections, and the case $\operatorname{char}k=2$, remain open).
+\item There exist single orbits of finite cyclic groups for which every invariant finite sum of finite intersections $W$ satisfies $\delta(A,W)\ge c\,r\log r/\log\log r$ (Theorem~\ref{thm:si-total-lower}), matching an upper bound $(1+o(1))r\log r/\log\log r$ for finite orbits over any division ring (Theorem~\ref{thm:si-single-orbit-upper}).
+\item Define $C_{\mathrm{inv}}$ to be the infimum of constants $C$ such that every finite-diameter family in a modular lattice admits an $H$-fixed $w$ with $\delta(a_x,w)\le Cr$ for all $x$. For general multi-orbit families, $2r$ is not attainable: there is a finite linear family with ratio $2+2/17475$ (Theorem~\ref{thm:family-lower}), so $2+2/17475\le C_{\mathrm{inv}}\le 3$. Determining the exact value of $C_{\mathrm{inv}}$ remains open.
+\end{itemize}
+
+\item \emph{Failure of the symmetric order-statistic subspaces $A_m$ and majority formula~\eqref{eq:kp-majority}.}
+For $r=2$, we construct a family of finite-dimensional representations of finite abelian groups $C_N\times C_t$ for which \emph{every} symmetric order-statistic subspace $A_m=\sum_{|S|=m}\bigcap_{i\in S}V_i$ has defect at least $t-1$, while an invariant subspace $X$ lies at total distance $2$ (Proposition~\ref{prop:Am-counterexample}). For the specific majority formula~\eqref{eq:kp-majority}, a Vandermonde hyperplane action of cyclic groups already gives $r=1$ with $W_{\mathrm{maj}}=0$ and arbitrarily large $\dim A$ (Proposition~\ref{prop:r1-majority}).
+\end{enumerate}
+
+The subspace-lattice and submodule-lattice forms of Theorems~\ref{thm:one-sided} and~\ref{thm:poly-A}, finite-height modular-lattice versions, finite-group single-orbit bounds, the quadratic lower bound (Theorem~\ref{thm:quadratic-lower}), and Proposition~\ref{prop:r1-majority} are formally verified in Lean~4; see Section~\ref{sec:lean} for the exact scope and declaration map.
+
+\medskip
+\noindent\textbf{Author contributions and acknowledgments.}
+The finite-orbit minimization theorem, the finite-rank $\mathrm{CAT}(0)$ orthoscheme proof, and the $r=2$ counterexample to all $A_m$ are due to the first author. The arbitrary-group infinite-dimension family theorems, the polynomial Theorem~A contraction argument, the lower bounds of Section~\ref{sec:lower-bounds}, the $r=1$ majority counterexample, and the Lean~4 formalizations are due to the second author. We thank David Kazhdan for helpful comments and questions.
+
+The work of A.P. was supported in part by the NSF grant DMS-2349388, by the Simons Travel grant MPS-TSM-00002745,
+and the grant of access to OpenAI models through the ChatGPT for Academic Researchers program.
+
+
+\smallskip
+\noindent\emph{AI-assistance disclosure.} AI models were used as research and formalization assistants during the preparation of this work (ChatGPT for the first author's initial note and editorial review; Claude Opus~5.5, Claude Fable~5.2, GPT-6.2 Astra, and Gemini~4 Neon for the second author's proofs, counterexamples, and Lean~4 formalizations). All proofs in this manuscript have been reviewed and checked by the authors, and the formally verified statements in Section~\ref{sec:lean} are machine-checked in Lean~4.
+
+\section{Background on modular lattices and orthoscheme complexes}\label{sec:background}
+
+\subsection{Modular lattices, commensurability, and rank distance}\label{sec:mod-lat}
+
+A lattice $L$ is \emph{modular} if
+\begin{equation}\label{eq:modular-law}
+ x\le z\quad\Longrightarrow\quad x\join(y\meet z)=(x\join y)\meet z.
+\end{equation}
+For $x\le y$, write $[x,y]=\{z\in L:x\le z\le y\}$, and let $\ell[x,y]\in\mathbb Z_{\ge0}\cup\{\infty\}$ denote its length (the supremum of lengths of finite chains in $[x,y]$). A \emph{modular lattice of finite rank $n$} means a bounded finite-length modular lattice with least element $0$, greatest element $1$, and $n=\ell[0,1]$.
+
+The modular law yields the standard transposition isomorphism
+\begin{equation}\label{eq:transposition}
+ [x\meet y,y]\xrightarrow{\ \sim\ }[x,x\join y],\qquad z\longmapsto x\join z,
+\end{equation}
+with inverse $w\mapsto w\meet y$. By Jordan--H\"older for modular lattices~\cite{Birkhoff}, if $[p,q]$ and $[q,x]$ have finite length for $p\le q\le x$, then $[p,x]$ has finite length and $\ell[p,x]=\ell[p,q]+\ell[q,x]$. In particular, every finite-length interval in $L$ is graded. If $L$ has a least element $0$ and finite length, its rank function $\rho(x)=\ell[0,x]$ satisfies the valuation identity
+\begin{equation}\label{eq:rank-valuation}
+ \rho(x)+\rho(y)=\rho(x\meet y)+\rho(x\join y).
+\end{equation}
+
+To treat arbitrary (possibly infinite-rank) modular lattices uniformly, define for any $x,y\in L$ the \emph{directed distance}
+\[
+ d(x,y):=\ell[x\meet y,x]=\ell[y,x\join y]\in\mathbb Z_{\ge0}\cup\{\infty\}
+\]
+(so a hypothesis $d(x,y)\le r$ with $r\in\mathbb Z_{\ge0}$ automatically implies that $[x\meet y,x]$ has finite length).
+Say that $x,y\in L$ are \emph{commensurable} if both $d(x,y)$ and $d(y,x)$ are finite; in that case $[x\meet y,x\join y]$ has finite length and we define the \emph{rank distance} and \emph{relative index} by
+\begin{equation}\label{eq:delta-def}
+ \delta(x,y):=d(x,y)+d(y,x)=\ell[x\meet y,x\join y],\qquad [x:y]:=d(x,y)-d(y,x).
+\end{equation}
+When $L$ has finite rank, $d(x,y)=\rho(x)-\rho(x\meet y)$, $\delta(x,y)=\rho(x\join y)-\rho(x\meet y)$, and $[x:y]=\rho(x)-\rho(y)$. When $L$ is the lattice of subspaces of a vector space $V$ over a division ring $k$, $d(X,Y)=\dim_k X/(X\cap Y)$ and $\delta(X,Y)=\dim_k X/(X\cap Y)+\dim_k Y/(X\cap Y)$.
+
+\begin{lemma}[Commensurability sublattice and submodularity]\label{lem:uncrossing}
+Fix $a_*\in L$, and let $\cL=\cL(a_*)\subseteq L$ be the set of elements commensurable with $a_*$.
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item $\cL$ is a sublattice of $L$, and every finite nonempty subset $F\subset\cL$ lies in the bounded finite-length interval $[\bigmeet F,\bigjoin F]\subseteq\cL$.
+\item Directed triangle inequality: $d(x,z)\le d(x,y)+d(y,z)$ for all $x,y,z\in\cL$.
+\item Relative index is additive and modular: $[x:z]=[x:y]+[y:z]$ and $[x\join y:z]+[x\meet y:z]=[x:z]+[y:z]$.
+\item Submodularity of $d(\cdot,\cdot)$ in the second argument and of $\delta$: for all $x,y,z\in\cL$,
+\begin{equation}\label{eq:submod-d}
+ d(z,x\meet y)+d(z,x\join y)\le d(z,x)+d(z,y),
+\end{equation}
+\begin{equation}\label{eq:uncrossing}
+ \delta(x\meet y,z)+\delta(x\join y,z)\le \delta(x,z)+\delta(y,z).
+\end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For (i), let $x,y\in\cL$. By transposition~\eqref{eq:transposition}, $[x\meet y\meet a_*,x\meet a_*]\simeq [y\meet a_*,(x\meet a_*)\join(y\meet a_*)]\subseteq [y\meet a_*,a_*]$ has length at most $d(a_*,y)<\infty$, while $[x\meet a_*,x]$ has length $d(x,a_*)<\infty$. By length additivity on $x\meet y\meet a_*\le x\meet a_*\le x$, the interval $[x\meet y\meet a_*,x]$ has finite length at most $d(a_*,y)+d(x,a_*)$, and hence $d(x,y)=\ell[x\meet y,x]\le d(x,a_*)+d(a_*,y)$. Replacing $a_*$ by $y$ gives (ii). Moreover, $d(x\meet y,a_*)\le d(x,a_*)$, $d(a_*,x\meet y)\le d(a_*,x)+d(a_*,y)$ (by transposition from $a_*\meet x\meet y\le a_*\meet x\le a_*$), and dually for $x\join y$; hence $\cL$ is a sublattice, and induction on $|F|$ shows $[\bigmeet F,\bigjoin F]\subseteq\cL$ has finite length.
+
+For (iii) and (iv), pass to a finite-length modular interval $L_0=[b,u]\subseteq\cL$ containing $x,y,z$, with rank function $\rho(s)=\ell[b,s]$. Then $[x:y]=\rho(x)-\rho(y)$ and~\eqref{eq:rank-valuation} yields (iii). Moreover,
+\begin{align*}
+ d(z,x)+d(z,y)-d(z,x\meet y)-d(z,x\join y)
+ &= \rho((x\join y)\meet z)+\rho(x\meet y\meet z)-\rho(x\meet z)-\rho(y\meet z)\\
+ &= \rho((x\join y)\meet z)-\rho((x\meet z)\join(y\meet z))\ge0,
+\end{align*}
+since $(x\meet z)\join(y\meet z)\le (x\join y)\meet z$. This proves~\eqref{eq:submod-d}. Since $\delta(s,z)=2d(z,s)+[s:z]$, combining~\eqref{eq:submod-d} with (iii) yields~\eqref{eq:uncrossing}.
+\end{proof}
+
+\subsection{The orthoscheme complex, circumcenters, and Jung's inequality}
+
+Let $L$ be a modular lattice of finite rank $n$. Its \emph{orthoscheme complex} $K(L)$ is the geometric realization of the order complex of $L$, equipped with the piecewise Euclidean metric in which each chain $x_0<x_1<\cdots<x_k$ is realized as a Euclidean orthoscheme with squared edge lengths $d_{K(L)}(x_i,x_j)^2=\rho(x_j)-\rho(x_i)$ for $i<j$. Equivalently, after extending the chain to a maximal chain of $L$, the vertices of the maximal orthoscheme are identified with
+\[
+ 0,\quad e_1,\quad e_1+e_2,\quad\ldots,\quad e_1+\cdots+e_n\in\mathbb R^n,
+\]
+and the vertices of the original chain correspond to the partial sums at indices $\rho(x_i)$. Lattice automorphisms preserve $\rho$ and therefore act simplicially and isometrically on $K(L)$.
+
+\begin{theorem}[Orthoscheme geometry of a modular lattice]\label{thm:orthoscheme-background}
+Let $L$ be a modular lattice of finite rank $n$.
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item The metric space $K(L)$ is a complete $\mathrm{CAT}(0)$ space of geometric dimension at most $n$.
+\item Any two finite chains in $L$ are contained in a rank-preserving finite distributive sublattice $\mathcal D\subset L$. After extending both chains to maximal chains of $L$, $\mathcal D$ may be chosen so that $K(\mathcal D)$ embeds isometrically and convexly into $K(L)$.
+\item If $\mathcal D$ is represented via Birkhoff's theorem as the lattice $J(P)$ of order ideals of a finite poset $P$, then $K(\mathcal D)$ is isometric to the order polytope
+\begin{equation}\label{eq:order-polytope}
+ \mathcal P(P)=\{(t_p)_{p\in P}\in[0,1]^P:t_p\ge t_q\text{ whenever }p\le q\},
+\end{equation}
+with each ideal $E\subset P$ mapped to its indicator vector $\1_E$.
+\item For any two vertices $x,y\in L$,
+\begin{equation}\label{eq:vertex-metric}
+ d_{K(L)}(x,y)^2=\delta(x,y).
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+The $\mathrm{CAT}(0)$ property is proved by Chalopin, Chepoi, Hirai, and Osajda~\cite[Theorem~7.2]{CCHO} (see also Hirai~\cite{Hirai}); completeness holds without local finiteness because $K(L)$ has finitely many isometry types of simplices (faces of the standard $n$-orthoscheme), so Bridson--Haefliger's finite-shapes criterion \cite[I.7.19]{BH} applies (cf.\ \cite[Section~2.1]{Hirai}). Parts (ii) and (iii) combine the Dedekind--Birkhoff theorem~\cite{Birkhoff} with \cite[Proposition~7.11, Theorem~7.12, Lemma~7.13(4)]{CCHO}: containing a common maximal chain ensures that $\mathcal D$ is rank-preserving and $K(\mathcal D)\hookrightarrow K(L)$ is isometric, hence convex by uniqueness of $\mathrm{CAT}(0)$ geodesics. Part (iv) follows immediately from convexity: choosing $\mathcal D$ containing maximal chains through $x$ and $y$, the ambient distance $d_{K(L)}(x,y)$ equals the Euclidean distance in $\mathcal P(P)$, so $d_{K(L)}(x,y)^2=|\1_E-\1_F|_2^2=|E\mathbin{\triangle}F|=\delta(x,y)$.
+
+If $Y$ is a \emph{nonempty} bounded subset of a complete $\mathrm{CAT}(0)$ space $X$, then there is a unique point $c_Y\in X$ (its \emph{circumcenter}) minimizing $x\mapsto\sup_{y\in Y}d_X(x,y)$, with minimum value the circumradius $\rad_X(Y)$~\cite{BH}. Any isometry preserving $Y$ fixes $c_Y$. We use the finite-dimensional $\mathrm{CAT}(0)$ Jung inequality of Caprace and Lytchak.
+
+\begin{theorem}[Jung inequality {\cite[Theorem~1.3]{CL}}]\label{thm:jung}
+If $X$ is a $\mathrm{CAT}(0)$ space of geometric dimension at most $n\ge1$ and $Y\subset X$ is nonempty and bounded, then
+\begin{equation}\label{eq:jung}
+ \rad_X(Y)^2\le \frac{n}{2(n+1)}\,\diam(Y)^2.
+\end{equation}
+\end{theorem}
+
+\section{The finite-orbit theorem}\label{sec:finite-group}
+
+The first approximation theorem requires only that the orbit $G\cdot a$ is finite; neither $G$ nor the ambient lattice $L$ need be finite or have finite rank.
+
+\begin{theorem}[Finite-orbit approximation]\label{thm:finite-group}
+Let a group $G$ act by automorphisms on a modular lattice $L$, and let $a\in L$ have finite orbit $G\cdot a$ of size $m=|G\cdot a|$. Assume that for some integer $r\ge0$, every $g\in G$ satisfies $d(a,ga)\le r$. Then there is a canonical $G$-fixed element $a_0\in L$ (fixed by every lattice automorphism preserving $G\cdot a$) such that
+\begin{equation}\label{eq:finite-group-bound}
+ \delta(a,a_0)\le \left\lfloor\frac{2r(m-1)}{m}\right\rfloor.
+\end{equation}
+In particular, if $m>1$ and $r\ge1$, then $\delta(a,a_0)\le 2r-1$.
+\end{theorem}
+
+\begin{proof}
+If $r=0$ or $m=1$, then $a$ is already $G$-fixed and $a_0=a$ gives $\delta(a,a_0)=0$. Suppose $m>1$ and $r\ge1$, and write $G\cdot a=\{a_1,\ldots,a_m\}$ with $a_1=a$. Equivariance gives $d(a_i,a_j)\le r$ for all $i,j$. Put
+\[
+ b=\bigmeet_{i=1}^m a_i,\qquad u=\bigjoin_{i=1}^m a_i.
+\]
+By Lemma~\ref{lem:uncrossing}(i), the $G$-stable interval $[b,u]$ has finite length (explicitly, successive transpositions give $\ell[b,a_1]\le r(m-1)$ and $\ell[a_1,u]\le r(m-1)$, so $\ell[b,u]\le 2r(m-1)$). Let $\rho(x)=\ell[b,x]$ on $[b,u]$, and define
+\[
+ \Phi(x):=\sum_{c\in G\cdot a}\delta(x,c)\qquad (x\in[b,u]).
+\]
+Since $\Phi$ is nonnegative and integer-valued, it attains its minimum. By Lemma~\ref{lem:uncrossing}(iv), $\Phi(x\meet y)+\Phi(x\join y)\le\Phi(x)+\Phi(y)$, so the set of minimizers of $\Phi$ is closed under meets and joins. Choose a minimizer $a_0\in[b,u]$ of maximal rank $\rho(a_0)$ (which exists since $\rho$ takes bounded integer values on $[b,u]$). For any minimizer $y$, $a_0\join y$ is a minimizer of rank at least $\rho(a_0)$, forcing $a_0\join y=a_0$, i.e.\ $y\le a_0$. Hence $a_0$ is the unique greatest minimizer of $\Phi$. Because every automorphism preserving $G\cdot a$ preserves $[b,u]$ and $\Phi$, it fixes $a_0$.
+
+Since $a_0$ is $G$-fixed and $G$ acts transitively on $G\cdot a$, we have $\Phi(a_0)=m\,\delta(a_0,a)$. All orbit elements have the same rank $\rho(a)$ relative to $b$, so $\delta(a,c)=2d(a,c)\le 2r$ for $c\ne a$, while $\delta(a,a)=0$. Testing $x=a$ yields
+\[
+ m\,\delta(a_0,a)=\Phi(a_0)\le \Phi(a)\le 2r(m-1).
+\]
+Since $\delta(a_0,a)$ is an integer, this gives~\eqref{eq:finite-group-bound}, and $2r(m-1)/m<2r$ yields $\delta(a,a_0)\le 2r-1$.
+\end{proof}
+
+\begin{remark}[Nested lattice expressions versus flat sums of intersections]\label{rem:kp-scope}
+Restricting the minimization of $\Phi$ in Theorem~\ref{thm:finite-group} to the sublattice $L_{\mathrm{gen}}\subseteq[b,u]$ generated by $G\cdot a$ still uses the ambient rank valuation $\rho$ and still has a unique greatest minimizer $a_0\in L_{\mathrm{gen}}$ satisfying~\eqref{eq:finite-group-bound}. Thus an invariant \emph{nested} lattice expression in the orbit members always achieves total distance at most $2r-1$. In a modular lattice, however, nested joins and meets cannot in general be flattened into a single join of meets, and Theorem~\ref{thm:si-total-lower} shows that flat finite sums of finite intersections incur total error of order $r\log r/\log\log r$.
+\end{remark}
+
+\begin{corollary}[Subspaces, finite orbit]\label{cor:finite-group-subspaces}
+Let an arbitrary group $G$ act linearly (or semilinearly) on a possibly infinite-dimensional vector space $V$ over an arbitrary division ring $k$, and let $A\subset V$ have a finite orbit of size $m>1$ satisfying $d(A,gA)\le r$ for all $g\in G$ ($r\ge1$). Then there is a canonical $G$-invariant subspace $A_0\subset V$ with $\delta(A,A_0)\le\lfloor 2r(m-1)/m\rfloor\le 2r-1$.
+\end{corollary}
+
+The bound $2r-1$ is best possible for infinitely many $r$, even for complex representations.
+
+\begin{proposition}[Sharpness of $2r-1$]\label{prop:2r-1-sharp}
+Let $d\ge2$ be an integer, set $r=2^{d-2}$, $\Omega=\mathbb F_2^d\setminus\{0\}$, and $V=\mathbb C^\Omega$ (so $\dim V=4r-1$).
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item Let $G_1$ be generated by the permutation action of $\mathrm{GL}_d(\mathbb F_2)$ on $\Omega$ together with all coordinate sign changes, and let $A_\lambda=\Span\{e_v:\lambda(v)=1\}$ for a nonzero linear form $\lambda:\mathbb F_2^d\to\mathbb F_2$ (so $\dim A_\lambda=2r$). Then the orbit $\{A_\lambda\}$ has size $4r-1$ with $d(A_\lambda,A_\mu)=r$ for $\lambda\ne\mu$, and \emph{every} subspace $W\subset V$ (invariant or not) satisfies $\max_\lambda\delta(A_\lambda,W)\ge 2r-1$.
+\item Let $G_2=\mathrm{GL}_d(\mathbb F_2)$ act by permuting $\Omega$ (without sign changes), and let $A_H=\Span\{e_v:v\in H\setminus\{0\}\}$ for a hyperplane $H\subset\mathbb F_2^d$ (the complement of $A_\lambda$, so $\dim A_H=2r-1$). Then $|G_2\cdot A_H|=4r-1$, $d(A_H,gA_H)=r$ for $gA_H\ne A_H$, and the only $G_2$-invariant subspaces of $V$ are $0$, $\mathbb C\1$, the augmentation hyperplane $W_{\mathrm{aug}}$, and $V$, whose total distances from $A_H$ are $2r-1$, $2r$, $2r+1$, and $2r$, respectively.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For (a), any two distinct nonzero forms $\lambda,\mu\in(\mathbb F_2^d)^*$ satisfy $|\{\lambda=1,\mu=0\}|=2^{d-2}=r$, so $d(A_\lambda,A_\mu)=r$. The sign changes force any $G_1$-invariant subspace to be a coordinate subspace, and transitivity of $\mathrm{GL}_d(\mathbb F_2)$ on $\Omega$ leaves only $0$ and $V$ invariant. The average $\frac{1}{4r-1}\sum_\lambda\delta(A_\lambda,S)$ has a least minimizer, which is $G_1$-invariant and hence $0$ or $V$; its value is $\min(2r,2r-1)=2r-1$. Every subspace $W\subset V$ therefore satisfies $\max_\lambda\delta(A_\lambda,W)\ge\frac{1}{4r-1}\sum_\lambda\delta(A_\lambda,W)\ge 2r-1$.
+
+For (b), distinct hyperplanes intersect in dimension $d-2$, so $|(H\cap H')\setminus\{0\}|=r-1$ and $d(A_H,A_{H'})=(2r-1)-(r-1)=r$. Since $\mathrm{GL}_d(\mathbb F_2)$ acts doubly transitively on $\Omega$, the complex permutation module splits into two nonisomorphic irreducibles $V=\mathbb C\1\oplus W_{\mathrm{aug}}$, leaving only $0,\mathbb C\1,W_{\mathrm{aug}},V$ invariant. Direct computation gives $A_H\cap\mathbb C\1=0$ and $\dim(A_H\cap W_{\mathrm{aug}})=2r-2$, yielding total distances $2r-1,2r,2r+1,2r$.
+\end{proof}
+
+\section{The finite-rank theorem via $\mathrm{CAT}(0)$ geometry}\label{sec:finite-rank}
+
+We now allow an arbitrary group $G$ (with possibly infinite orbit), assuming that the modular lattice $L$ has finite rank $n$.
+
+\begin{lemma}[Rounding a simplex to a vertex]\label{lem:rounding}
+Let $L$ be a modular lattice of finite rank, let $a\in L$, and let $\sigma$ be a simplex of $K(L)$. Then some vertex $c$ of $\sigma$ satisfies
+\begin{equation}\label{eq:rounding}
+ \delta(a,c)\le 2\,\dist_{K(L)}(a,\sigma)^2.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Write the vertices of $\sigma$ as a strict chain $c_0<c_1<\cdots<c_k$. If $k=0$, then $\sigma=\{c_0\}$ and~\eqref{eq:rounding} holds with factor $1$ by~\eqref{eq:vertex-metric}. Assume $k\ge1$. Extend $c_0<\cdots<c_k$ to a maximal chain of $L$, and choose a maximal chain containing $a$. By Theorem~\ref{thm:orthoscheme-background}(ii)--(iii), both maximal chains lie in a rank-preserving finite distributive sublattice $\mathcal D=J(P)\subset L$ whose orthoscheme complex $K(\mathcal D)\cong\mathcal P(P)$ is convex in $K(L)$. Thus distances from $a$ to $\sigma$ are Euclidean distances in $\mathcal P(P)$.
+
+Let $E\subset P$ correspond to $a$ and $C_0\subsetneq C_1\subsetneq\cdots\subsetneq C_k$ correspond to $c_0<\cdots<c_k$. Put $B_j=C_j\setminus C_{j-1}$ ($1\le j\le k$); each $B_j$ is nonempty. Points of $\sigma$ have coordinates
+\[
+ t_p=\begin{cases}1,&p\in C_0,\\ t_j,&p\in B_j,\\ 0,&p\notin C_k,\end{cases}\qquad 1\ge t_1\ge\cdots\ge t_k\ge0.
+\]
+Setting $p_j=|E\cap B_j|$ and $q_j=|B_j\setminus E|$, the squared Euclidean distance from $\1_E$ to $t\in\sigma$ equals
+\[
+ |C_0\setminus E|+|E\setminus C_k|+\sum_{j=1}^k\bigl(p_j(1-t_j)^2+q_jt_j^2\bigr).
+\]
+Let $(t_1^*,\ldots,t_k^*)$ minimize the sum subject to $1\ge t_1\ge\cdots\ge t_k\ge0$, and partition $\{1,\ldots,k\}$ into the maximal consecutive blocks $J_1,\ldots,J_s$ on which $t^*$ is constant. Put $P_\alpha=\sum_{j\in J_\alpha}p_j$ and $Q_\alpha=\sum_{j\in J_\alpha}q_j$ (so $P_\alpha+Q_\alpha>0$). Neighboring blocks have strictly different values; for an interior block value in $(0,1)$, two-sided variation gives $t_j^*=P_\alpha/(P_\alpha+Q_\alpha)$, while one-sided optimality gives $P_\alpha=0$ when the block value is $0$ and $Q_\alpha=0$ when it is $1$. Thus in all cases $t_j^*=P_\alpha/(P_\alpha+Q_\alpha)$ on $J_\alpha$, contributing $P_\alpha Q_\alpha/(P_\alpha+Q_\alpha)$ to the minimum squared distance.
+
+Round each block $J_\alpha$ to $1$ if $P_\alpha\ge Q_\alpha$ and to $0$ otherwise. Since the block values $t_j^*$ are nonincreasing, rounding at $1/2$ yields a prefix of $1$'s followed by $0$'s, i.e.\ a chain vertex $\1_{C_i}$. On each block, the Hamming error is $\min(P_\alpha,Q_\alpha)\le 2P_\alpha Q_\alpha/(P_\alpha+Q_\alpha)$, while on $C_0$ and $P\setminus C_k$ the Hamming error equals the squared error. Summing yields $\delta(a,c_i)=|E\mathbin{\triangle}C_i|\le 2\,\dist_{K(L)}(a,\sigma)^2$.
+\end{proof}
+
+\begin{remark}
+The factor $2$ in Lemma~\ref{lem:rounding} is optimal: in the Boolean lattice on two atoms, taking $a$ to be a singleton and $\sigma$ to be the edge $\varnothing<\{1,2\}$, the midpoint of $\sigma$ is the nearest point to $a$ at squared distance $1/2$, while both endpoints have rank distance $1$ from $a$.
+\end{remark}
+
+\begin{theorem}[Finite-rank approximation]\label{thm:finite-rank}
+Let $L$ be a modular lattice of finite rank $n\ge0$, let an arbitrary group $G$ act on $L$ by lattice automorphisms, and let $a\in L$ satisfy $d(a,ga)\le r$ for all $g\in G$, where $r\in\mathbb Z_{\ge0}$. Then there is a $G$-fixed element $a_0\in L$ such that
+\begin{equation}\label{eq:finite-rank-bound}
+ \delta(a,a_0)\le \left\lfloor\frac{2nr}{n+1}\right\rfloor.
+\end{equation}
+In particular, if $r\ge1$, then $\delta(a,a_0)\le 2r-1$.
+\end{theorem}
+
+\begin{proof}
+If $n=0$ or $r=0$, $a$ is fixed and $a_0=a$ satisfies~\eqref{eq:finite-rank-bound}. Assume $n\ge1$ and $r\ge1$. Let $\cO=G\cdot a\subset K(L)$, which is nonempty. For $g,h\in G$, the vertices $ga$ and $ha$ have equal rank, so Theorem~\ref{thm:orthoscheme-background}(iv) gives
+\[
+ d_{K(L)}(ga,ha)^2=\delta(ga,ha)=2d(a,g^{-1}ha)\le 2r,
+\]
+whence $\diam(\cO)^2\le 2r$. Let $z\in K(L)$ be the unique circumcenter of $\cO$, with circumradius $R=\rad_{K(L)}(\cO)$. Since $\cO$ is $G$-stable, $G$ fixes $z$. By Theorem~\ref{thm:jung}, $R^2\le \frac{n}{2(n+1)}\diam(\cO)^2\le \frac{nr}{n+1}$.
+
+Let $\sigma$ be the unique minimal simplex of $K(L)$ whose relative interior contains $z$. Because $G$ fixes $z$, $G$ preserves $\sigma$. Its vertices form a strict chain $c_0<\cdots<c_s$ of pairwise distinct ranks; since lattice automorphisms preserve rank, $G$ fixes every $c_i$. By Lemma~\ref{lem:rounding}, some $a_0=c_i$ satisfies
+\[
+ \delta(a,a_0)\le 2\,\dist_{K(L)}(a,\sigma)^2\le 2d_{K(L)}(a,z)^2\le 2R^2\le \frac{2nr}{n+1}.
+\]
+Integrality of $\delta(a,a_0)$ gives~\eqref{eq:finite-rank-bound}, and $2nr/(n+1)<2r$ gives $\delta(a,a_0)\le 2r-1$.
+\end{proof}
+
+\begin{remark}[Rank-slice strengthening]\label{rem:rank-slice}
+For $n\ge1$, extending $\rho$ affinely on every simplex defines a function $\widetilde\rho$ on $K(L)$ that is affine along every geodesic (as seen in the convex distributive subcomplex containing the carriers of any two points, where $\widetilde\rho$ is the sum of the order-polytope coordinates). Hence $Z=\{x\in K(L):\widetilde\rho(x)=\rho(a)\}$ is closed and convex and contains $\cO$. Its intersections with positive-dimensional simplices are affine slices of codimension one with finitely many polyhedral shapes, so $Z$ is a complete $\mathrm{CAT}(0)$ space of geometric dimension at most $n-1$. Applying Theorem~\ref{thm:jung} inside $Z$ (for $n\ge2$; $n=1$ is trivial) yields $R^2\le (n-1)r/n$ and hence $\delta(a,a_0)\le\lfloor 2(n-1)r/n\rfloor$.
+\end{remark}
+
+\begin{corollary}[Subspaces, arbitrary group, finite dimension]\label{cor:finite-dimensional-subspaces}
+Let an arbitrary group $G$ act linearly (or semilinearly) on an $n$-dimensional vector space $V$ over an arbitrary division ring $k$, and let $A\subset V$ satisfy $d(A,gA)\le r$ for all $g\in G$ ($r\in\mathbb Z_{\ge1}$). Then there is a $G$-invariant subspace $A_0\subset V$ with $\delta(A,A_0)\le\lfloor 2nr/(n+1)\rfloor\le 2r-1$ (and in fact $\le\lfloor 2(n-1)r/n\rfloor$ for $n\ge1$).
+\end{corollary}
+
+\section{Arbitrary families, infinite dimension, and polynomial Theorem~A}\label{sec:families}
+
+We now remove \emph{both} the finite-orbit assumption and the finite-rank assumption, and allow general (possibly multi-orbit) families. Let $L$ be an arbitrary modular lattice, $r\in\mathbb Z_{\ge0}$, and $(a_x)_{x\in X}$ a nonempty family in $L$ such that $d(a_x,a_y)\le r$ for all $x,y\in X$. Write $\cF=\{a_x:x\in X\}\subseteq L$ for the member set, fix $a_*\in\cF$, and work inside the commensurability sublattice $\cL=\cL(a_*)$ of Lemma~\ref{lem:uncrossing}. Let $H$ be the group of all order automorphisms of $L$ that permute $\cF$ (every $h\in H$ preserves $\cL$, $d$, $\delta$, and relative index).
+
+\subsection{A common measure and nested $H$-fixed near-minimizers}
+
+For a finitely supported probability measure $\mu$ on $\cF$ and a level $t\in(0,1)$, define on $\cL$
+\begin{equation}\label{eq:f-mu-t}
+ f_{\mu,t}(s):=\mathbb E_{b\sim\mu}\bigl[d(b,s)+t[s:b]\bigr]=\mathbb E_{b\sim\mu}\bigl[(1-t)d(b,s)+t\,d(s,b)\bigr],
+\end{equation}
+and set $\alpha_{\mu,t}:=\inf_{s\in\cL}f_{\mu,t}(s)$. Testing $s=a_*$ shows $0\le\alpha_{\mu,t}\le r$. Because $H$ acts on $\cF$, the pushforward measure $h\mu$ is well-defined on $\cF$ and satisfies $f_{h\mu,t}(hs)=f_{\mu,t}(s)$ and $\alpha_{h\mu,t}=\alpha_{\mu,t}$.
+
+\begin{lemma}[Multi-level invariant near-minimizers]\label{lem:levels}
+Let $I_1,\ldots,I_\ell\subset(0,1)$ be disjoint closed intervals of positive length in increasing order. For every $\tau>0$, there exist a finitely supported probability measure $\mu$ on $\cF$, levels $t_j\in I_j$, and $H$-fixed elements $s_1\ge s_2\ge\cdots\ge s_\ell$ in $\cL$ such that $f_{\mu,t_j}(s_j)\le\alpha_{\mu,t_j}+\tau$ for every $1\le j\le\ell$.
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:uncrossing}(iii)--(iv), $f_{\mu,t}$ is submodular on $\cL$: $f_{\mu,t}(s\meet s')+f_{\mu,t}(s\join s')\le f_{\mu,t}(s)+f_{\mu,t}(s')$. Moreover, for $u>t$,
+\begin{equation}\label{eq:level-change}
+ \bigl(f_{\mu,u}(s)-f_{\mu,u}(s')\bigr)-\bigl(f_{\mu,t}(s)-f_{\mu,t}(s')\bigr)=(u-t)[s:s'].
+\end{equation}
+Put $\eta_0=\min_{t\in\bigcup_j I_j}\min(t,1-t)>0$. If $f_{\mu,t}(s)\le r+1$, then some $b\in\operatorname{supp}(\mu)$ satisfies $\delta(s,b)\le(r+1)/\eta_0$, so Lemma~\ref{lem:uncrossing}(ii) yields
+\[
+ |[s:a_*]|\le \delta(s,a_*)\le B_0:=2r+\frac{r+1}{\eta_0}.
+\]
+In each interval $I_j$, pick more than $2B_0$ distinct test levels, and let $\gamma>0$ be the minimum spacing among all chosen test levels. Choose $\varepsilon>0$ with $16\varepsilon<\gamma$, $8\varepsilon<1$, and $4\varepsilon\le\tau$. Select a finitely supported probability measure $\mu$ on $\cF$ within $\varepsilon$ of maximizing the finite sum $\sum_{t\text{ test}}\alpha_{\mu,t}$, and set $N_t:=\{s\in\cL:f_{\mu,t}(s)\le\alpha_{\mu,t}+4\varepsilon\}$.
+
+For any $h\in H$, set $\nu=(\mu+h\mu)/2$. Concavity of $\mu\mapsto\alpha_{\mu,u}$ and $H$-invariance give $\alpha_{\nu,u}\ge\alpha_{\mu,u}$ at every test level $u$; since their sum exceeds $\sum_u\alpha_{\mu,u}$ by at most $\varepsilon$, we have $\alpha_{\nu,t}\le\alpha_{\mu,t}+\varepsilon$ at each test level $t$. Picking $s\in\cL$ with $f_{\nu,t}(s)\le\alpha_{\mu,t}+2\varepsilon$, each summand $f_{\mu,t}(s)$ and $f_{h\mu,t}(s)=f_{\mu,t}(h^{-1}s)$ is at least $\alpha_{\mu,t}$, hence at most $\alpha_{\mu,t}+4\varepsilon$. Thus $s\in N_t\cap hN_t$, so $N_t\cap hN_t\ne\varnothing$.
+
+Next, if $t<u$ are test levels, $p$ is an $8\varepsilon$-minimizer of $f_{\mu,t}$, and $p'$ is an $8\varepsilon$-minimizer of $f_{\mu,u}$, then~\eqref{eq:level-change} and submodularity give
+\[
+ (u-t)d(p',p)-8\varepsilon \le f_{\mu,t}(p\meet p')-f_{\mu,t}(p') \le f_{\mu,t}(p)-f_{\mu,t}(p\join p') \le 8\varepsilon.
+\]
+Since $d(p',p)\in\mathbb Z_{\ge0}$ and $16\varepsilon<\gamma\le u-t$, this forces $d(p',p)=0$, i.e.\ $p'\le p$.
+
+If every $N_t$ in some interval $I_j$ contained two distinct elements, their meet $p_t$ and join $p'_t$ would be $8\varepsilon$-minimizers (by submodularity) with $p_t<p'_t$. By the ordering property, these strict intervals $[p_t,p'_t]$ would be pairwise ordered in $[-B_0,B_0]$ by relative index $[s:a_*]$, each consuming at least $1$ unit of integer height, contradicting that $I_j$ contains more than $2B_0$ test levels. Therefore each $I_j$ contains a test level $t_j$ at which $N_{t_j}=\{s_j\}$ is a singleton. Since $N_{t_j}\cap hN_{t_j}\ne\varnothing$ for all $h\in H$, each $s_j$ is $H$-fixed, and the ordering property gives $s_1\ge\cdots\ge s_\ell$.
+\end{proof}
+
+\subsection{First-order inequalities and uniform one-sided bounds}
+
+Let $w\in\cL$ satisfy $f_{\mu,t}(w)\le\alpha_{\mu,t}+\tau$. Comparing $w$ with any $e\in\cL$ satisfying $e\ge w$ yields $0\le f_{\mu,t}(e)-f_{\mu,t}(w)+\tau=\mathbb E_\mu[d(b,e)-d(b,w)]+t\,\ell[w,e]+\tau$, and comparing $w$ with any $s\in\cL$ satisfying $s\le w$ yields $0\le f_{\mu,t}(s)-f_{\mu,t}(w)+\tau=\mathbb E_\mu[d(b,s)-d(b,w)]-t\,\ell[s,w]+\tau$. By modular transposition, $d(b,w)-d(b,e)=\ell[b\meet w,b\meet e]$ and $d(b,s)-d(b,w)=\ell[b\meet s,b\meet w]=d(b\meet w,s)$, so:
+\begin{align}
+ \mathbb E_{b\sim\mu}\bigl[\ell[b\meet w,b\meet e]\bigr] &\le t\,\ell[w,e]+\tau && (e\ge w,\; e\in\cL),\label{eq:fo-up}\\
+ \mathbb E_{b\sim\mu}\bigl[d(b\meet w,s)\bigr] &\ge t\,\ell[s,w]-\tau && (s\le w,\; s\in\cL).\label{eq:fo-down}
+\end{align}
+
+\begin{theorem}[Uniform one-sided bounds]\label{thm:one-sided}
+Let $(a_x)_{x\in X}$ be a nonempty family in a modular lattice $L$ with $d(a_x,a_y)\le r$ for all $x,y\in X$ ($r\in\mathbb Z_{\ge0}$). There is an $H$-fixed element $w\in\cL$ such that
+\begin{equation}\label{eq:one-sided-bounds}
+ d(w,a_x)\le r,\qquad d(a_x,w)\le r(r+1)\qquad (x\in X).
+\end{equation}
+If $\cF$ is finite of size $k=|\cF|$, the second bound improves to $\lfloor r(r+1)(1-1/k)\rfloor$.
+\end{theorem}
+
+\begin{proof}
+If $r=0$, all $a_x$ coincide and $w=a_*$ works. Assume $r\ge1$, and fix $a\in\cF$. Take $e=a\join w\ge w$ in~\eqref{eq:fo-up}. Then $\ell[w,e]=d(a,w)$, while for every $b\in\cF$, modularity gives
+\[
+ \ell[b\meet w,b\meet(a\join w)] \ge \ell[a\meet b\meet w,a\meet b] = d(a\meet b,w) \ge d(a,w)-d(a,b) \ge d(a,w)-r.
+\]
+Hence~\eqref{eq:fo-up} yields $(1-t)d(a,w)\le r+\tau$. Similarly, taking $s=w\meet a\le w$ in~\eqref{eq:fo-down} gives $\ell[s,w]=d(w,a)$ and $d(b\meet w,w\meet a)\le d(b,a)\le r$, whence $t\,d(w,a)\le r+\tau$. Thus, for every $a\in\cF$,
+\begin{equation}\label{eq:basic-t-bounds}
+ (1-t)d(a,w)\le r+\tau,\qquad t\,d(w,a)\le r+\tau.
+\end{equation}
+Put $t_0=r/(r+1)$ and $B=r(r+1)$. Choose a closed interval $I\subset(t_0,1)$ sufficiently close to $t_0$ and $\tau>0$ sufficiently small that for all $t\in I$,
+\begin{equation}\label{eq:t-tau-choice}
+ \frac{r+\tau}{t}<r+1,\qquad \frac{r+\tau}{1-t}<B+1,\qquad (t-t_0)B+\tau<\frac{1}{r+1}.
+\end{equation}
+Applying Lemma~\ref{lem:levels} to $I$ gives an $H$-fixed $w$ whose integer distances in~\eqref{eq:basic-t-bounds} satisfy~\eqref{eq:one-sided-bounds}.
+
+When $|\cF|=k$ is finite, let $\mu$ be the uniform probability measure on $\cF$ and set $t=t_0$, $\tau=0$. Because $f_{\mu,t_0}$ takes values in $\frac{1}{k(r+1)}\mathbb Z_{\ge0}$ on $\cL$ and its minimizers are closed under meets with bounded relative index below, there is a unique least minimizer $w$, which is $H$-fixed. In~\eqref{eq:fo-up} with $e=a\join w$, the term $b=a$ equals $d(a,w)$ exactly, so $\mathbb E_\mu[\ell[b\meet w,b\meet e]]\ge d(a,w)-r(1-1/k)$, giving $(1-t_0)d(a,w)\le r(1-1/k)$, i.e.\ $d(a,w)\le\lfloor r(r+1)(1-1/k)\rfloor$. In~\eqref{eq:fo-down} with $s=w\meet a$, the term $b=a$ vanishes, giving $t_0d(w,a)\le r(1-1/k)$, i.e.\ $d(w,a)\le(r+1)(1-1/k)<r+1$ and hence $d(w,a)\le r$.
+\end{proof}
+
+\subsection{Polynomial Theorem~A: finite joins of finite meets}
+
+Define for $r\ge1$ the integer
+\[
+ K_r:=\sum_{j=1}^r\left\lceil\frac{r+1}{j}\right\rceil,
+\]
+and set $K_0=0$. Note that $K_r\le r(r+1)$ trivially, and using the harmonic number $H_r=\sum_{j=1}^r 1/j$, we have $(r+1)H_r\le K_r\le r(H_r+1)=O(r\log r)$ (for instance, $K_1=2$, $K_2=5$, $K_3=8$, $K_{10}=37$).
+
+\begin{theorem}[Polynomial Kazhdan--Polishchuk Theorem~A]\label{thm:poly-A}
+Let $(a_x)_{x\in X}$ be a nonempty family in an arbitrary modular lattice $L$ with $d(a_x,a_y)\le r$ for all $x,y\in X$ ($r\in\mathbb Z_{\ge0}$). Then there exists an $H$-fixed element $D\in L$ expressible as a finite nonempty join of finite nonempty meets of members of $\cF$ such that
+\begin{equation}\label{eq:poly-A-bounds}
+ d(D,a_x)\le r,\qquad d(a_x,D)\le rK_r\le r^2(r+1)\qquad (x\in X).
+\end{equation}
+In particular, $d(a_x,D)=O(r^2\log(r+1))$.
+\end{theorem}
+
+\begin{proof}
+If $r=0$, take $D=a_*$. Assume $r\ge1$, and let $\mu,t,\tau,w$ be chosen via Lemma~\ref{lem:levels} with~\eqref{eq:t-tau-choice}. Fix $a\in\cF$. For any $u\in\cL$ with $u\le a$, set $\nu=d(u,w)=\ell[w,u\join w]$. Applying~\eqref{eq:fo-up} to $e=u\join w\ge w$ and using modular transposition
+\[
+ d(u\meet b,w)=\ell[u\meet b\meet w,u\meet b]
+ =\ell[b\meet w,(u\meet b)\join(b\meet w)]
+ \le \ell[b\meet w,b\meet(u\join w)]
+\]
+gives
+\begin{equation}\label{eq:contraction}
+ \mathbb E_{b\sim\mu}\bigl[d(u\meet b,w)\bigr]\le t\,d(u,w)+\tau=t\nu+\tau.
+\end{equation}
+Suppose $1\le\nu\le B=r(r+1)$. By~\eqref{eq:t-tau-choice},
+\[
+ t\nu+\tau = \frac{r\nu}{r+1}+(t-t_0)\nu+\tau < \frac{r\nu}{r+1}+\frac{1}{r+1}\le \left\lfloor\frac{r\nu}{r+1}\right\rfloor+1.
+\]
+Hence there exists $b\in\operatorname{supp}(\mu)$ such that the integer $d(u\meet b,w)$ satisfies
+\[
+ d(u\meet b,w)\le \left\lfloor\frac{r\nu}{r+1}\right\rfloor = \nu-\left\lceil\frac{\nu}{r+1}\right\rceil.
+\]
+Moreover, since $u\le a$, transposition gives $d(u,u\meet b)=\ell[u\meet b,u]\le\ell[a\meet b,a]=d(a,b)\le r$.
+
+Starting from $u_0=a$ (which has $d(u_0,w)\le B$ by Theorem~\ref{thm:one-sided}), iterate $u\mapsto u\meet b$ until $d(u,w)=0$. While $(j-1)(r+1)<\nu\le j(r+1)$ ($1\le j\le r$), each step reduces $\nu$ by at least $j$, so at most $\lceil(r+1)/j\rceil$ steps occur in that band. Thus after at most $K_r$ steps we obtain a finite nonempty meet $u_a=a\meet b_1\meet\cdots\meet b_k$ with $u_a\le w\meet a$ and $d(a,u_a)\le rK_r$.
+
+Let $\cM$ be the set of all finite nonempty meets $m'$ of members of $\cF$ such that $m'\le w$. Fix $a_*\in\cF$; then $u_{a_*}\in\cM$, and the interval $[u_{a_*},w]$ has finite length $\ell[u_{a_*},w]\le d(a_*,u_{a_*})+d(w,a_*)\le rK_r+r$. Consider the nonempty collection of elements of $[u_{a_*},w]$ of the form $u_{a_*}\join s$, where $s$ is a finite join of elements of $\cM$. Since $[u_{a_*},w]$ has finite length, this collection has a maximal element $D$. For every $m'\in\cM$, $D\join m'$ also lies in this collection, so maximality forces $m'\le D$. Hence $D$ is a finite nonempty join of elements of $\cM$ and is the join (least upper bound) of $\cM$ in $L$. Because $H$ preserves $\cM$ and fixes $w$, $H$ fixes $D$. Finally, for every $a\in\cF$, $u_a\in\cM$ implies $u_a\le D\le w$, so
+\[
+ d(D,a)\le d(w,a)\le r,\qquad d(a,D)\le d(a,u_a)\le rK_r.
+\]
+\end{proof}
+
+\begin{remark}[Why the descent to $D$ is necessary]\label{rem:minimizer-not-si}
+Even a \emph{unique} weighted minimizer of $f_{\mu,t}$ need not be a sum of finite intersections. As an illustration (with $r=2$ and equal weights at $1/3<t<1/2$), over any field $k$ take $V=U\oplus k^3$ with $\dim U=2$, three distinct lines $L_1,L_2,L_3\subset U$, and $A_i=L_i\oplus ke_i$. Writing $J=S\cap U$ and letting $E$ be the projection of $S$ to $k^3$ gives $\frac13\sum_i\dim(A_i\cap S)\le\frac12\dim J+\frac13\dim E$, so $U$ is the unique minimizer of $f_{\mu,t}$, yet $A_i\cap A_j=0$ ($i\ne j$) and $A_i\not\subset U$. The same phenomenon occurs for a single orbit of the Klein four-group in $k^7$, where the least minimizer of $\sum_g\delta(gA,S)$ has dimension $3$ while the intersections of members inside it span only a $2$-dimensional subspace.
+\end{remark}
+
+\begin{corollary}[Total distance with the Theorem~A form]\label{cor:si-total-upper}
+Under the hypotheses of Theorem~\ref{thm:poly-A} ($r\ge1$), there is an $H$-fixed finite join of finite meets $D$ such that
+\begin{equation}\label{eq:si-total-upper}
+ \delta(D,a_x)\le 2r-1+r\bigl(1+\lfloor\log_2(2r)\rfloor\bigr)\qquad (x\in X).
+\end{equation}
+\end{corollary}
+
+\begin{proof}
+Apply Lemma~\ref{lem:levels} on a short interval $I$ immediately above $t_0=1/2$ with $\tau>0$ small enough that~\eqref{eq:basic-t-bounds} forces $d(w,a)\le 2r-1$, $d(a,w)\le 2r$, and $(t-\frac12)2r+\tau<\frac12$. Then~\eqref{eq:contraction} reduces $\nu=d(u,w)\le 2r$ to at most $\lfloor\nu/2\rfloor$ at each step, terminating in at most $1+\lfloor\log_2(2r)\rfloor$ steps. Forming $D$ as in Theorem~\ref{thm:poly-A} gives $d(D,a)\le 2r-1$ and $d(a,D)\le r(1+\lfloor\log_2(2r)\rfloor)$.
+\end{proof}
+
+\subsection{An $H$-fixed total-distance bound of $3r$ for general families}
+
+\begin{theorem}[Total distance $3r$ for arbitrary families]\label{thm:3r}
+Under the hypotheses of Theorem~\ref{thm:one-sided}, there is an $H$-fixed element $w\in\cL$ such that $\delta(a_x,w)\le 3r$ for all $x\in X$.
+\end{theorem}
+
+\begin{proof}
+If $r=0$, take $w=a_*$. Assume $r\ge1$. Fix $\ell\ge1$ and $0<\xi<1/2$, and apply Lemma~\ref{lem:levels} to short intervals around $j/(\ell+1)$ ($1\le j\le\ell$) to obtain a common finitely supported probability measure $\mu$ on $\cF$, levels $|t_j-\frac{j}{\ell+1}|\le\frac{\xi}{\ell+1}$, and an $H$-fixed chain $s_1\ge s_2\ge\cdots\ge s_\ell$ in $\cL$ with errors $\tau$.
+
+Fix $a,b\in\cF$, and set $s_0:=s_1\join a\join b\in\cL$ and $s_{\ell+1}:=s_\ell\meet a\meet b\in\cL$. Inside the finite-length modular lattice $[s_{\ell+1},s_0]$ with rank function $\rho(z)=\ell[s_{\ell+1},z]$, define for each $0\le i\le\ell$ the projected elements
+\[
+ a^{(i)}:=(a\meet s_i)\join s_{i+1},\qquad b^{(i)}:=(b\meet s_i)\join s_{i+1}\in[s_{i+1},s_i].
+\]
+Since $a\meet s_0=a$, $a\meet s_{\ell+1}=s_{\ell+1}$, $a\meet b\meet s_0=a\meet b$, and $a\meet b\meet s_{\ell+1}=s_{\ell+1}$, telescoping and modular transposition give
+\begin{align*}
+ d(a,b)&=\sum_{i=0}^\ell\Bigl(\bigl(\rho(a\meet s_i)-\rho(a\meet s_{i+1})\bigr)-\bigl(\rho(a\meet b\meet s_i)-\rho(a\meet b\meet s_{i+1})\bigr)\Bigr)\\
+ &=\sum_{i=0}^\ell\Bigl(\ell[s_{i+1},a^{(i)}]-\ell[s_{i+1},(a\meet b\meet s_i)\join s_{i+1}]\Bigr)
+ \ge \sum_{i=0}^\ell d(a^{(i)},b^{(i)}),
+\end{align*}
+because $(a\meet b\meet s_i)\join s_{i+1}\le a^{(i)}\meet b^{(i)}$. Symmetrically, $d(b,a)\ge\sum_{i=0}^\ell d(b^{(i)},a^{(i)})$.
+
+For $0\le i<\ell$, set $e_i:=a^{(i)}$; note that $e_0=a\join s_1$ and $e_i=(a\meet s_i)\join s_{i+1}$ ($1\le i<\ell$) are elements of $\cL$ above $s_{i+1}$ that do \emph{not} depend on $b$. By modularity, $a^{(i)}\meet b^{(i)}=e_i\meet((b\meet s_i)\join s_{i+1})=(b\meet e_i)\join s_{i+1}$, so $\ell[s_{i+1},a^{(i)}\meet b^{(i)}]=\ell[b\meet s_{i+1},b\meet e_i]$. Applying~\eqref{eq:fo-up} at $s_{i+1}$ with competitor $e_i\ge s_{i+1}$ yields
+\[
+ \mathbb E_{b\sim\mu}\bigl[d(a^{(i)},b^{(i)})\bigr]\ge (1-t_{i+1})\,\ell[s_{i+1},e_i]-\tau\qquad (0\le i<\ell).
+\]
+For $1\le i\le\ell$, set $r_i:=a^{(i)}$; since $s_{\ell+1}\le a\meet s_\ell$, we have $r_\ell=a\meet s_\ell$, so every $r_i\le s_i$ lies in $\cL$ and is independent of $b$. Moreover, $b^{(i)}\join r_i=(b\meet s_i)\join r_i$, so $d(b^{(i)},a^{(i)})=\ell[r_i,(b\meet s_i)\join r_i]=d(b\meet s_i,r_i)$. Applying~\eqref{eq:fo-down} at $s_i$ with competitor $r_i\le s_i$ yields
+\[
+ \mathbb E_{b\sim\mu}\bigl[d(b^{(i)},a^{(i)})\bigr]\ge t_i\,\ell[r_i,s_i]-\tau\qquad (1\le i\le\ell).
+\]
+Now $1-t_{i+1}\ge(1-\xi)(\ell-i)/(\ell+1)$ and $t_i\ge(1-\xi)i/(\ell+1)$, while telescoping gives
+\[
+ \sum_{i=0}^{\ell-1}(\ell-i)\,\ell[s_{i+1},e_i]=\sum_{j=1}^\ell d(a,s_j),\qquad
+ \sum_{i=1}^\ell i\,\ell[r_i,s_i]=\sum_{j=1}^\ell d(s_j,a),
+\]
+using $\ell[r_i,s_i]=d(s_i,a)-d(s_{i+1},a)$ for $1\le i<\ell$ and $\ell[r_\ell,s_\ell]=d(s_\ell,a)$. Summing the two expected inequalities against $\mathbb E_\mu[d(a,b)+d(b,a)]\le 2r$ gives
+\begin{equation}\label{eq:chain-avg}
+ \frac{1}{\ell}\sum_{j=1}^\ell\delta(a,s_j)\le \frac{2(\ell+1)}{\ell}\,\frac{r+\ell\tau}{1-\xi}\qquad (a\in\cF).
+\end{equation}
+
+Finally, for comparable $p\le q$ in $\cL$ and any $a,b\in\cF$, evaluating in $[p\meet a\meet b,q\join a\join b]$ gives $\delta(a,p)-\delta(a,q)=2\ell[a\meet p,a\meet q]-\ell[p,q]$. Since $\ell[a\meet b\meet p,a\meet b\meet q]\le\ell[b\meet p,b\meet q]$ and $\ell[a\meet p,a\meet q]-\ell[a\meet b\meet p,a\meet b\meet q]\le\ell[a\meet b\meet q,a\meet q]\le d(a,b)\le r$, the quantity $\ell[a\meet p,a\meet q]$ varies by at most $r$, so $2\ell[a\meet p,a\meet q]$ varies by at most $2r$. Letting $a_i\in\cF$ attain $c_{ii}=\max_{a\in\cF}\delta(a,s_i)$ (a maximum exists since distances are bounded integers) and putting $c_{ij}=\delta(a_i,s_j)$, we obtain $(c_{ii}-c_{ij})+(c_{jj}-c_{ji})\le 2r$ for $i\ne j$. Averaging over unordered pairs gives
+\[
+ \min_{1\le i\le\ell}\sup_{a\in\cF}\delta(a,s_i)\le \frac{1}{\ell}\sum_{i=1}^\ell c_{ii}\le \sup_{a\in\cF}\frac{1}{\ell}\sum_{j=1}^\ell\delta(a,s_j)+r\left(1-\frac{1}{\ell}\right).
+\]
+By~\eqref{eq:chain-avg}, taking $\ell$ large and then $\xi,\tau$ small makes the right-hand side strictly less than $3r+1$. Integrality yields $\delta(a,s_i)\le 3r$ for all $a\in\cF$.
+\end{proof}
+
+\section{Lower bounds and optimality}\label{sec:lower-bounds}
+
+\subsection{Quadratic lower bound for the one-sided form}
+
+\begin{theorem}[Refutation of a linear one-sided bound]\label{thm:quadratic-lower}
+Let $q$ be a prime power and $k$ a division ring with $\operatorname{char}k\ne2$. There exist a finite group $G$, a finite-dimensional $k$-vector space $V$, and a single $G$-orbit of subspaces $(A_\ell)$ with $d(A_\ell,A_m)=r:=q$ for all distinct $\ell,m$, such that every $G$-invariant subspace $W\subset V$ satisfying $d(W,A_\ell)\le r$ for all $\ell$ has $d(A_\ell,W)=q^2=r^2$.
+\end{theorem}
+
+\begin{proof}
+Let $P$ be the set of $q^2+q+1$ points of the projective plane $\mathrm{PG}(2,\mathbb F_q)$ and $V=k^P$ with standard basis $\{e_p:p\in P\}$. For each line $\ell$ of $\mathrm{PG}(2,\mathbb F_q)$, put $A_\ell=\Span\{e_p:p\notin\ell\}$. Each line has $q+1$ points, so $\dim A_\ell=q^2$; two distinct lines meet in one point, so $\dim(A_\ell\cap A_m)=q^2-q$ and $d(A_\ell,A_m)=q=r$. Let $G$ be generated by the permutation action of $\mathrm{PGL}_3(\mathbb F_q)$ on $P$ together with all coordinate sign changes $e_p\mapsto\pm e_p$. Since $2\ne0$ in $k$, invariance under the sign change at $p$ forces every $G$-invariant subspace $W$ to be a coordinate subspace, and transitivity of $\mathrm{PGL}_3(\mathbb F_q)$ on $P$ forces $W=0$ or $W=V$. Since $d(V,A_\ell)=q+1>r$, the only admissible $W$ is $W=0$, which has $d(A_\ell,0)=q^2=r^2$.
+\end{proof}
+
+\subsection{Optimal order $r\log r/\log\log r$ for total error with the Theorem~A form}
+
+Write \emph{SI subspace} for a finite sum of finite intersections of members of a family. While Theorem~\ref{thm:finite-group} gives total distance at most $2r-1$ for an unrestricted invariant subspace of a finite orbit, requiring $W$ to be an SI subspace forces superlinear growth.
+
+\begin{theorem}[Lower bound for SI total distance]\label{thm:si-total-lower}
+There is an absolute constant $c>0$ such that for infinitely many integers $r\ge2$, there exist a finite cyclic group $G=\mathbb Z/N\mathbb Z$, a finite-dimensional complex representation $V$, and a subspace $A\subset V$ with $d(A,gA)\le r$ for all $g\in G$, such that every $G$-invariant SI subspace $W$ of the orbit $G\cdot A$ satisfies $\delta(A,W)\ge c\,r\log r/\log\log r$.
+\end{theorem}
+
+\begin{proof}
+Fix integers $t\ge2$, $N\ge t+1$, $b\ge1$, and a $t$-universal set $T\subset\mathbb Z/N\mathbb Z$ (meaning every subset of size at most $t$ has a translate in $T$; a random choice, cf.~\cite{ABS}, gives such a set with $a=|T|\le 2N^{1-1/t}(t^3\log N)^{1/t}$). Put $\alpha=\max_{k\ne0}|T\setminus(T+k)|\le a$. Let $\omega=e^{2\pi i/N}$, let $G=\mathbb Z/N\mathbb Z$ act on $Q=\mathbb C^{\mathbb Z/N\mathbb Z}$ by translation and on $U_0=\mathbb C^{t+1}$ by $k\cdot(u_0,\ldots,u_t)=(\omega^{jk}u_j)_j$, and put $V=U_0^b\oplus Q$. Set $K=(\ker\sigma)^b\subset U_0^b$ where $\sigma(u)=\sum_{j=0}^t u_j$, and $A=K\oplus\Span\{e_d:d\in T\}$. Then $d(A,gA)=d(K,gK)+|T\setminus(T+g)|\le b+\alpha=:r\le b+a$.
+
+For $S\subset G$, $\bigcap_{g\in S}gA=K_S\oplus\Span\{e_y:y\in T_S\}$ with $K_S=\bigcap_{g\in S}gK$ and $T_S=\bigcap_{g\in S}(g+T)$. If $|S|\le t$, then $T_S\ne\varnothing$ by $t$-universality; if $|S|\ge t+1$, then $K_S=0$ since any $t+1$ Vandermonde functionals are independent. Let $W$ be a $G$-invariant SI subspace. If $W$ contains a summand with $|S|\le t$, it contains some $e_y$ and hence all of $Q$, so $W=Y\oplus Q$ with $Y=W\cap U_0^b$ invariant. Distinctness of the characters $k\mapsto\omega^{jk}$ forces $Y=\bigoplus_{j=0}^t f_j\otimes Y_j$ ($Y_j\subseteq\mathbb C^b$). The sum map $Y\to\mathbb C^b$ has kernel $Y\cap K$ and image $I$ of dimension $s\le b$ containing every $Y_j$ (so $\dim Y=\sum_{j=0}^t\dim Y_j\le(t+1)s$), giving $d(Y,K)=s$, $d(K,Y)=tb-\dim Y+s\ge tb-(t+1)s+s=tb-ts$, and $\delta(K,Y)\ge tb-(t-1)s\ge b$, yielding $\delta(A,W)\ge(N-a)+b$. Otherwise every summand lies in $Q$, forcing $W\in\{0,Q\}$, for which $\delta(A,0)=tb+a$ and $\delta(A,Q)=tb+N-a\ge N-a+b$. Hence $\delta(A,W)\ge\min(N-a+b,tb+a)$. Choosing $t=\lfloor\log N/(3\log\log N)\rfloor$ and $b=\lfloor N/t\rfloor$ gives $a=o(N/t)$, $r=b+\alpha\le b+a=(1+o(1))N/t$, and $\delta(A,W)\ge(1-o(1))N\asymp t\,r\asymp r\log r/\log\log r$.
+\end{proof}
+
+\begin{theorem}[Matching upper bound for finite orbits]\label{thm:si-single-orbit-upper}
+Let an arbitrary group $G$ act linearly (or semilinearly) on a vector space $V$ over a division ring $k$, and let $A\subset V$ have a finite orbit $G\cdot A$ with $d(A,gA)\le r$ for all $g\in G$ ($r\ge2$). Then for every $\theta\in(0,1)$, there exists a $G$-invariant SI subspace $W$ of $G\cdot A$ with
+\[
+ d(W,A)\le \frac{r}{\theta},\qquad d(A,W)\le r\left\lceil\frac{\log(1+r/(1-\theta))}{\log(1/\theta)}\right\rceil.
+\]
+In particular, $\delta(A,W)\le(1+o(1))\,r\log r/\log\log r$ as $r\to\infty$.
+\end{theorem}
+
+\begin{proof}
+Set $B_{\mathrm{orb}}=\bigcap_{C\in G\cdot A}C$ and $U_{\mathrm{orb}}=\sum_{C\in G\cdot A}C$; by Lemma~\ref{lem:uncrossing}(i), the quotient $U_{\mathrm{orb}}/B_{\mathrm{orb}}$ is finite-dimensional, and we work with subspaces $S\in[B_{\mathrm{orb}},U_{\mathrm{orb}}]$ and relative dimension $\rho(S)=\dim_k(S/B_{\mathrm{orb}})$. Let $M$ be the unique largest maximizer of $S\mapsto\mathbb E_{C\in G\cdot A}\rho(S\cap C)-\theta\,\rho(S)$ (supermodularity makes maximizers closed under sums, so $M$ is $G$-invariant). Comparing $M$ with $M\cap A$ gives $\theta d(M,A)\le r$, and comparing $M$ with $M+A$ gives $(1-\theta)d(A,M)\le r$. Starting from $J=A$, as long as $\nu=\dim_k(J/(J\cap M))>0$, comparing $M$ with $M+J$ gives some $C\in G\cdot A$ with $\dim_k((J\cap C)/(J\cap C\cap M))\le\theta\nu$. Replacing $J$ by $J\cap C$ costs at most $r$ dimensions per step and reaches $J\subseteq M$ in at most $\lceil\log(1+r/(1-\theta))/\log(1/\theta)\rceil$ steps. Setting $W=\sum_{C\in G\cdot A}g_C J\subseteq M$ (summing the translates of $J$ over the finite orbit) yields a $G$-invariant SI subspace with the stated bounds. Choosing $\theta=(\log\log r)^2/\log r$ gives $r/\theta=o(r\log r/\log\log r)$ and $\log(1/\theta)=(1-o(1))\log\log r$, hence $\delta(A,W)\le(1+o(1))r\log r/\log\log r$.
+\end{proof}
+
+\subsection{Total-distance radius for multi-orbit families exceeds $2r$}
+
+\begin{theorem}[Lower bound $C_{\mathrm{inv}}\ge 2+2/17475$]\label{thm:family-lower}
+There exist a finite group $G$, a finite-dimensional complex representation $V$, a $G$-invariant family $(A_x)_{x\in X}$ of subspaces of equal dimension, and an integer $r\ge1$ such that $d(A_x,A_y)\le r$ for all $x,y\in X$, while every $G$-invariant subspace $W\subset V$ satisfies
+\[
+ \max_{x\in X}\delta(A_x,W)\ge\left(2+\frac{2}{17475}\right)r.
+\]
+\end{theorem}
+
+\begin{proof}
+Set $n_i=16^i$ ($0\le i\le 3$) and $L_0=\sum_{i=0}^3 n_i=4369$. For each $w\in\{-1,1\}^4$, partition $\{0,1,2,3\}$ into the sign classes of $w$; on each nonempty class $J$ with largest index $j$, define $v_i^w=1$ for $i\in J\setminus\{j\}$ and $v_j^w=-\sum_{i\in J,\,i<j}4^{i-j}$, and put $s_i^w=4^{-i}v_i^w$, $p_i^w=(1+s_i^w)/2\in[0,1]$. Then $\sum_{i\in J}n_i s_i^w=0$ on each sign class. Moreover, for any $w,z\in\{-1,1\}^4$, index $3$ is the largest (exceptional) index of its sign class in both vectors (so $v_3^w v_3^z\ge0$), each vector has at most one further exceptional index in $\{0,1,2\}$, and every exceptional value lies in $[-21/64,0]$. Hence at least one index in $\{0,1,2\}$ is non-exceptional in both vectors (contributing $1$) and at most two indices contribute negatively (each at least $-21/64$), giving
+\[
+ \sum_{i=0}^3 n_i s_i^w s_i^z=\sum_{i=0}^3 v_i^w v_i^z\ge 1-2\cdot\frac{21}{64}=\frac{11}{32}>\frac{1}{3}.
+\]
+
+Let $q_0=8192$, $\Omega=\mathbb F_{q_0}^3\times\mathbb F_{q_0}^3$, $M=|\Omega|=q_0^6$, and define $F:\Omega\to\mathbb F_{q_0}$ by $F(u,v)=u\cdot v$ for $u\ne0$ and $F(0,v)=v_1$. Then $F$ is uniform, and for every nonzero translation $h\in\Omega$ the joint law of $(F(z),F(z+h))$ differs from two independent uniform elements on any rectangle by at most $2/q_0^2$. Fixing an ordering of $\mathbb F_{q_0}$ and letting $T_p$ be the initial segment of size $pq_0\in\mathbb Z$, we have at $h=0$ that $T_p$ and $T_{p'}$ are nested, so $\Pr\{F(z)\in T_p,\,F(z)\notin T_{p'}\}=\max(p-p',0)\le p(1-p')$; combining with the $h\ne0$ estimate gives $\Pr\{F(z)\in T_p,\,F(z+h)\notin T_{p'}\}\le p(1-p')+2/q_0^2$ for every $h\in\Omega$.
+
+Let $V$ be the complex coordinate space on the four blocks $\Omega\times\{1,\ldots,n_i\}$, and for each $w\in\{-1,1\}^4$ and each tuple of translations $(h_i)$, include the coordinate subspace supported in block $i$ where $F(z+h_i)\in T_{p_i^w}$. Any two members $A,B$ of types $w,z$ satisfy
+\[
+ M^{-1}d(A,B)\le \sum_i n_i p_i^w(1-p_i^z)+\frac{2L_0}{q_0^2}=\frac{1}{4}\left(L_0-\sum_i n_i s_i^w s_i^z\right)+\frac{2L_0}{q_0^2}\le \frac{L_0}{4}-\frac{1}{12}+\frac{2L_0}{q_0^2}<\frac{L_0}{4}-\frac{1}{16},
+\]
+so $d(A,B)\le r:=M(4L_0-1)/16$. The finite group $G$ generated by all coordinate sign changes, blockwise translations of $\Omega$, and copy permutations preserves the family, and its only invariant subspaces are unions of whole blocks. For any such $W$, pick $w_i=1$ on included blocks and $-1$ on excluded blocks; then $\sum_{i\in J}n_i s_i^w=0$ gives $\delta(A,W)=\frac{M}{2}(L_0-\sum_i n_i w_i s_i^w)=ML_0/2$, yielding $\delta(A,W)/r=8L_0/(4L_0-1)=2+2/17475$.
+\end{proof}
+
+\section{Failure of the subspaces \texorpdfstring{$A_m$}{A-m} and majority formula~\eqref{eq:kp-majority}}\label{sec:counterexamples}
+
+Let a finite group $G$ act linearly on a finite-dimensional vector space $V$, let $I=G\cdot A$ be the set of distinct translates of $A$, and write $V_i$ for the subspace indexed by $i\in I$. For $1\le m\le|I|$, set
+\begin{equation}\label{eq:Am-def}
+ A_m:=\sum_{\substack{S\subset I\\ |S|=m}}\;\bigcap_{i\in S}V_i.
+\end{equation}
+Each $A_m$ is $G$-invariant and $A_{m+1}\subseteq A_m$. Notice that when the stabilizer of $A$ is trivial, Kazhdan and Polishchuk's majority subspace~\eqref{eq:kp-majority} equals $W_{\mathrm{maj}}=A_{\lfloor|I|/2\rfloor+1}$.
+
+\begin{proposition}[Failure of all the subspaces $A_m$ for $r=2$]\label{prop:Am-counterexample}
+For every integer $t\ge3$, there exist a finite abelian group $G$, a complex representation $V$, and a subspace $A\subset V$ such that $d(A,gA)\le 2$ for all $g\in G$, while for every $1\le m\le|G\cdot A|$,
+\begin{equation}\label{eq:Am-large-defect}
+ \max\left\{d(A,A_m),\,d(A_m,A)\right\}\ge t-1,\qquad \delta(A,A_m)\ge t.
+\end{equation}
+In contrast, there is a $G$-invariant subspace $X\subset V$ with $d(A,X)=d(X,A)=1$, hence $\delta(A,X)=2$.
+\end{proposition}
+
+\begin{proof}
+Choose an integer $N>t(t-1)$ and set $G=C_N\times C_t$, $V=X\oplus Y$ with $\dim X=\dim Y=t$. Let $u$ generate $C_N$, $\zeta$ be a primitive $N$th root of unity, and $e_0,\ldots,e_{t-1}$ be a basis of $X$ with $u(e_j)=\zeta^j e_j$ and $C_t$ acting trivially on $X$. Set $H_0=\{\sum_j x_j e_j:\sum_j x_j=0\}$ and $H_a=u^aH_0=\ker\lambda_a$ for $a\in\mathbb Z/N\mathbb Z$, where $\lambda_a(\sum_j x_j e_j)=\sum_{j=0}^{t-1}\zeta^{-aj}x_j$. Any $t$ distinct $\lambda_a$ are linearly independent (Vandermonde), so $\bigcap_{a\in T}H_a=0$ for $|T|\ge t$, whereas the lines $\bigcap_{j\ne i}H_{a_j}$ ($1\le i\le t$) map to coordinate axes under $(\lambda_{a_1},\ldots,\lambda_{a_t}):X\xrightarrow{\sim}\mathbb C^t$ and therefore span $X$:
+\[
+ \sum_{\substack{T\subset\mathbb Z/N\mathbb Z\\ |T|=t-1}}\;\bigcap_{a\in T}H_a=X.
+\]
+Let $v$ generate $C_t$, acting cyclically on a basis $f_0,\ldots,f_{t-1}$ of $Y$ ($v(f_b)=f_{b+1}$), with $C_N$ acting trivially on $Y$, and write $L_b=\mathbb C f_b$. Set $A=H_0\oplus L_0$.
+
+The translates $V_{a,b}=H_a\oplus L_b$ ($(a,b)\in I=(\mathbb Z/N\mathbb Z)\times(\mathbb Z/t\mathbb Z)$) are pairwise distinct: since $\lambda_a(e_0)=1$ and $\lambda_a(e_1)=\zeta^{-a}$, the $H_a$ are distinct, as are the lines $L_b$, so the stabilizer of $A$ is trivial. Clearly $d(V_{a,b},V_{a',b'})=\1_{a\ne a'}+\1_{b\ne b'}\le2$. Because every $V_{a,b}$ splits with respect to $V=X\oplus Y$, every intersection splits:
+\[
+ \bigcap_{(a,b)\in S}V_{a,b}=\left(\bigcap_{(a,b)\in S}H_a\right)\oplus\left(\bigcap_{(a,b)\in S}L_b\right),
+\]
+so $A_m=X_m\oplus Y_m$. By the pigeonhole principle, any subset $S\subset I$ with $|S|>t(t-1)$ contains at least $t$ distinct first coordinates, giving $X_m=0$ for $m>t(t-1)$. At $m=t(t-1)$, taking $t-1$ first coordinates and all $t$ second coordinates realizes every $(t-1)$-fold intersection of $H_a$'s, so $X_m=X$ for $1\le m\le t(t-1)$. For the $Y$-part, an intersection of lines is nonzero iff all second coordinates coincide, giving $Y_m=Y$ for $1\le m\le N$ and $Y_m=0$ for $m>N$. Since $N>t(t-1)$,
+\[
+ A_m=\begin{cases} X\oplus Y,& 1\le m\le t(t-1),\\ Y,& t(t-1)<m\le N,\\ 0,& N<m\le Nt.\end{cases}
+\]
+The defect pairs $(d(A,A_m),d(A_m,A))$ for $X\oplus Y$, $Y$, and $0$ are $(0,t)$, $(t-1,t-1)$, and $(t,0)$ respectively, proving~\eqref{eq:Am-large-defect}. For $m=\lfloor Nt/2\rfloor+1>N$ ($t\ge3$), $W_{\mathrm{maj}}=A_m=0$. Meanwhile, $X$ is $G$-invariant with $A\cap X=H_0$, so $d(A,X)=d(X,A)=1$ and $\delta(A,X)=2$ (which is optimal among all invariant subspaces, since $\bigcap gA=0$ and $\sum gA=V$ rule out distance $\le1$).
+\end{proof}
+
+For the specific majority subspace~\eqref{eq:kp-majority}, an even simpler construction already fails at $r=1$.
+
+\begin{proposition}[Failure of the majority formula~\eqref{eq:kp-majority} for $r=1$]\label{prop:r1-majority}
+For every integer $n\ge2$ and any field $k$ containing a finite multiplicative subgroup $G\subset k^\times$ of order $|G|\ge 2n-1$ (for example, $G=\mu_{2n}\subset\mathbb C^\times$), let $G$ act on $V=k^n$ by $t\cdot(x_1,\ldots,x_n)=(tx_1,t^2x_2,\ldots,t^nx_n)$, and let $A=\{x\in k^n:\sum_{j=1}^n x_j=0\}$. Then $d(A,tA)\le1$ for all $t\in G$, whereas $W_{\mathrm{maj}}=0$ and $d(A,W_{\mathrm{maj}})=n-1$.
+\end{proposition}
+
+\begin{proof}
+Each translate $tA$ is the kernel of the linear form $\lambda_t(x)=\sum_{j=1}^n t^{-j}x_j$, so $d(A,tA)\le1$. Every subset $S\subset G$ with $|S|>|G|/2$ has $|S|\ge n$, and any $n$ distinct forms $\lambda_t$ are linearly independent by the Vandermonde determinant. Thus $\bigcap_{t\in S}tA=0$ for every $|S|>|G|/2$, giving $W_{\mathrm{maj}}=0$ while $\dim A=n-1$.
+\end{proof}
+
+\section{Formal verification in Lean~4}\label{sec:lean}
+
+\begingroup\sloppy
+A substantial portion of the results in this paper has been formally verified in Lean~4 (v4.34.1) with Mathlib in the companion repository \url{https://github.com/jackryan225/almost-invariant-subspaces}, using only the three standard axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}) with automated CI passing. The exact scope and proved declarations are as follows:
+
+\begin{itemize}
+\item \emph{Subspace and submodule lattices (arbitrary dimension, arbitrary group; replayed in \texttt{leanchecker} and \texttt{lean4lean}):}
+  \begin{itemize}
+  \item Theorem~\ref{thm:one-sided} (without the finite-family refinement): \path{KPFamilies.kp_family_one_sided} (division rings) and \path{KPFamilies.kp_family_lattice} (submodule lattices under lattice automorphisms).
+  \item Theorem~\ref{thm:poly-A}: \path{KPFullFinal.kp_family_finite_form} (bound $r^2(r+1)$), \path{KPFullFinal.kp_family_finite_form_sharp} (bound $rK_r$), \path{KPFullFinal.kp_family_canonical} ($H$-fixed), and \path{KPFullFinal.kp_family_finite_form_lattice} (submodule lattices).
+  \item Finite-group single-orbit case (a weaker form of Corollary~\ref{cor:finite-group-subspaces}, assuming a finite group and proving $\delta<2r$ without canonicity): \path{AlmostInvariant.almost_invariant} and \path{AlmostInvariant.almost_invariant_module}.
+  \item Arbitrary-group finite-dimensional case (a weaker form of Corollary~\ref{cor:finite-dimensional-subspaces}, proving $\delta\le 2r$): \path{AlmostInvariant.AllGroups.almost_invariant_subspace_all}.
+  \item Quadratic one-sided lower bound (Theorem~\ref{thm:quadratic-lower}): \path{KPB1.kp_one_sided_lower_bound}, \path{KPB1.kp_one_sided_bound_ge_sq}, and \path{KPB1.kp_one_sided_not_linear}.
+  \item Failure of the majority formula for $r=1$ (Proposition~\ref{prop:r1-majority}): \path{AlmostInvariant.question_negative} and \path{AlmostInvariant.question_negative_complex}.
+  \end{itemize}
+  Each of the subspace and lower-bound declarations above is checked term-identical to a Mathlib-only target in \path{Challenge/Statement.lean}, \path{Challenge/StatementFull.lean}, or \path{Challenge/StatementB1.lean}.
+\item \emph{Finite-height modular lattices (CI passing, standard axioms only; not yet replayed in \texttt{lean4lean}):}
+  Assuming a lattice equipped with an integer-valued rank function \path{IsRankFn} ($\rho:L\to\mathbb N$), the files \path{KPLattice/FiniteRank.lean} and \path{KPLattice/PartBLattice.lean} verify \path{KPLattice.finite_group_total} (finite group, $|G|\delta\le 2\sum_g d(a,ga)$), \path{KPLattice.single_orbit_total} (arbitrary group, $\delta\le 2r$), \path{KPLattice.family_one_sided}, \path{KPLattice.family_finite_form}, \path{KPLattice.family_finite_form_cubic}, and \path{KPLattice.family_canonical}.
+\end{itemize}
+\endgroup
+
+The remaining results---the finite-orbit and canonical aspects of Theorem~\ref{thm:finite-group}, the $\mathrm{CAT}(0)$ proof of Theorem~\ref{thm:finite-rank} and Remark~\ref{rem:rank-slice}, the infinite-length modular-lattice generality via $\cL(a_*)$, the finite-family refinement of Theorem~\ref{thm:one-sided}, Remark~\ref{rem:minimizer-not-si}, Corollary~\ref{cor:si-total-upper}, Theorems~\ref{thm:3r}, \ref{thm:si-total-lower}, \ref{thm:si-single-orbit-upper}, and~\ref{thm:family-lower}, Proposition~\ref{prop:2r-1-sharp}, and Proposition~\ref{prop:Am-counterexample}---are presented as paper proofs and are not formalized in Lean.
+
+\begin{thebibliography}{99}
+
+\bibitem{ABS}
+N.~Alon, B.~Bukh, and B.~Sudakov,
+\emph{Discrete Kakeya-type problems and small bases},
+Israel J. Math. \textbf{174} (2009), 285--301.
+
+\bibitem{BL}
+G.~M.~Bergman and H.~W.~Lenstra, Jr.,
+\emph{Subgroups close to normal subgroups},
+J. Algebra \textbf{127} (1989), 80--97.
+
+\bibitem{Birkhoff}
+G.~Birkhoff,
+\emph{Lattice Theory},
+3rd ed., American Mathematical Society Colloquium Publications, Vol.~25,
+American Mathematical Society, 1967.
+
+\bibitem{BPP}
+L.~Brailovsky, D.~V.~Pasechnik, and C.~E.~Praeger,
+\emph{Subsets close to invariant subsets for group actions},
+Proc. Amer. Math. Soc. \textbf{123} (1995), 2283--2295.
+
+\bibitem{BH}
+M.~R.~Bridson and A.~Haefliger,
+\emph{Metric Spaces of Non-Positive Curvature},
+Grundlehren der mathematischen Wissenschaften, Vol.~319,
+Springer, 1999.
+
+\bibitem{CL}
+P.-E.~Caprace and A.~Lytchak,
+\emph{At infinity of finite-dimensional $\mathrm{CAT}(0)$ spaces},
+Math. Ann. \textbf{346} (2010), 1--21.
+
+\bibitem{CCHO}
+J.~Chalopin, V.~Chepoi, H.~Hirai, and D.~Osajda,
+\emph{Weakly modular graphs and nonpositive curvature},
+Mem. Amer. Math. Soc. \textbf{268} (2020), no.~1309.
+
+\bibitem{Hirai}
+H.~Hirai,
+\emph{A nonpositive curvature property of modular semilattices},
+Geom. Dedicata \textbf{214} (2021), 427--463.
+
+\bibitem{KP}
+D.~Kazhdan and A.~Polishchuk,
+\emph{Almost invariant subspaces and operators},
+Pure Appl. Math. Q. \textbf{19} (2023), 1975--1983 (arXiv:2107.08085).
+
+\bibitem{MOR}
+M.~Mastnak, M.~Omladi\v{c}, and H.~Radjavi,
+\emph{Near-invariant subspaces for matrix groups are nearly invariant},
+Linear Algebra Appl. \textbf{505} (2016), 269--281.
+
+\bibitem{Neumann}
+P.~M.~Neumann,
+\emph{Permutation groups and close-knit families of sets},
+Arch. Math. \textbf{67} (1996), 265--274.
+
+\bibitem{Wagner}
+F.~O.~Wagner,
+\emph{Almost invariant families},
+Bull. London Math. Soc. \textbf{30} (1998), 25--30.
+
+\end{thebibliography}
+
+\end{document}

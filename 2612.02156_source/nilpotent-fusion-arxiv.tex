@@ -1,0 +1,984 @@
+\documentclass[twoside,a4paper,reqno,11pt]{amsart}
+\usepackage{float,longtable}
+\usepackage[a4paper,hmargin=20mm,vmargin=25mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,mathtools,microtype}
+\usepackage{booktabs,array}
+\usepackage{enumitem}
+\setlist[enumerate]{itemsep=3pt,topsep=3pt,leftmargin=*}
+\setlist[enumerate,1]{label=\textup{(\roman*)}}
+\setlist[enumerate,2]{label=\textup{(\alph*)}}
+\theoremstyle{definition}
+\newtheorem{theorem}{Theorem}
+\newtheorem{maincorollary}[theorem]{Corollary}
+\numberwithin{equation}{section}
+\AtBeginDocument{\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}}
+\providecommand{\Lie}{\operatorname{Lie}}
+\usepackage[colorlinks=true,allcolors=blue]{hyperref}
+
+\numberwithin{table}{section}
+
+\makeatletter
+\setlength{\LTcapwidth}{\dimexpr\textwidth-6pc\relax}
+\def\LT@makecaption#1#2#3{%
+  \LT@mcol\LT@cols c{\hbox to\z@{\hss\parbox[t]\LTcapwidth{%
+    \sbox\@tempboxa{#1{{\scshape #2}.\enspace}#3}%
+    \ifdim\wd\@tempboxa>\hsize
+      #1{{\scshape #2}.\enspace}#3%
+    \else
+      \hbox to\hsize{\hfil\box\@tempboxa\hfil}%
+    \fi
+    \endgraf\vskip 4pt}%
+  \hss}}}
+\makeatother
+
+\newsavebox\ftB
+\newsavebox\ftRow
+\newsavebox\ftCol
+\newif\ifftwaiting
+\newif\ifftrow
+\newlength\ftgap \setlength\ftgap{1.8em}
+\newlength\ftsep \setlength\ftsep{14pt plus 6pt minus 4pt}
+\newlength\ftvsep \setlength\ftvsep{14pt}
+\newlength\ftrowh
+\newlength\ftw
+\newlength\ftlimit
+\newcommand\ftcaption{}
+\newcommand\ftlabel{}
+\newif\ifftstack
+\newcommand{\ftor}{; }
+\newcommand{\ftx}[2]{\ifftstack{\def\ftor{)\\[1pt](}\begin{tabular}[t]{@{}l@{}}#1\\[1pt](#2)\end{tabular}}\else#1 (#2)\fi}
+\NewDocumentEnvironment{ftable}{m m m +b}{%
+  \gdef\ftcaption{#1}\gdef\ftlabel{#2}%
+  \setbox\ftB=\hbox{#3\ftstackfalse\begin{tabular}[t]{@{}c@{}}#4\end{tabular}}%
+  \ifdim\wd\ftB>\textwidth\ftstacktrue\else\ftstackfalse\fi
+  \global\setbox\ftB=\hbox{#3\begin{tabular}[t]{@{}c@{}}#4\\\noalign{\vskip 5pt}{\small\refstepcounter{table}\label{\ftlabel}{\scshape\tablename\ \thetable}.\enspace \ftcaption}\end{tabular}}%
+  \ifftgrid\ftgridadd\else\ftplace\fi}{}
+\newif\ifftgrid
+\newcount\ftgridn
+\newsavebox\ftGa \newsavebox\ftGb \newsavebox\ftGc \newsavebox\ftGd
+\newlength\ftWa \newlength\ftWb
+\newcommand{\ftgridbegin}{\ftflush\global\ftgridtrue\global\ftgridn=0 }
+\newcommand{\ftgridadd}{\global\advance\ftgridn by 1
+  \ifcase\ftgridn\or\global\setbox\ftGa=\copy\ftB\or\global\setbox\ftGb=\copy\ftB
+  \or\global\setbox\ftGc=\copy\ftB\or\global\setbox\ftGd=\copy\ftB\fi}
+\newcommand{\ftgridrow}[2]{%
+  \par\addvspace{\ftsep}%
+  \noindent\hbox to\textwidth{\hskip 0pt plus 1fill\hbox to\ftWa{\hfil\usebox#1\hfil}%
+    \hskip\dimexpr\ftgap\relax plus 1fill\hbox to\ftWb{\hfil\usebox#2\hfil}\hskip 0pt plus 1fill}%
+  \par\addvspace{\ftsep}}
+\newcommand{\ftgridend}{\global\ftgridfalse
+  \setlength\ftWa{\wd\ftGa}\ifdim\wd\ftGc>\ftWa\setlength\ftWa{\wd\ftGc}\fi
+  \setlength\ftWb{\wd\ftGb}\ifdim\wd\ftGd>\ftWb\setlength\ftWb{\wd\ftGd}\fi
+  \ftgridrow\ftGa\ftGb\ftgridrow\ftGc\ftGd}
+\newcommand{\fttotal}[1]{\dimexpr\ht#1+\dp#1\relax}
+\newcommand{\ftstart}{\global\setbox\ftCol=\vtop{\hbox{\usebox\ftB}}\global\ftwaitingtrue}
+\newcommand{\ftplace}{%
+  \ifftwaiting
+    \ifftrow\setlength\ftw{\dimexpr\wd\ftRow+\ftgap\relax}\else\setlength\ftw{0pt}\fi
+    \ifdim\dimexpr\ftw+\wd\ftCol+\ftgap+\wd\ftB\relax>\textwidth
+      \ftstackorout
+    \else
+      \ftpush\ftstart
+    \fi
+  \else
+    \ftstart
+  \fi}
+\newcommand{\ftpush}{%
+  \ifdim\fttotal\ftCol>\ftrowh \global\ftrowh=\fttotal\ftCol\fi
+  \ifftrow
+    \global\setbox\ftRow=\hbox{\unhcopy\ftRow\hskip\dimexpr\ftgap\relax plus 1fill\copy\ftCol}%
+  \else
+    \global\setbox\ftRow=\hbox{\copy\ftCol}\global\ftrowtrue
+  \fi}
+\newcommand{\ftstackorout}{%
+  \ifdim\ftrowh>.55\textheight \setlength\ftlimit{\ftrowh}\else\setlength\ftlimit{.55\textheight}\fi
+  \ifftrow
+    \ifdim\dimexpr\ftw+\ifdim\wd\ftCol>\wd\ftB\wd\ftCol\else\wd\ftB\fi\relax>\textwidth
+      \ftout\ftstart
+    \else\ifdim\dimexpr\fttotal\ftCol+\ftvsep+\fttotal\ftB\relax>\ftlimit
+      \ftout\ftstart
+    \else
+      \global\setbox\ftCol=\vtop{\unvcopy\ftCol\vskip\ftvsep\hbox{\usebox\ftB}}%
+    \fi\fi
+  \else
+    \ftout\ftstart
+  \fi}
+\newcommand{\ftflush}{\ifftwaiting\ftout\fi}
+\newcommand{\ftout}{%
+  \par\addvspace{\ftsep}%
+  \noindent\hbox to\textwidth{\hskip 0pt plus 1fill\ifftrow\unhcopy\ftRow\hskip\dimexpr\ftgap\relax plus 1fill\fi\copy\ftCol\hskip 0pt plus 1fill}%
+  \par\addvspace{\ftsep}%
+  \global\ftrowfalse\global\ftwaitingfalse\global\ftrowh=0pt}
+
+\newcommand{\Magma}{\textsc{Magma}}
+
+\title[Nilpotent orbits of maximal subgroups]{Nilpotent orbits in the Lie algebras of maximal subgroups of exceptional algebraic groups}
+\author{Adam R.~Thomas}
+\address{Adam R.~Thomas, Mathematics Institute, Zeeman Building, University of Warwick, Coventry CV4 7AL, UK}
+\email{adam.r.thomas@warwick.ac.uk}
+\subjclass[2020]{Primary 20G41; Secondary 17B08}
+
+\begin{document}
+
+\raggedbottom
+
+\begin{abstract}
+Let $G$ be a simple algebraic group of exceptional type over an algebraically closed field, and let $M$ be a reductive maximal connected subgroup of $G$. Lawther determined the unipotent class of $G$ containing each unipotent element of $M$. We establish the analogous result for nilpotent orbits. We also correct several related statements in the literature.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+A semisimple algebraic group $G$ over an algebraically closed field has finitely many unipotent classes and finitely many nilpotent orbits. Given a subgroup $M$ of $G$, it is natural to ask which class or orbit of $G$ contains each class or orbit of $M$. When $M$ is a reductive maximal connected subgroup of an exceptional group $G$, Lawther answered this for unipotent classes in \cite{Law09}. Here we answer it for nilpotent orbits. In Section~\ref{sec:corrections} we also correct four related statements in the literature.
+
+Let $G$ be a simple algebraic group of exceptional type over an algebraically closed field $k$ of characteristic $p$, where we set $p=\infty$ if $k$ has characteristic $0$. Let $M$ be a reductive maximal connected subgroup of $G$. Up to conjugacy there are finitely many such subgroups, and Liebeck and Seitz classified them in \cite[Corollary~2(ii)]{LS04}. In \cite[Theorem~1.1]{CST}, Craven, Stewart and the author found a further class of maximal subgroups $F_4$ of $E_8$ for $p=3$.
+
+\begin{theorem}\label{thm:main}
+Let $G$ be a simple algebraic group of exceptional type over an algebraically closed field, and let $M$ be a reductive maximal connected subgroup of $G$. The nilpotent orbit of $G$ containing each nonzero nilpotent orbit of $M$ is given in Tables~\ref{tab:small}--\ref{tab:E8-A2E6}.
+\end{theorem}
+
+The proof of Theorem~\ref{thm:main} rests on calculations with \Magma{} \cite{Magma}. We construct $\Lie(M)$ inside $\Lie(G)$ and identify orbits by the recognition theorem of Korhonen, Stewart and the author \cite[Theorem~1.2]{KST}.
+\begin{maincorollary}\label{cor:labels}
+A nilpotent orbit and a unipotent class of $M$ with the same label lie in an orbit and a class of $G$ with the same label, except in the cases listed in Table~\ref{tab:compare}. If $p$ is good for $G$, the only such case is the regular orbit and class of $M=G_2<F_4$ for $p=7$. These lie in the orbit $C_3$ and the class $F_4(a_2)$ of $G$.
+\end{maincorollary}
+
+\section{Notation}\label{sec:labels}
+
+For the exceptional groups we use the labels in \cite[Tables~22.1.1--22.1.5]{LS12}, where an orbit or class labelled $(X)_p$ exists only in characteristic $p$. A nilpotent orbit or unipotent class of a factor of classical type is labelled by the partition formed by the sizes of its Jordan blocks on the natural module when $p\ne2$ or the factor has type $A_n$. When $p=2$, a nilpotent orbit or unipotent class of a factor of type $B_n$, $C_n$ or $D_n$ is labelled by a decomposition of the natural module into summands $W(m)$, $W_l(m)$, $V(2m)$ and $D(m)$, as in \cite[Lemma~2.4]{KST}.
+
+A nilpotent orbit or unipotent class of $M$ is written as the tuple of the orbits or classes of the simple factors of $M$, in the order in which the factors are written. The zero orbit and the identity class of a factor are written $\varnothing$. In the name of $M$, a factor generated by short root subgroups is written with a tilde. For $M=A_1A_1<E_7$ the first factor is the one with even weights on the $56$-dimensional module for $G$ (see \cite[Table~10.2]{LS04}).
+
+For a factor of type $D_n$, a label belongs to two orbits when $p\ne2$ and all its parts are even (see \cite[Lemma~2.4(i)]{KST}), or when $p=2$ and every summand is $W(m)$ with $m$ even (see \cite[Propositions~5.25 and~6.22(ii)]{LS12}). We mark them $'$ and $''$ as in \cite[Sections~4.10 and~4.13]{Law09}. For $D_6<E_7$ the orbit marked $'$ lies in an orbit of $E_7$ with superscript $(2)$, and the orbit marked $''$ in one with superscript $(1)$. The group $D_8$ has two classes of Levi subgroups of type $A_7$. The orbit marked $''$ meets the Lie algebra of one that is a Levi subgroup of $E_8$, and the orbit marked $'$ that of one that is not. Unipotent classes are marked in the same way.
+
+\section{\texorpdfstring{Proof of Theorem~\ref*{thm:main} and Corollary~\ref*{cor:labels}}{Proof of Theorem 1 and Corollary 2}}\label{sec:calc}\label{sec:proofs}
+
+By \cite[Lemma~2.3]{KST}, a central isogeny induces bijections between the sets of unipotent elements and between the sets of nilpotent elements. Hence the tables do not depend on the isogeny type of $G$ or of $M$, and we may assume that $G$ is simply connected. Then $\Lie(G)$ is the integral span of a Chevalley basis of the complex Lie algebra of the type of $G$, tensored with $k$. Let $V_{\min}$ be the nontrivial Weyl module for $G$ of least dimension.
+
+When $M$ has maximal rank, $\Lie(M)$ is spanned by the Lie algebra of a maximal torus of $G$ in $M$ and the root spaces for the roots of $M$. For the other subgroups we constructed $\Lie(M)$ using the weights in \cite[Tables~10.1 and~10.2]{LS04} and \cite[Theorem~1.1]{CST}. To meet every nilpotent orbit of a simple factor of $M$, we formed sums of its root elements over linearly independent sets of roots. For a factor of exceptional type we used the representatives in \cite[Tables~A.1--A.4]{Ste16}, with the correction for $F_4$ in its arXiv version.
+
+By \cite[Theorem~1.2]{KST}, the orbit of a nilpotent element of $\Lie(G)$ is determined by its Jordan blocks on $V_{\min}$ and $\Lie(G)$, together with invariants of its centraliser in $\Lie(G)$ for some bad primes. We found the orbit of each of our elements by comparing its Jordan blocks and centraliser invariants with those of the representatives of the orbits of $G$ in \cite{Ste16}. We did this for every prime $p$ at which $M$ exists, up to $13$, $19$, $13$, $19$ or $31$ for $G=G_2$, $F_4$, $E_6$, $E_7$ or $E_8$, respectively, and up to $67$ for the maximal subgroups $A_1$. We found the unipotent classes in the same way, replacing each sum of root elements by the product of the elements $x_\alpha(1)$ over the same roots. For a representative in \cite{Ste16} this product lies in the unipotent class with the same label, by \cite[Section~4.3]{KST}. For $M=F_4<E_8$ our nilpotent orbits and unipotent classes agree with \cite[Tables~2 and~3]{CST}. The programs and their output are available at \url{https://github.com/adamthomas22/nilpotent-fusion}.
+
+For larger $p$, and for $p=\infty$, we use elementary divisors. They show that each of our elements has the same Jordan blocks on $V_{\min}$, on $\Lie(G)$ and on the natural modules of the classical factors of $M$ as in characteristic $0$. The same holds on $V_{\min}$ and $\Lie(G)$ for the representative with the same blocks in characteristic $0$. The one exception is the regular orbit of $M=F_4<E_6$ for $p=17$ or $19$. There our element is the representative of the regular orbit of $G$. In characteristic $0$ these blocks separate the representatives, and for these $p$ they determine the orbit by \cite[Theorem~1.2]{KST}. Hence for these $p$ each orbit of $G$ is the one in characteristic $0$, which is the one in the tables. This proves Theorem~\ref{thm:main}.
+
+\begin{proof}[Proof of Corollary~\ref{cor:labels}]
+For the primes computed, the nilpotent orbits in Theorem~\ref{thm:main} and the unipotent classes differ only as in Table~\ref{tab:compare}, where one case has $p$ good for $G$. For $M\ne F_4<E_8$ our unipotent classes agree with \cite[Sections~4 and~5]{Law09}, apart from the entry corrected in Section~\ref{sec:corrections}. For larger $p$, and for $p=\infty$, the nilpotent orbits have the labels they have at the largest prime computed, by the paragraph above. The same holds for the unipotent classes, since no characteristic above $7$ is singled out in \cite{Law09}.
+\end{proof}
+
+\begin{table}[tb]
+\setlength{\ftsep}{0pt}
+\begin{ftable}{Classes of $M$ with different nilpotent and unipotent labels in $G$}{tab:compare}{\small}
+\begin{tabular}[t]{llllll}
+\toprule
+$G$ & $M$ & $p$ & Orbit and class of $M$ & Orbit of $G$ & Class of $G$ \\
+\midrule
+$G_2$ & $\tilde A_2$ & $3$ & $[3]$ & $\tilde A_1$ & $G_2(a_1)$ \\
+\midrule
+$F_4$ & $C_4$ & $2$ & $W(2)^2$ & $\tilde A_1$ & $(\tilde A_1)_2$ \\
+ &  &  & $W(2)+V(4)$ & $B_2$ & $(B_2)_2$ \\
+ &  &  & $V(4)+V(2)^2$ & $C_3(a_1)$ & $(C_3(a_1))_2$ \\
+ &  &  & $W(4)$ & $\tilde A_2$ & $C_3(a_1)$ \\
+ &  &  & $V(4)^2$ & $C_3(a_1)$ & $F_4(a_3)$ \\
+ &  &  & $V(8)$ & $C_3$ & $F_4(a_1)$ \\
+ & $G_2$ & $7$ & $G_2$ & $C_3$ & $F_4(a_2)$ \\
+\midrule
+$E_6$ & $A_2G_2$ & $2$ & $([3],\ G_2)$ & $D_4$ & $D_5(a_1)$ \\
+ & $G_2$ & $2$ & $G_2$ & $D_4$ & $D_5$ \\
+\midrule
+$E_7$ & $A_7$ & $2$ & $[4^2]$ & $A_3A_2$ & $(A_3A_2)_2$ \\
+ &  &  & $[8]$ & $A_6$ & $E_7(a_4)$ \\
+ & $G_2C_3$ & $2$ & $(G_2,\ W(3))$ & $D_4$ & $D_5(a_1)$ \\
+ &  &  & $(G_2,\ W(1)+V(4))$ & $D_4A_1$ & $D_5(a_1)$ \\
+ &  &  & $(G_2,\ V(4)+V(2))$ & $D_4A_1$ & $D_5(a_1)A_1$ \\
+\midrule
+$E_8$ & $D_8$ & $2$ & $(W(4)^2)'$ & $A_3A_2$ & $(A_3A_2)_2$ \\
+ &  &  & $W(8)'$ & $A_6$ & $E_7(a_4)$ \\
+ & $A_8$ & $3$ & $[9]$ & $A_7$ & $E_8(b_6)$ \\
+ & $G_2F_4$ & $2$ & $(G_2,\ \tilde A_2)$ & $D_4$ & $D_5(a_1)$ \\
+ &  &  & $(G_2,\ B_2)$ & $D_4A_1$ & $D_5(a_1)$ \\
+ &  &  & $(G_2,\ (B_2)_2)$ & $D_4A_2$ & $(D_4A_2)_2$ \\
+ &  &  & $(G_2,\ \tilde A_2A_1)$ & $D_4A_1$ & $D_5(a_1)A_1$ \\
+ &  &  & $(G_2,\ (\tilde A_2A_1)_2)$ & $D_4A_2$ & $(D_4A_2)_2$ \\
+ &  &  & $(G_2,\ C_3(a_1))$ & $D_4A_1$ & $D_5(a_1)A_1$ \\
+ &  &  & $(G_2,\ (C_3(a_1))_2)$ & $D_4A_2$ & $(D_4A_2)_2$ \\
+ &  &  & $(G_2,\ F_4(a_3))$ & $D_4A_2$ & $D_5(a_1)A_2$ \\
+ &  &  & $(G_2,\ B_3)$ & $D_4A_2$ & $D_6(a_2)$ \\
+ &  &  & $(G_2,\ F_4(a_1))$ & $D_5A_2$ & $D_7(a_2)$ \\
+ &  & $3$ & $(G_2,\ F_4)$ & $E_6A_1$ & $E_8(b_5)$ \\
+ & $F_4$ & $3$ & $\tilde A_2$ & $A_2A_1^3$ & $A_2^2$ \\
+ &  &  & $\tilde A_2A_1$ & $A_2^2A_1$ & $A_2^2A_1^2$ \\
+ &  &  & $C_3$ & $D_5A_1$ & $D_6(a_1)$ \\
+ &  &  & $F_4(a_2)$ & $E_7(a_4)$ & $D_5A_2$ \\
+ &  &  & $F_4(a_1)$ & $E_6(a_1)$ & $E_8(b_6)$ \\
+ &  &  & $F_4$ & $E_6$ & $E_8(b_4)$ \\
+\bottomrule
+\end{tabular}
+\end{ftable}
+\ftflush
+\end{table}
+
+\section{Corrections}\label{sec:corrections}
+
+\begin{enumerate}
+\item\label{corr:law}
+For $M=A_1A_1<E_7$ and $p=5$, a product $u$ of nontrivial unipotent elements of the two factors has order $5$. By \cite[Table~7]{Law95}, an element of $E_7(a_5)$ has a Jordan block of size $10$ on the $56$-dimensional module for $G$. Hence $u$ does not lie in the class $E_7(a_5)$ given in \cite[Table~34]{Law09}, and its class is $A_4A_2$.
+\item
+For $G=E_8$ and $p=2$, the nilpotent orbits $(D_7(a_1))_2$ and $(D_5A_2)_2$ meet $\Lie(A_1E_7)$ by Table~\ref{tab:E8-A1E7}, and the unipotent class $(D_5A_2)_2$ meets $A_1E_7$ by \cite[Table~23]{Law09}. Hence they are not eminent, contrary to \cite[Tables~2 and~4]{KST}. This does not affect \cite[Theorem~1.2]{KST}.
+\item
+For $M=G_2<F_4$ and $p=7$, the regular nilpotent orbit of $M$ lies in the orbit $C_3$ of $G$ by Table~\ref{tab:small}, and not in $F_4(a_2)$ as in \cite[Example~3.33]{FR08}.
+\item
+For $p=2$, the condition that $m$ is even is missing from the splitting criterion in \cite[Lemma~2.4]{KST}.
+\end{enumerate}
+
+\section{Tables}\label{sec:tables}
+
+An entry gives the nilpotent orbit of $G$ containing the nilpotent orbit of $M$, for each $p$ at which the orbit of $M$ exists. Some captions restrict $p$ further, as do the conditions beside $M$ in Table~\ref{tab:small}. An orbit in brackets is the orbit of $G$ for the primes stated with it. In a table for two factors, the orbits of the factor before the backslash label the rows. A dash means that the orbits of the two factors never exist for the same prime.
+
+{\small
+\begin{longtable}{llll}
+\toprule
+$G$ & $M$ & Orbit of $M$ & Orbit of $G$ \\
+\midrule
+\endfirsthead
+\toprule
+$G$ & $M$ & Orbit of $M$ & Orbit of $G$ \\
+\midrule
+\endhead
+\bottomrule
+\noalign{\vskip 5pt}
+\multicolumn{4}{c}{}\\
+\endfoot
+\bottomrule
+\noalign{\vskip 5pt}
+\caption{Subgroups $M$ with at most eight nonzero nilpotent orbits}\label{tab:small}\\
+\endlastfoot
+$G_2$ & $A_1\tilde A_1$ & $(\varnothing,\ [2])$ & $\tilde A_1$ \\*
+ &  & $([2],\ \varnothing)$ & $A_1$ \\*
+ &  & $([2],\ [2])$ & \ftx{$G_2(a_1)$}{$\tilde A_1$ if $p=2$} \\*
+ & $A_2$ & $[2,1]$ & $A_1$ \\*
+ &  & $[3]$ & $G_2(a_1)$ \\*
+ & $\tilde A_2$ ($p=3$) & $[2,1]$ & $\tilde A_1$ \\*
+ &  & $[3]$ & $\tilde A_1$ \\*
+ & $A_1$ ($p\ge 7$) & $[2]$ & $G_2$ \\
+\addlinespace
+$F_4$ & $A_2\tilde A_2$ & $(\varnothing,\ [2,1])$ & $\tilde A_1$ \\*
+ &  & $(\varnothing,\ [3])$ & $\tilde A_2$ \\*
+ &  & $([2,1],\ \varnothing)$ & $A_1$ \\*
+ &  & $([2,1],\ [2,1])$ & $A_1\tilde A_1$ \\*
+ &  & $([2,1],\ [3])$ & $\tilde A_2A_1$ \\*
+ &  & $([3],\ \varnothing)$ & $A_2$ \\*
+ &  & $([3],\ [2,1])$ & $A_2\tilde A_1$ \\*
+ &  & $([3],\ [3])$ & \ftx{$F_4(a_3)$}{$\tilde A_2A_1$ if $p=3$} \\*
+ & $G_2$ ($p=7$) & $A_1$ & $A_1\tilde A_1$ \\*
+ &  & $\tilde A_1$ & $\tilde A_2A_1$ \\*
+ &  & $G_2(a_1)$ & $F_4(a_3)$ \\*
+ &  & $G_2$ & $C_3$ \\*
+ & $A_1$ ($p\ge 13$) & $[2]$ & $F_4$ \\
+\addlinespace
+$E_6$ & $G_2$ ($p\ne 7$) & $A_1$ & $A_1^3$ \\*
+ &  & $\tilde A_1$ & \ftx{$A_2^2A_1$}{$A_1^3$ if $p=2$} \\*
+ &  & $(\tilde A_1)_3$ & $A_2^2A_1$ \\*
+ &  & $G_2(a_1)$ & \ftx{$D_4(a_1)$}{$A_2^2A_1$ if $p=3$} \\*
+ &  & $G_2$ & \ftx{$E_6(a_1)$}{$D_4$ if $p=2$} \\*
+ & $A_2$ ($p\ge 5$) & $[2,1]$ & $A_2^2A_1$ \\*
+ &  & $[3]$ & \ftx{$E_6(a_3)$}{$A_4A_1$ if $p=5$} \\
+\addlinespace
+$E_7$ & $A_2$ ($p\ge 5$) & $[2,1]$ & $A_4A_1$ \\*
+ &  & $[3]$ & \ftx{$E_6(a_1)$}{$A_4A_2$ if $p=5$\ftor $A_6$ if $p=7$} \\*
+ & $A_1A_1$ ($p\ge 5$) & $(\varnothing,\ [2])$ & $A_3A_2A_1$ \\*
+ &  & $([2],\ \varnothing)$ & $A_4A_2$ \\*
+ &  & $([2],\ [2])$ & \ftx{$E_7(a_5)$}{$A_4A_2$ if $p=5$} \\*
+ & $A_1$ ($p\ge 17$) & $[2]$ & $E_7(a_1)$ \\*
+ & $A_1$ ($p\ge 19$) & $[2]$ & $E_7$ \\
+\addlinespace
+$E_8$ & $A_1A_2$ ($p\ge 5$) & $(\varnothing,\ [2,1])$ & $A_2A_1^2$ \\*
+ &  & $(\varnothing,\ [3])$ & $A_4A_2$ \\*
+ &  & $([2],\ \varnothing)$ & $D_4(a_1)A_2$ \\*
+ &  & $([2],\ [2,1])$ & $A_4A_1^2$ \\*
+ &  & $([2],\ [3])$ & \ftx{$E_8(a_7)$}{$A_4A_2A_1$ if $p=5$} \\*
+ & $B_2$ ($p\ge 5$) & $[2^2,1]$ & $A_3A_1^2$ \\*
+ &  & $[3,1^2]$ & $A_4A_2$ \\*
+ &  & $[5]$ & \ftx{$E_8(a_6)$}{$A_4A_3$ if $p=5$\ftor $A_6A_1$ if $p=7$} \\*
+ & $A_1$ ($p\ge 23$) & $[2]$ & $E_8(a_2)$ \\*
+ & $A_1$ ($p\ge 29$) & $[2]$ & $E_8(a_1)$ \\*
+ & $A_1$ ($p\ge 31$) & $[2]$ & $E_8$ \\*
+\end{longtable}
+}
+
+\begin{ftable}{$M=B_4<F_4$ ($p\ne 2$)}{tab:F4-B4}{\small}
+\begin{tabular}[t]{ll}
+\toprule
+Orbit of $M$ & Orbit of $G$ \\
+\midrule
+$[2^2,1^5]$ & $A_1$ \\
+$[2^4,1]$ & $\tilde A_1$ \\
+$[3,1^6]$ & $\tilde A_1$ \\
+$[3,2^2,1^2]$ & $A_1\tilde A_1$ \\
+$[3^2,1^3]$ & $A_2$ \\
+$[3^3]$ & $A_2\tilde A_1$ \\
+$[4^2,1]$ & $B_2$ \\
+$[5,1^4]$ & $B_2$ \\
+$[5,2^2]$ & $C_3(a_1)$ \\
+$[5,3,1]$ & $F_4(a_3)$ \\
+$[7,1^2]$ & $B_3$ \\
+$[9]$ & $F_4(a_1)$ \\
+\bottomrule
+\end{tabular}
+\end{ftable}
+
+\begin{ftable}{$M=B_4<F_4$ ($p=2$)}{tab:F4-B4-two}{\small}
+\begin{tabular}[t]{ll}
+\toprule
+Orbit of $M$ & Orbit of $G$ \\
+\midrule
+$W(1)^3+D(2)$ & $\tilde A_1$ \\
+$W(2)+W(1)^2+D(1)$ & $A_1$ \\
+$W(1)^2+W_2(2)+D(1)$ & $(\tilde A_1)_2$ \\
+$W(2)+W(1)+D(2)$ & $A_1\tilde A_1$ \\
+$W(2)^2+D(1)$ & $(\tilde A_1)_2$ \\
+$W(2)+W_2(2)+D(1)$ & $A_1\tilde A_1$ \\
+$W(1)^2+D(3)$ & $B_2$ \\
+$W(2)+D(3)$ & $C_3(a_1)$ \\
+$W(3)+W(1)+D(1)$ & $A_2$ \\
+$W(1)+W_3(3)+D(1)$ & $(B_2)_2$ \\
+$W(3)+D(2)$ & $A_2\tilde A_1$ \\
+$W_3(3)+D(2)$ & $(C_3(a_1))_2$ \\
+$W(1)+D(4)$ & $B_3$ \\
+$W(4)+D(1)$ & $(B_2)_2$ \\
+$W_3(4)+D(1)$ & $F_4(a_3)$ \\
+$W_4(4)+D(1)$ & $B_3$ \\
+$D(5)$ & $F_4(a_1)$ \\
+\bottomrule
+\end{tabular}
+\end{ftable}
+
+\begin{ftable}{$M=A_1C_3<F_4$ ($p\ne 2$)}{tab:F4-A1C3}{\small}
+\begin{tabular}[t]{l@{\qquad}ll}
+\toprule
+$C_3\ \backslash\ A_1$ & $\varnothing$ & $[2]$ \\
+\midrule
+$\varnothing$ &  & $A_1$ \\
+$[2,1^4]$ & $A_1$ & $\tilde A_1$ \\
+$[2^2,1^2]$ & $\tilde A_1$ & $A_1\tilde A_1$ \\
+$[2^3]$ & $A_1\tilde A_1$ & $A_2$ \\
+$[3^2]$ & $\tilde A_2$ & $\tilde A_2A_1$ \\
+$[4,1^2]$ & $B_2$ & $C_3(a_1)$ \\
+$[4,2]$ & $C_3(a_1)$ & $F_4(a_3)$ \\
+$[6]$ & $C_3$ & $F_4(a_2)$ \\
+\bottomrule
+\end{tabular}
+\end{ftable}
+
+\begin{ftable}{$M=C_4<F_4$ ($p=2$)}{tab:F4-C4}{\small}
+\begin{tabular}[t]{ll}
+\toprule
+Orbit of $M$ & Orbit of $G$ \\
+\midrule
+$W(1)^3+V(2)$ & $A_1$ \\
+$W(2)+W(1)^2$ & $\tilde A_1$ \\
+$W(1)^2+V(2)^2$ & $(\tilde A_1)_2$ \\
+$W(2)+W(1)+V(2)$ & $A_1\tilde A_1$ \\
+$W(2)^2$ & $\tilde A_1$ \\
+$W(2)+V(2)^2$ & $A_1\tilde A_1$ \\
+$W(3)+W(1)$ & $\tilde A_2$ \\
+$W(1)+W_1(3)$ & $(\tilde A_2)_2$ \\
+$W(3)+V(2)$ & $\tilde A_2A_1$ \\
+$W(1)^2+V(4)$ & $B_2$ \\
+$W(1)+V(4)+V(2)$ & $C_3(a_1)$ \\
+$W(2)+V(4)$ & $B_2$ \\
+$V(4)+V(2)^2$ & $C_3(a_1)$ \\
+$W(4)$ & $\tilde A_2$ \\
+$V(4)^2$ & $C_3(a_1)$ \\
+$W_1(4)$ & $\tilde A_2A_1$ \\
+$W(1)+V(6)$ & $C_3$ \\
+$V(6)+V(2)$ & $C_3$ \\
+$V(8)$ & $C_3$ \\
+\bottomrule
+\end{tabular}
+\end{ftable}
+
+\begin{ftable}{$M=A_1G_2<F_4$ ($p\ne 2$)}{tab:F4-A1G2}{\small}
+\begin{tabular}[t]{l@{\qquad}ll}
+\toprule
+$G_2\ \backslash\ A_1$ & $\varnothing$ & $[2]$ \\
+\midrule
+$\varnothing$ &  & $\tilde A_2$ \\
+$A_1$ & $A_1$ & $\tilde A_2A_1$ \\
+$\tilde A_1$ & $A_1\tilde A_1$ & \ftx{$C_3(a_1)$}{$\tilde A_2$ if $p=3$} \\
+$(\tilde A_1)_3$ & $A_1\tilde A_1$ & $\tilde A_2A_1$ \\
+$G_2(a_1)$ & $A_2$ & \ftx{$F_4(a_3)$}{$\tilde A_2A_1$ if $p=3$} \\
+$G_2$ & $B_3$ & $F_4(a_2)$ \\
+\bottomrule
+\end{tabular}
+\end{ftable}
+
+\ftgridbegin
+
+\begin{ftable}{$M=A_1A_5<E_6$}{tab:E6-A1A5}{\small}
+\begin{tabular}[t]{l@{\qquad}ll}
+\toprule
+$A_5\ \backslash\ A_1$ & $\varnothing$ & $[2]$ \\
+\midrule
+$\varnothing$ &  & $A_1$ \\
+$[2,1^4]$ & $A_1$ & $A_1^2$ \\
+$[2^2,1^2]$ & $A_1^2$ & $A_1^3$ \\
+$[2^3]$ & $A_1^3$ & \ftx{$A_2$}{$A_1^3$ if $p=2$} \\
+$[3,1^3]$ & $A_2$ & $A_2A_1$ \\
+$[3,2,1]$ & $A_2A_1$ & $A_2A_1^2$ \\
+$[3^2]$ & $A_2^2$ & $A_2^2A_1$ \\
+$[4,1^2]$ & $A_3$ & $A_3A_1$ \\
+$[4,2]$ & $A_3A_1$ & \ftx{$D_4(a_1)$}{$A_3A_1$ if $p=2$} \\
+$[5,1]$ & $A_4$ & $A_4A_1$ \\
+$[6]$ & $A_5$ & \ftx{$E_6(a_3)$}{$A_5$ if $p=2$} \\
+\bottomrule
+\end{tabular}
+\end{ftable}
+
+\begin{ftable}{$M=A_2^3<E_6$}{tab:E6-A2A2A2}{\small}
+\begin{tabular}[t]{l@{\qquad}lll}
+\toprule
+$(A_2,\ A_2)\ \backslash\ A_2$ & $\varnothing$ & $[2,1]$ & $[3]$ \\
+\midrule
+$(\varnothing,\ \varnothing)$ &  & $A_1$ & $A_2$ \\
+$(\varnothing,\ [2,1])$ & $A_1$ & $A_1^2$ & $A_2A_1$ \\
+$(\varnothing,\ [3])$ & $A_2$ & $A_2A_1$ & $A_2^2$ \\
+$([2,1],\ \varnothing)$ & $A_1$ & $A_1^2$ & $A_2A_1$ \\
+$([2,1],\ [2,1])$ & $A_1^2$ & $A_1^3$ & $A_2A_1^2$ \\
+$([2,1],\ [3])$ & $A_2A_1$ & $A_2A_1^2$ & $A_2^2A_1$ \\
+$([3],\ \varnothing)$ & $A_2$ & $A_2A_1$ & $A_2^2$ \\
+$([3],\ [2,1])$ & $A_2A_1$ & $A_2A_1^2$ & $A_2^2A_1$ \\
+$([3],\ [3])$ & $A_2^2$ & $A_2^2A_1$ & \ftx{$D_4(a_1)$}{$A_2^2A_1$ if $p=3$} \\
+\bottomrule
+\end{tabular}
+\end{ftable}
+
+\begin{ftable}{$M=C_4<E_6$ ($p\ne 2$)}{tab:E6-C4}{\small}
+\begin{tabular}[t]{ll}
+\toprule
+Orbit of $M$ & Orbit of $G$ \\
+\midrule
+$[2,1^6]$ & $A_1$ \\
+$[2^2,1^4]$ & $A_1^2$ \\
+$[2^3,1^2]$ & $A_1^3$ \\
+$[2^4]$ & $A_2$ \\
+$[3^2,1^2]$ & $A_2^2$ \\
+$[3^2,2]$ & $A_2^2A_1$ \\
+$[4,1^4]$ & $A_3$ \\
+$[4,2,1^2]$ & $A_3A_1$ \\
+$[4,2^2]$ & $D_4(a_1)$ \\
+$[4^2]$ & $A_4$ \\
+$[6,1^2]$ & $A_5$ \\
+$[6,2]$ & $E_6(a_3)$ \\
+$[8]$ & $E_6(a_1)$ \\
+\bottomrule
+\end{tabular}
+\end{ftable}
+
+\begin{ftable}{$M=F_4<E_6$}{tab:E6-F4}{\small}
+\begin{tabular}[t]{ll}
+\toprule
+Orbit of $M$ & Orbit of $G$ \\
+\midrule
+$A_1$ & $A_1$ \\
+$\tilde A_1$ & $A_1^2$ \\
+$(\tilde A_1)_2$ & $A_1^2$ \\
+$A_1\tilde A_1$ & $A_1^3$ \\
+$A_2$ & $A_2$ \\
+$\tilde A_2$ & $A_2^2$ \\
+$(\tilde A_2)_2$ & $A_2^2$ \\
+$A_2\tilde A_1$ & $A_2A_1^2$ \\
+$B_2$ & $A_3$ \\
+$(B_2)_2$ & $A_3$ \\
+$\tilde A_2A_1$ & $A_2^2A_1$ \\
+$(\tilde A_2A_1)_2$ & $A_2^2A_1$ \\
+$C_3(a_1)$ & $A_3A_1$ \\
+$(C_3(a_1))_2$ & $A_3A_1$ \\
+$F_4(a_3)$ & $D_4(a_1)$ \\
+$B_3$ & $D_4$ \\
+$C_3$ & $A_5$ \\
+$(C_3)_2$ & $A_5$ \\
+$F_4(a_2)$ & $E_6(a_3)$ \\
+$F_4(a_1)$ & $D_5$ \\
+$F_4$ & $E_6$ \\
+\bottomrule
+\end{tabular}
+\end{ftable}
+
+\ftgridend
+
+\begin{ftable}{$M=A_2G_2<E_6$}{tab:E6-A2G2}{\small}
+\begin{tabular}[t]{l@{\qquad}lll}
+\toprule
+$G_2\ \backslash\ A_2$ & $\varnothing$ & $[2,1]$ & $[3]$ \\
+\midrule
+$\varnothing$ &  & $A_1^2$ & $A_2^2$ \\
+$A_1$ & $A_1$ & $A_1^3$ & $A_2^2A_1$ \\
+$\tilde A_1$ & $A_1^3$ & \ftx{$A_2A_1$}{$A_1^3$ if $p=2$} & \ftx{$A_3A_1$}{$A_2^2$ if $p=3$} \\
+$(\tilde A_1)_3$ & $A_1^3$ & $A_2A_1$ & $A_2^2A_1$ \\
+$G_2(a_1)$ & $A_2$ & $A_2A_1^2$ & \ftx{$D_4(a_1)$}{$A_2^2A_1$ if $p=3$} \\
+$G_2$ & $D_4$ & \ftx{$D_5(a_1)$}{$D_4$ if $p=2$} & \ftx{$E_6(a_3)$}{$D_4$ if $p=2$} \\
+\bottomrule
+\end{tabular}
+\end{ftable}
+
+\begin{ftable}{$M=A_1D_6<E_7$ ($p\ne 2$)}{tab:E7-A1D6}{\small}
+\begin{tabular}[t]{l@{\qquad}ll@{\qquad}l@{\qquad}ll}
+\toprule
+$D_6\ \backslash\ A_1$ & $\varnothing$ & $[2]$ & $D_6\ \backslash\ A_1$ & $\varnothing$ & $[2]$ \\
+\midrule
+$\varnothing$ &  & $A_1$ & $[5,1^7]$ & $A_3$ & $(A_3A_1)^{(1)}$ \\
+$[2^2,1^8]$ & $A_1$ & $A_1^2$ & $[5,2^2,1^3]$ & $(A_3A_1)^{(2)}$ & $A_3A_1^2$ \\
+$[2^4,1^4]$ & $A_1^2$ & $(A_1^3)^{(2)}$ & $[5,3,1^4]$ & $D_4(a_1)$ & $D_4(a_1)A_1$ \\
+$[2^6]'$ & $(A_1^3)^{(2)}$ & $A_2$ & $[5,3,2^2]$ & $D_4(a_1)A_1$ & $A_3A_2$ \\
+$[2^6]''$ & $(A_1^3)^{(1)}$ & $A_1^4$ & $[5,3^2,1]$ & $A_3A_2$ & $A_3A_2A_1$ \\
+$[3,1^9]$ & $A_1^2$ & $(A_1^3)^{(1)}$ & $[5^2,1^2]$ & $A_4$ & $A_4A_1$ \\
+$[3,2^2,1^5]$ & $(A_1^3)^{(2)}$ & $A_1^4$ & $[6^2]'$ & $(A_5)^{(2)}$ & $E_6(a_3)$ \\
+$[3,2^4,1]$ & $A_1^4$ & $A_2A_1$ & $[6^2]''$ & $(A_5)^{(1)}$ & $A_5A_1$ \\
+$[3^2,1^6]$ & $A_2$ & $A_2A_1$ & $[7,1^5]$ & $D_4$ & $D_4A_1$ \\
+$[3^2,2^2,1^2]$ & $A_2A_1$ & $A_2A_1^2$ & $[7,2^2,1]$ & $D_4A_1$ & $D_5(a_1)$ \\
+$[3^3,1^3]$ & $A_2A_1^2$ & $A_2A_1^3$ & $[7,3,1^2]$ & $D_5(a_1)$ & $D_5(a_1)A_1$ \\
+$[3^4]$ & $A_2^2$ & $A_2^2A_1$ & $[7,5]$ & $D_6(a_2)$ & $E_7(a_5)$ \\
+$[4^2,1^4]$ & $A_3$ & $(A_3A_1)^{(2)}$ & $[9,1^3]$ & $D_5$ & $D_5A_1$ \\
+$[4^2,2^2]'$ & $(A_3A_1)^{(2)}$ & $D_4(a_1)$ & $[9,3]$ & $D_6(a_1)$ & $E_7(a_4)$ \\
+$[4^2,2^2]''$ & $(A_3A_1)^{(1)}$ & $A_3A_1^2$ & $[11,1]$ & $D_6$ & $E_7(a_3)$ \\
+$[4^2,3,1]$ & $A_3A_1^2$ & $D_4(a_1)A_1$ &  &  &  \\
+\bottomrule
+\end{tabular}
+\end{ftable}
+
+\begin{ftable}{$M=A_1D_6<E_7$ ($p=2$)}{tab:E7-A1D6-two}{\small}
+\begin{tabular}[t]{l@{\qquad}ll@{\qquad}l@{\qquad}ll}
+\toprule
+$D_6\ \backslash\ A_1$ & $\varnothing$ & $[2]$ & $D_6\ \backslash\ A_1$ & $\varnothing$ & $[2]$ \\
+\midrule
+$\varnothing$ &  & $A_1$ & $W(1)^2+W_3(4)$ & $D_4(a_1)$ & $D_4(a_1)A_1$ \\
+$W(2)+W(1)^4$ & $A_1$ & $A_1^2$ & $W(1)^2+W_4(4)$ & $D_4$ & $D_4A_1$ \\
+$W(1)^4+W_2(2)$ & $A_1^2$ & $(A_1^3)^{(1)}$ & $(W(4)+W(2))'$ & $(A_3A_1)^{(2)}$ & $(A_3A_1)^{(2)}$ \\
+$W(2)^2+W(1)^2$ & $A_1^2$ & $(A_1^3)^{(2)}$ & $(W(4)+W(2))''$ & $(A_3A_1)^{(1)}$ & $A_3A_1^2$ \\
+$W(2)+W(1)^2+W_2(2)$ & $(A_1^3)^{(2)}$ & $A_1^4$ & $W(4)+W_2(2)$ & $A_3A_1^2$ & $A_3A_1^2$ \\
+$(W(2)^3)'$ & $(A_1^3)^{(2)}$ & $(A_1^3)^{(2)}$ & $W(2)+W_3(4)$ & $D_4(a_1)A_1$ & $(A_3A_2)_2$ \\
+$(W(2)^3)''$ & $(A_1^3)^{(1)}$ & $A_1^4$ & $W_3(4)+W_2(2)$ & $(A_3A_2)_2$ & $A_3A_2A_1$ \\
+$W(2)^2+W_2(2)$ & $A_1^4$ & $A_1^4$ & $W(2)+W_4(4)$ & $D_4A_1$ & $D_4A_1$ \\
+$W(3)+W(1)^3$ & $A_2$ & $A_2A_1$ & $W(5)+W(1)$ & $A_4$ & $A_4A_1$ \\
+$W(1)^3+W_3(3)$ & $A_3$ & $(A_3A_1)^{(1)}$ & $W(1)+W_4(5)$ & $D_5(a_1)$ & $D_5(a_1)A_1$ \\
+$W(3)+W(2)+W(1)$ & $A_2A_1$ & $A_2A_1^2$ & $W(1)+W_5(5)$ & $D_5$ & $D_5A_1$ \\
+$W(3)+W(1)+W_2(2)$ & $A_2A_1^2$ & $A_2A_1^3$ & $W(6)'$ & $(A_5)^{(2)}$ & $(A_5)^{(2)}$ \\
+$W(2)+W(1)+W_3(3)$ & $(A_3A_1)^{(2)}$ & $A_3A_1^2$ & $W(6)''$ & $(A_5)^{(1)}$ & $A_5A_1$ \\
+$W(3)^2$ & $A_2^2$ & $A_2^2A_1$ & $W_4(6)$ & $D_6(a_2)$ & $D_6(a_2)$ \\
+$W(3)+W_3(3)$ & $A_3A_2$ & $A_3A_2A_1$ & $W_5(6)$ & $D_6(a_1)$ & $E_7(a_4)$ \\
+$W(4)+W(1)^2$ & $A_3$ & $(A_3A_1)^{(2)}$ & $W_6(6)$ & $D_6$ & $D_6$ \\
+\bottomrule
+\end{tabular}
+\end{ftable}
+
+\begin{ftable}{$M=A_1G_2<E_7$ ($p\ne 2$)}{tab:E7-A1G2}{\small}
+\begin{tabular}[t]{l@{\qquad}ll}
+\toprule
+$G_2\ \backslash\ A_1$ & $\varnothing$ & $[2]$ \\
+\midrule
+$\varnothing$ &  & $A_2A_1^3$ \\
+$A_1$ & $A_1^2$ & $A_2^2A_1$ \\
+$\tilde A_1$ & $A_2A_1^2$ & \ftx{$D_4(a_1)A_1$}{$A_2A_1^3$ if $p=3$} \\
+$(\tilde A_1)_3$ & $A_2A_1^2$ & $A_2^2A_1$ \\
+$G_2(a_1)$ & $A_2^2$ & \ftx{$A_3A_2A_1$}{$A_2^2A_1$ if $p=3$} \\
+$G_2$ & $A_6$ & \ftx{$E_7(a_4)$}{$A_6$ if $p=7$} \\
+\bottomrule
+\end{tabular}
+\end{ftable}
+
+\ftflush
+
+\begin{ftable}{$M=A_7<E_7$}{tab:E7-A7}{\small}
+\begin{tabular}[t]{ll}
+\toprule
+Orbit of $M$ & Orbit of $G$ \\
+\midrule
+$[2,1^6]$ & $A_1$ \\
+$[2^2,1^4]$ & $A_1^2$ \\
+$[2^3,1^2]$ & $(A_1^3)^{(2)}$ \\
+$[2^4]$ & \ftx{$A_2$}{$(A_1^3)^{(2)}$ if $p=2$} \\
+$[3,1^5]$ & $A_2$ \\
+$[3,2,1^3]$ & $A_2A_1$ \\
+$[3,2^2,1]$ & $A_2A_1^2$ \\
+$[3^2,1^2]$ & $A_2^2$ \\
+$[3^2,2]$ & $A_2^2A_1$ \\
+$[4,1^4]$ & $A_3$ \\
+$[4,2,1^2]$ & $(A_3A_1)^{(2)}$ \\
+$[4,2^2]$ & \ftx{$D_4(a_1)$}{$(A_3A_1)^{(2)}$ if $p=2$} \\
+$[4,3,1]$ & $A_3A_2$ \\
+$[4^2]$ & \ftx{$A_4$}{$A_3A_2$ if $p=2$} \\
+$[5,1^3]$ & $A_4$ \\
+$[5,2,1]$ & $A_4A_1$ \\
+$[5,3]$ & $A_4A_2$ \\
+$[6,1^2]$ & $(A_5)^{(2)}$ \\
+$[6,2]$ & \ftx{$E_6(a_3)$}{$(A_5)^{(2)}$ if $p=2$} \\
+$[7,1]$ & $A_6$ \\
+$[8]$ & \ftx{$E_6(a_1)$}{$A_6$ if $p=2$} \\
+\bottomrule
+\end{tabular}
+\end{ftable}
+
+\begin{ftable}{$M=A_2A_5<E_7$}{tab:E7-A2A5}{\small}
+\begin{tabular}[t]{l@{\qquad}lll}
+\toprule
+$A_5\ \backslash\ A_2$ & $\varnothing$ & $[2,1]$ & $[3]$ \\
+\midrule
+$\varnothing$ &  & $A_1$ & $A_2$ \\
+$[2,1^4]$ & $A_1$ & $A_1^2$ & $A_2A_1$ \\
+$[2^2,1^2]$ & $A_1^2$ & $(A_1^3)^{(2)}$ & $A_2A_1^2$ \\
+$[2^3]$ & $(A_1^3)^{(1)}$ & $A_1^4$ & $A_2A_1^3$ \\
+$[3,1^3]$ & $A_2$ & $A_2A_1$ & $A_2^2$ \\
+$[3,2,1]$ & $A_2A_1$ & $A_2A_1^2$ & $A_2^2A_1$ \\
+$[3^2]$ & $A_2^2$ & $A_2^2A_1$ & \ftx{$D_4(a_1)$}{$A_2^2A_1$ if $p=3$} \\
+$[4,1^2]$ & $A_3$ & $(A_3A_1)^{(2)}$ & $A_3A_2$ \\
+$[4,2]$ & $(A_3A_1)^{(1)}$ & $A_3A_1^2$ & $A_3A_2A_1$ \\
+$[5,1]$ & $A_4$ & $A_4A_1$ & $A_4A_2$ \\
+$[6]$ & $(A_5)^{(1)}$ & $A_5A_1$ & \ftx{$E_7(a_5)$}{$A_5A_1$ if $p=3$} \\
+\bottomrule
+\end{tabular}
+\end{ftable}
+
+\begin{ftable}{$M=G_2C_3<E_7$ ($p\ne 2$)}{tab:E7-G2C3}{\footnotesize\setlength{\tabcolsep}{4pt}}
+\begin{tabular}[t]{l@{\qquad}llllll}
+\toprule
+$C_3\ \backslash\ G_2$ & $\varnothing$ & $A_1$ & $\tilde A_1$ & $(\tilde A_1)_3$ & $G_2(a_1)$ & $G_2$ \\
+\midrule
+$\varnothing$ &  & $A_1$ & $(A_1^3)^{(2)}$ & $(A_1^3)^{(2)}$ & $A_2$ & $D_4$ \\
+$[2,1^4]$ & $A_1$ & $A_1^2$ & $A_1^4$ & $A_1^4$ & $A_2A_1$ & $D_4A_1$ \\
+$[2^2,1^2]$ & $A_1^2$ & $(A_1^3)^{(2)}$ & $A_2A_1$ & $A_2A_1$ & $A_2A_1^2$ & $D_5(a_1)$ \\
+$[2^3]$ & $(A_1^3)^{(1)}$ & $A_1^4$ & $A_2A_1^2$ & $A_2A_1^2$ & $A_2A_1^3$ & $D_5(a_1)A_1$ \\
+$[3^2]$ & $A_2^2$ & $A_2^2A_1$ & \ftx{$(A_3A_1)^{(2)}$}{$A_2^2$ if $p=3$} & $A_2^2A_1$ & \ftx{$D_4(a_1)$}{$A_2^2A_1$ if $p=3$} & $E_6(a_3)$ \\
+$[4,1^2]$ & $A_3$ & $(A_3A_1)^{(2)}$ & $D_4(a_1)A_1$ & $D_4(a_1)A_1$ & $A_3A_2$ & $D_6(a_2)$ \\
+$[4,2]$ & $(A_3A_1)^{(1)}$ & $A_3A_1^2$ & $A_3A_2$ & $A_3A_2$ & $A_3A_2A_1$ & $E_7(a_5)$ \\
+$[6]$ & $(A_5)^{(1)}$ & $A_5A_1$ & \ftx{$D_6(a_2)$}{$(A_5)^{(1)}$ if $p=3$} & $A_5A_1$ & \ftx{$E_7(a_5)$}{$A_5A_1$ if $p=3$} & \ftx{$E_7(a_4)$}{$A_6$ if $p=7$} \\
+\bottomrule
+\end{tabular}
+\end{ftable}
+
+\begin{ftable}{$M=G_2C_3<E_7$ ($p=2$)}{tab:E7-G2C3-two}{\footnotesize\setlength{\tabcolsep}{4pt}}
+\begin{tabular}[t]{l@{\qquad}lllll}
+\toprule
+$C_3\ \backslash\ G_2$ & $\varnothing$ & $A_1$ & $\tilde A_1$ & $G_2(a_1)$ & $G_2$ \\
+\midrule
+$\varnothing$ &  & $A_1$ & $(A_1^3)^{(2)}$ & $A_2$ & $D_4$ \\
+$W(1)^2+V(2)$ & $A_1$ & $A_1^2$ & $A_1^4$ & $A_2A_1$ & $D_4A_1$ \\
+$W(2)+W(1)$ & $A_1^2$ & $(A_1^3)^{(2)}$ & $(A_1^3)^{(2)}$ & $A_2A_1^2$ & $D_4$ \\
+$W(1)+V(2)^2$ & $A_1^2$ & $(A_1^3)^{(2)}$ & $A_1^4$ & $A_2A_1^2$ & $D_4A_1$ \\
+$W(2)+V(2)$ & $(A_1^3)^{(1)}$ & $A_1^4$ & $A_1^4$ & $A_2A_1^3$ & $D_4A_1$ \\
+$W(3)$ & $A_2^2$ & $A_2^2A_1$ & $(A_3A_1)^{(2)}$ & $D_4(a_1)$ & $D_4$ \\
+$W_1(3)$ & $A_2^2$ & $A_2^2A_1$ & $(A_3A_1)^{(2)}$ & $D_4(a_1)$ & $D_4A_1$ \\
+$W(1)+V(4)$ & $A_3$ & $(A_3A_1)^{(2)}$ & $(A_3A_1)^{(2)}$ & $A_3A_2$ & $D_4A_1$ \\
+$V(4)+V(2)$ & $(A_3A_1)^{(1)}$ & $A_3A_1^2$ & $A_3A_1^2$ & $A_3A_2A_1$ & $D_4A_1$ \\
+$V(6)$ & $(A_5)^{(1)}$ & $A_5A_1$ & $D_6(a_2)$ & $E_7(a_5)$ & $D_5A_1$ \\
+\bottomrule
+\end{tabular}
+\end{ftable}
+
+\begin{ftable}{$M=A_1F_4<E_7$}{tab:E7-A1F4}{\small}
+\begin{tabular}[t]{l@{\qquad}ll}
+\toprule
+$F_4\ \backslash\ A_1$ & $\varnothing$ & $[2]$ \\
+\midrule
+$\varnothing$ &  & $(A_1^3)^{(1)}$ \\
+$A_1$ & $A_1$ & $A_1^4$ \\
+$\tilde A_1$ & $A_1^2$ & \ftx{$A_2A_1$}{$(A_1^3)^{(1)}$ if $p=2$} \\
+$(\tilde A_1)_2$ & $A_1^2$ & $A_1^4$ \\
+$A_1\tilde A_1$ & $(A_1^3)^{(2)}$ & \ftx{$A_2A_1^2$}{$A_1^4$ if $p=2$} \\
+$A_2$ & $A_2$ & $A_2A_1^3$ \\
+$\tilde A_2$ & $A_2^2$ & \ftx{$(A_3A_1)^{(1)}$}{$A_2^2$ if $p=3$} \\
+$(\tilde A_2)_2$ & $A_2^2$ & $(A_3A_1)^{(1)}$ \\
+$A_2\tilde A_1$ & $A_2A_1^2$ & \ftx{$A_2^2A_1$}{$A_2A_1^3$ if $p=2$} \\
+$B_2$ & $A_3$ & \ftx{$D_4(a_1)A_1$}{$(A_3A_1)^{(1)}$ if $p=2$} \\
+$(B_2)_2$ & $A_3$ & $A_3A_1^2$ \\
+$\tilde A_2A_1$ & $A_2^2A_1$ & \ftx{$A_3A_1^2$}{$A_2^2A_1$ if $p=3$} \\
+$(\tilde A_2A_1)_2$ & $A_2^2A_1$ & $A_3A_1^2$ \\
+$C_3(a_1)$ & $(A_3A_1)^{(2)}$ & \ftx{$A_3A_2$}{$A_3A_1^2$ if $p=2$} \\
+$(C_3(a_1))_2$ & $(A_3A_1)^{(2)}$ & $A_3A_1^2$ \\
+$F_4(a_3)$ & $D_4(a_1)$ & $A_3A_2A_1$ \\
+$B_3$ & $D_4$ & \ftx{$D_5(a_1)A_1$}{$D_4A_1$ if $p=2$} \\
+$C_3$ & $(A_5)^{(2)}$ & \ftx{$D_6(a_2)$}{$(A_5)^{(2)}$ if $p=3$} \\
+$(C_3)_2$ & $(A_5)^{(2)}$ & $D_6(a_2)$ \\
+$F_4(a_2)$ & $E_6(a_3)$ & \ftx{$E_7(a_5)$}{$E_6(a_3)$ if $p=3$} \\
+$F_4(a_1)$ & $D_5$ & \ftx{$E_7(a_4)$}{$D_5A_1$ if $p=2$} \\
+$F_4$ & $E_6$ & \ftx{$E_7(a_2)$}{$E_6$ if $p=3$} \\
+\bottomrule
+\end{tabular}
+\end{ftable}
+
+\begin{ftable}{$M=F_4<E_8$ ($p=3$)}{tab:E8-F4}{\small}
+\begin{tabular}[t]{ll}
+\toprule
+Orbit of $M$ & Orbit of $G$ \\
+\midrule
+$A_1$ & $A_1^2$ \\
+$\tilde A_1$ & $A_1^4$ \\
+$A_1\tilde A_1$ & $A_2A_1^2$ \\
+$A_2$ & $A_2^2$ \\
+$\tilde A_2$ & $A_2A_1^3$ \\
+$A_2\tilde A_1$ & $A_2^2A_1$ \\
+$B_2$ & $A_3^2$ \\
+$\tilde A_2A_1$ & $A_2^2A_1$ \\
+$C_3(a_1)$ & $A_4A_1^2$ \\
+$F_4(a_3)$ & $A_4A_2$ \\
+$B_3$ & $A_6$ \\
+$C_3$ & $D_5A_1$ \\
+$F_4(a_2)$ & $E_7(a_4)$ \\
+$F_4(a_1)$ & $E_6(a_1)$ \\
+$F_4$ & $E_6$ \\
+\bottomrule
+\end{tabular}
+\end{ftable}
+
+\begin{ftable}{$M=D_8<E_8$ ($p\ne 2$)}{tab:E8-D8}{\footnotesize}
+\begin{tabular}[t]{ll@{\qquad}ll@{\qquad}ll}
+\toprule
+Orbit of $M$ & Orbit of $G$ & Orbit of $M$ & Orbit of $G$ & Orbit of $M$ & Orbit of $G$ \\
+\midrule
+$[2^2,1^{12}]$ & $A_1$ & $[4^4]''$ & $A_3^2$ & $[7,3,2^2,1^2]$ & $D_5(a_1)A_1$ \\
+$[2^4,1^8]$ & $A_1^2$ & $[5,1^{11}]$ & $A_3$ & $[7,3^2,1^3]$ & $D_4A_2$ \\
+$[2^6,1^4]$ & $A_1^3$ & $[5,2^2,1^7]$ & $A_3A_1$ & $[7,3^3]$ & $D_5(a_1)A_2$ \\
+$[2^8]'$ & $A_2$ & $[5,2^4,1^3]$ & $A_3A_1^2$ & $[7,4^2,1]$ & $D_6(a_2)$ \\
+$[2^8]''$ & $A_1^4$ & $[5,3,1^8]$ & $D_4(a_1)$ & $[7,5,1^4]$ & $D_6(a_2)$ \\
+$[3,1^{13}]$ & $A_1^2$ & $[5,3,2^2,1^4]$ & $D_4(a_1)A_1$ & $[7,5,2^2]$ & $E_7(a_5)$ \\
+$[3,2^2,1^9]$ & $A_1^3$ & $[5,3,2^4]$ & $A_3A_2$ & $[7,5,3,1]$ & $E_8(a_7)$ \\
+$[3,2^4,1^5]$ & $A_1^4$ & $[5,3^2,1^5]$ & $A_3A_2$ & $[7^2,1^2]$ & $A_6$ \\
+$[3,2^6,1]$ & $A_2A_1$ & $[5,3^2,2^2,1]$ & $A_3A_2A_1$ & $[8^2]'$ & $E_6(a_1)$ \\
+$[3^2,1^{10}]$ & $A_2$ & $[5,3^3,1^2]$ & $D_4(a_1)A_2$ & $[8^2]''$ & $A_7$ \\
+$[3^2,2^2,1^6]$ & $A_2A_1$ & $[5,4^2,1^3]$ & $A_3^2$ & $[9,1^7]$ & $D_5$ \\
+$[3^2,2^4,1^2]$ & $A_2A_1^2$ & $[5,4^2,3]$ & $A_4A_1^2$ & $[9,2^2,1^3]$ & $D_5A_1$ \\
+$[3^3,1^7]$ & $A_2A_1^2$ & $[5^2,1^6]$ & $A_4$ & $[9,3,1^4]$ & $D_6(a_1)$ \\
+$[3^3,2^2,1^3]$ & $A_2A_1^3$ & $[5^2,2^2,1^2]$ & $A_4A_1$ & $[9,3,2^2]$ & $E_7(a_4)$ \\
+$[3^4,1^4]$ & $A_2^2$ & $[5^2,3,1^3]$ & $A_4A_1^2$ & $[9,3^2,1]$ & $D_5A_2$ \\
+$[3^4,2^2]$ & $A_2^2A_1$ & $[5^2,3^2]$ & $A_4A_2$ & $[9,5,1^2]$ & $D_7(a_2)$ \\
+$[3^5,1]$ & $A_2^2A_1^2$ & $[5^3,1]$ & $A_4A_3$ & $[9,7]$ & $E_8(b_6)$ \\
+$[4^2,1^8]$ & $A_3$ & $[6^2,1^4]$ & $A_5$ & $[11,1^5]$ & $D_6$ \\
+$[4^2,2^2,1^4]$ & $A_3A_1$ & $[6^2,2^2]'$ & $E_6(a_3)$ & $[11,2^2,1]$ & $E_7(a_3)$ \\
+$[4^2,2^4]'$ & $D_4(a_1)$ & $[6^2,2^2]''$ & $A_5A_1$ & $[11,3,1^2]$ & $D_7(a_1)$ \\
+$[4^2,2^4]''$ & $A_3A_1^2$ & $[6^2,3,1]$ & $E_6(a_3)A_1$ & $[11,5]$ & $E_8(a_6)$ \\
+$[4^2,3,1^5]$ & $A_3A_1^2$ & $[7,1^9]$ & $D_4$ & $[13,1^3]$ & $D_7$ \\
+$[4^2,3,2^2,1]$ & $D_4(a_1)A_1$ & $[7,2^2,1^5]$ & $D_4A_1$ & $[13,3]$ & $E_8(a_5)$ \\
+$[4^2,3^2,1^2]$ & $A_3A_2$ & $[7,2^4,1]$ & $D_5(a_1)$ & $[15,1]$ & $E_8(a_4)$ \\
+$[4^4]'$ & $A_4$ & $[7,3,1^6]$ & $D_5(a_1)$ &  &  \\
+\bottomrule
+\end{tabular}
+\end{ftable}
+
+\begin{ftable}{$M=D_8<E_8$ ($p=2$)}{tab:E8-D8-two}{\footnotesize}
+\begin{tabular}[t]{ll@{\qquad}ll}
+\toprule
+Orbit of $M$ & Orbit of $G$ & Orbit of $M$ & Orbit of $G$ \\
+\midrule
+$W(2)+W(1)^6$ & $A_1$ & $(W(4)^2)'$ & $A_3A_2$ \\
+$W(1)^6+W_2(2)$ & $A_1^2$ & $(W(4)^2)''$ & $A_3^2$ \\
+$W(2)^2+W(1)^4$ & $A_1^2$ & $W(4)+W_3(4)$ & $A_3^2$ \\
+$W(2)+W(1)^4+W_2(2)$ & $A_1^3$ & $W(4)+W_4(4)$ & $D_4A_2$ \\
+$W(2)^3+W(1)^2$ & $A_1^3$ & $W(5)+W(1)^3$ & $A_4$ \\
+$W(2)^2+W(1)^2+W_2(2)$ & $A_1^4$ & $W(1)^3+W_4(5)$ & $D_5(a_1)$ \\
+$(W(2)^4)'$ & $A_1^3$ & $W(1)^3+W_5(5)$ & $D_5$ \\
+$(W(2)^4)''$ & $A_1^4$ & $W(5)+W(2)+W(1)$ & $A_4A_1$ \\
+$W(2)^3+W_2(2)$ & $A_1^4$ & $W(5)+W(1)+W_2(2)$ & $A_4A_1^2$ \\
+$W(3)+W(1)^5$ & $A_2$ & $W(2)+W(1)+W_4(5)$ & $D_5(a_1)A_1$ \\
+$W(1)^5+W_3(3)$ & $A_3$ & $W(1)+W_4(5)+W_2(2)$ & $(D_4A_2)_2$ \\
+$W(3)+W(2)+W(1)^3$ & $A_2A_1$ & $W(2)+W(1)+W_5(5)$ & $D_5A_1$ \\
+$W(3)+W(1)^3+W_2(2)$ & $A_2A_1^2$ & $W(5)+W(3)$ & $A_4A_2$ \\
+$W(2)+W(1)^3+W_3(3)$ & $A_3A_1$ & $W(5)+W_3(3)$ & $A_4A_3$ \\
+$W(3)+W(2)^2+W(1)$ & $A_2A_1^2$ & $W(3)+W_4(5)$ & $D_5(a_1)A_2$ \\
+$W(3)+W(2)+W(1)+W_2(2)$ & $A_2A_1^3$ & $W_4(5)+W_3(3)$ & $D_5(a_1)A_2$ \\
+$W(2)^2+W(1)+W_3(3)$ & $A_3A_1^2$ & $W(3)+W_5(5)$ & $D_5A_2$ \\
+$W(3)^2+W(1)^2$ & $A_2^2$ & $W(6)+W(1)^2$ & $A_5$ \\
+$W(3)+W(1)^2+W_3(3)$ & $A_3A_2$ & $W(1)^2+W_4(6)$ & $D_6(a_2)$ \\
+$W(3)^2+W(2)$ & $A_2^2A_1$ & $W(1)^2+W_5(6)$ & $D_6(a_1)$ \\
+$W(3)^2+W_2(2)$ & $A_2^2A_1^2$ & $W(1)^2+W_6(6)$ & $D_6$ \\
+$W(3)+W(2)+W_3(3)$ & $A_3A_2A_1$ & $(W(6)+W(2))'$ & $A_5$ \\
+$W(4)+W(1)^4$ & $A_3$ & $(W(6)+W(2))''$ & $A_5A_1$ \\
+$W(1)^4+W_3(4)$ & $D_4(a_1)$ & $W(6)+W_2(2)$ & $A_5A_1$ \\
+$W(1)^4+W_4(4)$ & $D_4$ & $W(2)+W_4(6)$ & $D_6(a_2)$ \\
+$W(4)+W(2)+W(1)^2$ & $A_3A_1$ & $W_4(6)+W_2(2)$ & $D_6(a_2)$ \\
+$W(4)+W(1)^2+W_2(2)$ & $A_3A_1^2$ & $W(2)+W_5(6)$ & $E_7(a_4)$ \\
+$W(2)+W(1)^2+W_3(4)$ & $D_4(a_1)A_1$ & $W_5(6)+W_2(2)$ & $(D_5A_2)_2$ \\
+$W(1)^2+W_3(4)+W_2(2)$ & $(A_3A_2)_2$ & $W(2)+W_6(6)$ & $D_6$ \\
+$W(2)+W(1)^2+W_4(4)$ & $D_4A_1$ & $W(7)+W(1)$ & $A_6$ \\
+$(W(4)+W(2)^2)'$ & $A_3A_1$ & $W(1)+W_5(7)$ & $D_7(a_2)$ \\
+$(W(4)+W(2)^2)''$ & $A_3A_1^2$ & $W(1)+W_6(7)$ & $D_7(a_1)$ \\
+$W(4)+W(2)+W_2(2)$ & $A_3A_1^2$ & $W(1)+W_7(7)$ & $D_7$ \\
+$W(2)^2+W_3(4)$ & $(A_3A_2)_2$ & $W(8)'$ & $A_6$ \\
+$W(2)+W_3(4)+W_2(2)$ & $A_3A_2A_1$ & $W(8)''$ & $A_7$ \\
+$W(2)^2+W_4(4)$ & $D_4A_1$ & $W_5(8)$ & $A_7$ \\
+$W(4)+W(3)+W(1)$ & $A_3A_2$ & $W_6(8)$ & $D_7(a_1)$ \\
+$W(4)+W(1)+W_3(3)$ & $A_3^2$ & $W_7(8)$ & $D_7$ \\
+$W(3)+W(1)+W_3(4)$ & $D_4(a_1)A_2$ & $W_8(8)$ & $D_7$ \\
+$W(3)+W(1)+W_4(4)$ & $D_4A_2$ &  &  \\
+\bottomrule
+\end{tabular}
+\end{ftable}
+
+\begin{ftable}{$M=A_8<E_8$}{tab:E8-A8}{\footnotesize}
+\begin{tabular}[t]{ll@{\qquad}ll@{\qquad}ll}
+\toprule
+Orbit of $M$ & Orbit of $G$ & Orbit of $M$ & Orbit of $G$ & Orbit of $M$ & Orbit of $G$ \\
+\midrule
+$[2,1^7]$ & $A_1$ & $[3^3]$ & \ftx{$D_4(a_1)$}{$A_2^2A_1$ if $p=3$} & $[5,3,1]$ & $A_4A_2$ \\
+$[2^2,1^5]$ & $A_1^2$ & $[4,1^5]$ & $A_3$ & $[5,4]$ & $A_4A_3$ \\
+$[2^3,1^3]$ & $A_1^3$ & $[4,2,1^3]$ & $A_3A_1$ & $[6,1^3]$ & $A_5$ \\
+$[2^4,1]$ & $A_1^4$ & $[4,2^2,1]$ & $A_3A_1^2$ & $[6,2,1]$ & $A_5A_1$ \\
+$[3,1^6]$ & $A_2$ & $[4,3,1^2]$ & $A_3A_2$ & $[6,3]$ & \ftx{$E_7(a_5)$}{$A_5A_1$ if $p=3$} \\
+$[3,2,1^4]$ & $A_2A_1$ & $[4,3,2]$ & $A_3A_2A_1$ & $[7,1^2]$ & $A_6$ \\
+$[3,2^2,1^2]$ & $A_2A_1^2$ & $[4^2,1]$ & $A_3^2$ & $[7,2]$ & $A_6A_1$ \\
+$[3,2^3]$ & $A_2A_1^3$ & $[5,1^4]$ & $A_4$ & $[8,1]$ & $A_7$ \\
+$[3^2,1^3]$ & $A_2^2$ & $[5,2,1^2]$ & $A_4A_1$ & $[9]$ & \ftx{$E_8(a_6)$}{$A_7$ if $p=3$} \\
+$[3^2,2,1]$ & $A_2^2A_1$ & $[5,2^2]$ & $A_4A_1^2$ &  &  \\
+\bottomrule
+\end{tabular}
+\end{ftable}
+
+\begin{ftable}{$M=A_1E_7<E_8$}{tab:E8-A1E7}{\small}
+\begin{tabular}[t]{l@{\qquad}ll@{\qquad}l@{\qquad}ll}
+\toprule
+$E_7\ \backslash\ A_1$ & $\varnothing$ & $[2]$ & $E_7\ \backslash\ A_1$ & $\varnothing$ & $[2]$ \\
+\midrule
+$\varnothing$ &  & $A_1$ & $D_4A_1$ & $D_4A_1$ & \ftx{$D_5(a_1)$}{$D_4A_1$ if $p=2$} \\
+$A_1$ & $A_1$ & $A_1^2$ & $A_4A_1$ & $A_4A_1$ & $A_4A_1^2$ \\
+$A_1^2$ & $A_1^2$ & $A_1^3$ & $D_5(a_1)$ & $D_5(a_1)$ & $D_5(a_1)A_1$ \\
+$(A_1^3)^{(1)}$ & $A_1^3$ & \ftx{$A_2$}{$A_1^3$ if $p=2$} & $A_4A_2$ & $A_4A_2$ & $A_4A_2A_1$ \\
+$(A_1^3)^{(2)}$ & $A_1^3$ & $A_1^4$ & $(A_5)^{(2)}$ & $A_5$ & $A_5A_1$ \\
+$A_2$ & $A_2$ & $A_2A_1$ & $A_5A_1$ & $A_5A_1$ & \ftx{$E_6(a_3)A_1$}{$A_5A_1$ if $p=2$} \\
+$A_1^4$ & $A_1^4$ & \ftx{$A_2A_1$}{$A_1^4$ if $p=2$} & $D_5(a_1)A_1$ & $D_5(a_1)A_1$ & \ftx{$D_4A_2$}{$(D_4A_2)_2$ if $p=2$} \\
+$A_2A_1$ & $A_2A_1$ & $A_2A_1^2$ & $D_6(a_2)$ & $D_6(a_2)$ & \ftx{$E_7(a_5)$}{$D_6(a_2)$ if $p=2$} \\
+$A_2A_1^2$ & $A_2A_1^2$ & $A_2A_1^3$ & $E_6(a_3)$ & $E_6(a_3)$ & $E_6(a_3)A_1$ \\
+$A_3$ & $A_3$ & $A_3A_1$ & $D_5$ & $D_5$ & $D_5A_1$ \\
+$A_2^2$ & $A_2^2$ & $A_2^2A_1$ & $E_7(a_5)$ & $E_7(a_5)$ & \ftx{$E_8(a_7)$}{$E_7(a_5)$ if $p=2$} \\
+$A_2A_1^3$ & $A_2A_1^3$ & \ftx{$A_2^2$}{$A_2A_1^3$ if $p=2$} & $A_6$ & $A_6$ & $A_6A_1$ \\
+$(A_3A_1)^{(1)}$ & $A_3A_1$ & \ftx{$D_4(a_1)$}{$A_3A_1$ if $p=2$} & $(A_6)_2$ & $(A_6)_2$ & $A_6A_1$ \\
+$A_2^2A_1$ & $A_2^2A_1$ & $A_2^2A_1^2$ & $D_5A_1$ & $D_5A_1$ & \ftx{$D_6(a_1)$}{$D_5A_1$ if $p=2$} \\
+$(A_3A_1)^{(2)}$ & $A_3A_1$ & $A_3A_1^2$ & $D_6(a_1)$ & $D_6(a_1)$ & $E_7(a_4)$ \\
+$D_4(a_1)$ & $D_4(a_1)$ & $D_4(a_1)A_1$ & $E_7(a_4)$ & $E_7(a_4)$ & \ftx{$D_5A_2$}{$(D_5A_2)_2$ if $p=2$} \\
+$A_3A_1^2$ & $A_3A_1^2$ & \ftx{$D_4(a_1)A_1$}{$A_3A_1^2$ if $p=2$} & $D_6$ & $D_6$ & \ftx{$E_7(a_3)$}{$D_6$ if $p=2$} \\
+$D_4$ & $D_4$ & $D_4A_1$ & $E_6(a_1)$ & $E_6(a_1)$ & $E_6(a_1)A_1$ \\
+$D_4(a_1)A_1$ & $D_4(a_1)A_1$ & \ftx{$A_3A_2$}{$(A_3A_2)_2$ if $p=2$} & $E_6$ & $E_6$ & $E_6A_1$ \\
+$A_3A_2$ & $A_3A_2$ & $A_3A_2A_1$ & $E_7(a_3)$ & $E_7(a_3)$ & \ftx{$D_7(a_1)$}{$(D_7(a_1))_2$ if $p=2$} \\
+$(A_3A_2)_2$ & $(A_3A_2)_2$ & $A_3A_2A_1$ & $E_7(a_2)$ & $E_7(a_2)$ & \ftx{$E_8(b_5)$}{$E_7(a_2)$ if $p=2$} \\
+$A_4$ & $A_4$ & $A_4A_1$ & $E_7(a_1)$ & $E_7(a_1)$ & $E_8(b_4)$ \\
+$A_3A_2A_1$ & $A_3A_2A_1$ & \ftx{$D_4(a_1)A_2$}{$A_3A_2A_1$ if $p=2$} & $E_7$ & $E_7$ & \ftx{$E_8(a_3)$}{$E_7$ if $p=2$} \\
+$(A_5)^{(1)}$ & $A_5$ & \ftx{$E_6(a_3)$}{$A_5$ if $p=2$} &  &  &  \\
+\bottomrule
+\end{tabular}
+\end{ftable}
+
+\begin{ftable}{$M=A_4^2<E_8$}{tab:E8-A4A4}{\footnotesize\setlength{\tabcolsep}{4pt}}
+\begin{tabular}[t]{l@{\qquad}lllllll}
+\toprule
+$A_4\ \backslash\ A_4$ & $\varnothing$ & $[2,1^3]$ & $[2^2,1]$ & $[3,1^2]$ & $[3,2]$ & $[4,1]$ & $[5]$ \\
+\midrule
+$\varnothing$ &  & $A_1$ & $A_1^2$ & $A_2$ & $A_2A_1$ & $A_3$ & $A_4$ \\
+$[2,1^3]$ & $A_1$ & $A_1^2$ & $A_1^3$ & $A_2A_1$ & $A_2A_1^2$ & $A_3A_1$ & $A_4A_1$ \\
+$[2^2,1]$ & $A_1^2$ & $A_1^3$ & $A_1^4$ & $A_2A_1^2$ & $A_2A_1^3$ & $A_3A_1^2$ & $A_4A_1^2$ \\
+$[3,1^2]$ & $A_2$ & $A_2A_1$ & $A_2A_1^2$ & $A_2^2$ & $A_2^2A_1$ & $A_3A_2$ & $A_4A_2$ \\
+$[3,2]$ & $A_2A_1$ & $A_2A_1^2$ & $A_2A_1^3$ & $A_2^2A_1$ & $A_2^2A_1^2$ & $A_3A_2A_1$ & $A_4A_2A_1$ \\
+$[4,1]$ & $A_3$ & $A_3A_1$ & $A_3A_1^2$ & $A_3A_2$ & $A_3A_2A_1$ & $A_3^2$ & $A_4A_3$ \\
+$[5]$ & $A_4$ & $A_4A_1$ & $A_4A_1^2$ & $A_4A_2$ & $A_4A_2A_1$ & $A_4A_3$ & \ftx{$E_8(a_7)$}{$A_4A_3$ if $p=5$} \\
+\bottomrule
+\end{tabular}
+\end{ftable}
+
+\begin{ftable}{$M=G_2F_4<E_8$}{tab:E8-G2F4}{\footnotesize\setlength{\tabcolsep}{4pt}}
+\begin{tabular}[t]{l@{\qquad}llllll}
+\toprule
+$F_4\ \backslash\ G_2$ & $\varnothing$ & $A_1$ & $\tilde A_1$ & $(\tilde A_1)_3$ & $G_2(a_1)$ & $G_2$ \\
+\midrule
+$\varnothing$ &  & $A_1$ & $A_1^3$ & $A_1^3$ & $A_2$ & $D_4$ \\
+$A_1$ & $A_1$ & $A_1^2$ & $A_1^4$ & $A_1^4$ & $A_2A_1$ & $D_4A_1$ \\
+$\tilde A_1$ & $A_1^2$ & $A_1^3$ & \ftx{$A_2A_1$}{$A_1^3$ if $p=2$} & $A_2A_1$ & $A_2A_1^2$ & \ftx{$D_5(a_1)$}{$D_4$ if $p=2$} \\
+$(\tilde A_1)_2$ & $A_1^2$ & $A_1^3$ & $A_1^4$ & --- & $A_2A_1^2$ & $D_4A_1$ \\
+$A_1\tilde A_1$ & $A_1^3$ & $A_1^4$ & \ftx{$A_2A_1^2$}{$A_1^4$ if $p=2$} & $A_2A_1^2$ & $A_2A_1^3$ & \ftx{$D_5(a_1)A_1$}{$D_4A_1$ if $p=2$} \\
+$A_2$ & $A_2$ & $A_2A_1$ & $A_2A_1^3$ & $A_2A_1^3$ & $A_2^2$ & $D_4A_2$ \\
+$\tilde A_2$ & $A_2^2$ & $A_2^2A_1$ & \ftx{$A_3A_1$}{$A_2^2$ if $p=3$} & $A_2^2A_1$ & \ftx{$D_4(a_1)$}{$A_2^2A_1$ if $p=3$} & \ftx{$E_6(a_3)$}{$D_4$ if $p=2$} \\
+$(\tilde A_2)_2$ & $A_2^2$ & $A_2^2A_1$ & $A_3A_1$ & --- & $D_4(a_1)$ & $D_4A_1$ \\
+$A_2\tilde A_1$ & $A_2A_1^2$ & $A_2A_1^3$ & \ftx{$A_2^2A_1$}{$A_2A_1^3$ if $p=2$} & $A_2^2A_1$ & $A_2^2A_1^2$ & \ftx{$D_5(a_1)A_2$}{$D_4A_2$ if $p=2$} \\
+$B_2$ & $A_3$ & $A_3A_1$ & \ftx{$D_4(a_1)A_1$}{$A_3A_1$ if $p=2$} & $D_4(a_1)A_1$ & $A_3A_2$ & \ftx{$D_6(a_2)$}{$D_4A_1$ if $p=2$} \\
+$(B_2)_2$ & $A_3$ & $A_3A_1$ & $A_3A_1^2$ & --- & $A_3A_2$ & $D_4A_2$ \\
+$\tilde A_2A_1$ & $A_2^2A_1$ & $A_2^2A_1^2$ & \ftx{$A_3A_1^2$}{$A_2^2A_1$ if $p=3$} & $A_2^2A_1^2$ & \ftx{$D_4(a_1)A_1$}{$A_2^2A_1^2$ if $p=3$} & \ftx{$E_6(a_3)A_1$}{$D_4A_1$ if $p=2$} \\
+$(\tilde A_2A_1)_2$ & $A_2^2A_1$ & $A_2^2A_1^2$ & $A_3A_1^2$ & --- & $D_4(a_1)A_1$ & $D_4A_2$ \\
+$C_3(a_1)$ & $A_3A_1$ & $A_3A_1^2$ & \ftx{$A_3A_2$}{$A_3A_1^2$ if $p=2$} & $A_3A_2$ & $A_3A_2A_1$ & \ftx{$E_7(a_5)$}{$D_4A_1$ if $p=2$} \\
+$(C_3(a_1))_2$ & $A_3A_1$ & $A_3A_1^2$ & $A_3A_1^2$ & --- & $A_3A_2A_1$ & $D_4A_2$ \\
+$F_4(a_3)$ & $D_4(a_1)$ & $D_4(a_1)A_1$ & $A_3A_2A_1$ & $A_3A_2A_1$ & $D_4(a_1)A_2$ & \ftx{$E_8(a_7)$}{$D_4A_2$ if $p=2$} \\
+$B_3$ & $D_4$ & $D_4A_1$ & \ftx{$D_5(a_1)A_1$}{$D_4A_1$ if $p=2$} & $D_5(a_1)A_1$ & $D_4A_2$ & \ftx{$A_6$}{$D_4A_2$ if $p=2$} \\
+$C_3$ & $A_5$ & $A_5A_1$ & \ftx{$D_6(a_2)$}{$A_5$ if $p=3$} & $A_5A_1$ & \ftx{$E_7(a_5)$}{$A_5A_1$ if $p=3$} & \ftx{$E_7(a_4)$}{$D_5A_1$ if $p=2$\ftor $A_6$ if $p=7$} \\
+$(C_3)_2$ & $A_5$ & $A_5A_1$ & $D_6(a_2)$ & --- & $E_7(a_5)$ & $D_5A_1$ \\
+$F_4(a_2)$ & $E_6(a_3)$ & $E_6(a_3)A_1$ & \ftx{$E_7(a_5)$}{$E_6(a_3)$ if $p=3$} & $E_6(a_3)A_1$ & \ftx{$E_8(a_7)$}{$E_6(a_3)A_1$ if $p=3$} & \ftx{$D_5A_2$}{$A_6A_1$ if $p=7$} \\
+$F_4(a_1)$ & $D_5$ & $D_5A_1$ & \ftx{$E_7(a_4)$}{$D_5A_1$ if $p=2$} & $E_7(a_4)$ & $D_5A_2$ & \ftx{$E_8(b_6)$}{$D_5A_2$ if $p=2$} \\
+$F_4$ & $E_6$ & $E_6A_1$ & \ftx{$E_7(a_2)$}{$E_6$ if $p=3$} & $E_6A_1$ & \ftx{$E_8(b_5)$}{$E_6A_1$ if $p=3$} & \ftx{$E_8(a_5)$}{$E_6A_1$ if $p=3$} \\
+\bottomrule
+\end{tabular}
+\end{ftable}
+
+\begin{ftable}{$M=A_2E_6<E_8$}{tab:E8-A2E6}{\small}
+\begin{tabular}[t]{l@{\qquad}lll}
+\toprule
+$E_6\ \backslash\ A_2$ & $\varnothing$ & $[2,1]$ & $[3]$ \\
+\midrule
+$\varnothing$ &  & $A_1$ & $A_2$ \\
+$A_1$ & $A_1$ & $A_1^2$ & $A_2A_1$ \\
+$A_1^2$ & $A_1^2$ & $A_1^3$ & $A_2A_1^2$ \\
+$A_1^3$ & $A_1^3$ & $A_1^4$ & $A_2A_1^3$ \\
+$A_2$ & $A_2$ & $A_2A_1$ & $A_2^2$ \\
+$A_2A_1$ & $A_2A_1$ & $A_2A_1^2$ & $A_2^2A_1$ \\
+$A_2^2$ & $A_2^2$ & $A_2^2A_1$ & \ftx{$D_4(a_1)$}{$A_2^2A_1$ if $p=3$} \\
+$A_2A_1^2$ & $A_2A_1^2$ & $A_2A_1^3$ & $A_2^2A_1^2$ \\
+$A_3$ & $A_3$ & $A_3A_1$ & $A_3A_2$ \\
+$A_2^2A_1$ & $A_2^2A_1$ & $A_2^2A_1^2$ & \ftx{$D_4(a_1)A_1$}{$A_2^2A_1^2$ if $p=3$} \\
+$A_3A_1$ & $A_3A_1$ & $A_3A_1^2$ & $A_3A_2A_1$ \\
+$D_4(a_1)$ & $D_4(a_1)$ & $D_4(a_1)A_1$ & $D_4(a_1)A_2$ \\
+$A_4$ & $A_4$ & $A_4A_1$ & $A_4A_2$ \\
+$D_4$ & $D_4$ & $D_4A_1$ & $D_4A_2$ \\
+$A_4A_1$ & $A_4A_1$ & $A_4A_1^2$ & $A_4A_2A_1$ \\
+$A_5$ & $A_5$ & $A_5A_1$ & \ftx{$E_7(a_5)$}{$A_5A_1$ if $p=3$} \\
+$D_5(a_1)$ & $D_5(a_1)$ & $D_5(a_1)A_1$ & $D_5(a_1)A_2$ \\
+$E_6(a_3)$ & $E_6(a_3)$ & $E_6(a_3)A_1$ & \ftx{$E_8(a_7)$}{$E_6(a_3)A_1$ if $p=3$} \\
+$D_5$ & $D_5$ & $D_5A_1$ & $D_5A_2$ \\
+$E_6(a_1)$ & $E_6(a_1)$ & $E_6(a_1)A_1$ & $E_8(b_6)$ \\
+$E_6$ & $E_6$ & $E_6A_1$ & \ftx{$E_8(b_5)$}{$E_6A_1$ if $p=3$} \\
+\bottomrule
+\end{tabular}
+\end{ftable}
+
+\ftflush
+
+For the purpose of open access, the author has applied a Creative Commons Attribution (CC BY) licence to any Author Accepted Manuscript version arising from this submission.
+
+\section*{Use of AI}
+
+The author used AI tools (Claude, Anthropic) to assist with the \Magma{} computations and the preparation of the manuscript. The ideas and the method are the author's, and the author takes full responsibility for the content.
+
+\begin{thebibliography}{99}
+
+\bibitem{Magma}
+W.~Bosma, J.~Cannon and C.~Playoust, The Magma algebra system I: The user language, \emph{J. Symbolic Comput.} \textbf{24} (1997), 235--265.
+
+\bibitem{CST}
+D.~A.~Craven, D.~I.~Stewart and A.~R.~Thomas, A new maximal subgroup of $E_8$ in characteristic $3$, \emph{Proc. Amer. Math. Soc.} \textbf{150} (2022), 1435--1448.
+
+\bibitem{FR08}
+R.~Fowler and G.~R\"ohrle, On cocharacters associated to nilpotent elements of reductive groups, \emph{Nagoya Math. J.} \textbf{190} (2008), 105--128.
+
+\bibitem{KST}
+M.~Korhonen, D.~I.~Stewart and A.~R.~Thomas, Representatives for unipotent classes and nilpotent orbits, \emph{Comm. Algebra} \textbf{50} (2022), 1641--1661.
+
+\bibitem{Law95}
+R.~Lawther, Jordan block sizes of unipotent elements in exceptional algebraic groups, \emph{Comm. Algebra} \textbf{23} (1995), 4125--4156.
+
+\bibitem{Law09}
+R.~Lawther, Unipotent classes in maximal subgroups of exceptional algebraic groups, \emph{J. Algebra} \textbf{322} (2009), 270--293.
+
+\bibitem{LS04}
+M.~W.~Liebeck and G.~M.~Seitz, The maximal subgroups of positive dimension in exceptional algebraic groups, \emph{Mem. Amer. Math. Soc.} \textbf{169} (2004), no.~802.
+
+\bibitem{LS12}
+M.~W.~Liebeck and G.~M.~Seitz, \emph{Unipotent and nilpotent classes in simple algebraic groups and Lie algebras}, Math. Surveys Monogr. 180, Amer. Math. Soc., Providence, RI, 2012.
+
+\bibitem{Ste16}
+D.~I.~Stewart, On the minimal modules for exceptional Lie algebras: Jordan blocks and stabilizers, \emph{LMS J. Comput. Math.} \textbf{19} (2016), 235--258. Corrected version: arXiv:1508.02918v6.
+
+\end{thebibliography}
+
+\end{document}
