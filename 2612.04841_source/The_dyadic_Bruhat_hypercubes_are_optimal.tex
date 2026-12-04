@@ -1,0 +1,885 @@
+\documentclass{amsart}
+\usepackage{graphicx} % Required for inserting images
+\usepackage{amsthm}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage[a4paper]{geometry}
+\usepackage{tikz}
+\usepackage{subcaption}
+\captionsetup[subfigure]{labelformat=empty}
+\usepackage{hyperref}
+\usepackage{listings}
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\small,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+}
+\usepackage{placeins}
+
+\newcommand{\supp}{\operatorname{supp}}
+
+
+%%%%%%%%%%
+% MACROS %
+%%%%%%%%%%
+
+\ExplSyntaxOn
+\intarray_new:Nn \g__permgrid_x_intarray { 256 }
+\intarray_new:Nn \g__permgrid_y_intarray { 256 }
+\intarray_new:Nn \g__permgrid_d_intarray { 256 }
+\int_new:N \l__permgrid_n_int
+\int_new:N \l__permgrid_i_int
+\int_new:N \l__permgrid_j_int
+\int_new:N \l__permgrid_a_int
+\int_new:N \l__permgrid_b_int
+\bool_new:N \l__permgrid_bool
+% store a comma list of values in an intarray; \l__permgrid_n_int = its length
+\cs_new_protected:Npn \__permgrid_store:Nn #1#2
+  {
+    \int_zero:N \l__permgrid_n_int
+    \clist_map_inline:nn {#2}
+      { \int_incr:N \l__permgrid_n_int \intarray_gset:Nnn #1 \l__permgrid_n_int {##1} }
+  }
+\cs_generate_variant:Nn \__permgrid_store:Nn { Ne }
+% value of x(i j) at position #1
+\cs_new:Npn \__permgrid_xt:n #1
+  {
+    \intarray_item:Nn \g__permgrid_x_intarray
+      { \int_case:nnF {#1} { {\l__permgrid_i_int} {\l__permgrid_j_int} {\l__permgrid_j_int} {\l__permgrid_i_int} } {#1} }
+  }
+% Ehresmann criterion: x(i j) <= y iff #{k <= p : x(i j)(k) >= q} <= #{k <= p : y(k) >= q}
+% for all p, q; d(q) tracks the difference y-count minus x(i j)-count as p increases
+\cs_new_protected:Npn \__permgrid_test:nn #1#2
+  {
+    \int_set:Nn \l__permgrid_i_int {#1}
+    \int_set:Nn \l__permgrid_j_int {#2}
+    \intarray_gzero:N \g__permgrid_d_intarray
+    \bool_set_true:N \l__permgrid_bool
+    \int_step_inline:nn { \l__permgrid_n_int }
+      {
+        \int_set:Nn \l__permgrid_a_int { \__permgrid_xt:n {##1} }
+        \int_set:Nn \l__permgrid_b_int { \intarray_item:Nn \g__permgrid_y_intarray {##1} }
+        \int_step_inline:nnn { \l__permgrid_a_int + 1 } { \l__permgrid_b_int }
+          {
+            \intarray_gset:Nnn \g__permgrid_d_intarray {####1}
+              { \intarray_item:Nn \g__permgrid_d_intarray {####1} + 1 }
+          }
+        \int_step_inline:nnn { \l__permgrid_b_int + 1 } { \l__permgrid_a_int }
+          {
+            \intarray_gset:Nnn \g__permgrid_d_intarray {####1}
+              { \intarray_item:Nn \g__permgrid_d_intarray {####1} - 1 }
+            \int_compare:nNnT { \intarray_item:Nn \g__permgrid_d_intarray {####1} } < 0
+              { \bool_set_false:N \l__permgrid_bool }
+          }
+      }
+  }
+\NewDocumentCommand \permgridstore { m m }
+  {
+    \__permgrid_store:Ne \g__permgrid_y_intarray {#2}
+    \__permgrid_store:Ne \g__permgrid_x_intarray {#1}
+  }
+\NewDocumentCommand \permgridifbelow { m m m m }
+  { \__permgrid_test:nn {#1} {#2} \bool_if:NTF \l__permgrid_bool {#3} {#4} }
+\ExplSyntaxOff
+
+\tikzset{upper/.store in=\permgridupper}
+\NewDocumentCommand{\permgrid}{ O{scale=0.8} m O{} }{%
+  \begin{tikzpicture}[upper=, #1, baseline=(current bounding box.center)]
+    \pgfmathtruncatemacro\n{dim({#2})}
+    \pgfqkeys{/permgrid}{.unknown/.code={%
+      \expandafter\def\csname permgrid@\pgfkeyscurrentname\endcsname{}}, #3}
+    \ifx\permgridupper\empty\else\permgridstore{#2}{\permgridupper}\fi
+    \draw[gray!80] (0.5,-0.5) grid (\n+0.5,\n-0.5);
+    \draw[thick] (0.5,-0.5) rectangle (\n+0.5,\n-0.5);
+    \foreach \x [count=\i] in {#2}
+      \foreach \y [count=\j] in {#2} {
+        \def\drawedge{\draw[orange!90!black, thick, opacity=0.6]
+          (\i,\x) -- (\j,\y);}
+        \ifcsname permgrid@\i\endcsname\ifcsname permgrid@\j\endcsname
+          \let\drawedge\relax\fi\fi
+        \ifnum\i<\j\relax\ifnum\x<\y\relax
+          \ifx\permgridupper\empty\else
+            \permgridifbelow{\i}{\j}{}{\let\drawedge\relax}\fi
+          \drawedge
+        \fi\fi
+      }
+    \foreach \x [count=\i] in {#2}
+      \filldraw[blue!70!black] (\i,\x) circle (0.1);
+  \end{tikzpicture}%
+}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{introtheorem}{Theorem}
+\renewcommand{\theintrotheorem}{\Alph{introtheorem}}
+
+\theoremstyle{definition}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{construction}[theorem]{Construction}
+
+\title{The dyadic Bruhat hypercubes are optimal}
+\author{Finn Klein}
+\address{The University of Sydney}
+\email{finn.klein@sydney.edu.au}
+\date{2 December 2026}
+
+\begin{document}
+
+\begin{abstract}
+    We prove that every Boolean interval in the Bruhat order of $S_n$ has dimension at most $\lfloor \tfrac{n}{2} \log_2n \rfloor$. As a consequence, the hypercubes $\mathcal D_m \subseteq S_{2^m}$ of dyadically well-distributed permutations defined by Ellenberg--Libedinsky--Plaza--Simental--Williamson have the maximum possible dimension. To prove the bound, we associate to an interval $[x, y]$ its ascent graph $A(x, y)$, whose edges record the atoms of $[x, y]$ above $x$. Whenever $[x, y]$ is Boolean, we show that $A(x, y)$ admits a good edge labelling (a notion first discussed in optical networking) and apply a bound by Mehrabian--Mitsche--Pra{\l}at on the number of edges of such graphs. Applying this to a $16$-dimensional Boolean interval in $S_{10}$ from the supplementary material of Ellenberg et al., we answer a question of Mehrabian--Mitsche--Pra{\l}at negatively.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+How large can a hypercube inside the Bruhat order of $S_n$ be? Here, a hypercube is a Bruhat interval that is a Boolean lattice, and we write $q(n)$ for the largest possible dimension of such an interval in $S_n$.
+As explained in \cite{10.1093/imrn/rnag222}, this quantity is closely tied to the Kazhdan--Lusztig $d$-invariant, to the maximal number of frozen cluster variables on open Richardson varieties, and to moduli spaces of embeddings of Bruhat intervals into Euclidean space.
+The problem of determining $q(n)$ was first posed in Reading's thesis \cite{reading2002structure}, where he showed that $q(n) \geq n-1 + \lfloor \tfrac{n-2}{2} \rfloor$. In their recent work \cite{10.1093/imrn/rnag222}, Ellenberg, Libedinsky, Plaza, Simental and Williamson construct hypercubes $\mathcal D_m$ of dimension $m2^{m-1}$ in $S_{2^m}$, guided by examples found with Google DeepMind's AlphaEvolve. The authors also show that the dimension of $\mathcal D_m$ is within a constant factor of $q(2^m)$, but do not investigate whether the $\mathcal D_m$ are already optimal.
+The main result of this paper answers this question affirmatively:
+\begin{introtheorem}\label{thm: A}
+    For every integer $m \geq 1$, the hypercube $\mathcal D_m$ has maximal possible dimension in the Bruhat order of $S_{2^m}$. In particular, $q(2^m) = m2^{m-1}$.
+\end{introtheorem}
+The proof makes use of the graph-theoretic concept of good edge labelling, which was first considered in the study of the Routing and Wavelength Assignment (RWA) problem in optical networking (see \cite{bermond:hal-00869501}). A labelling of the edges of a graph $G$ with real numbers is good if there is at most one path with nondecreasing labels between any ordered pair of vertices of $G$. 
+We relate this notion to our problem by assigning to any Bruhat interval $X := [x, y] \subseteq S_n$ its ascent graph $A(x, y)$. It has one vertex for every position $i \in \lbrace 0, \ldots, n-1\rbrace$ and an edge $\{i, j\}$ whenever the product $x(i, j)$ is contained in $[x, y]$. If $X$ is Boolean, we show that its dimension equals the number of edges of $A(x, y)$. Strikingly, when the vertex $i$ is drawn at the grid point $(i, x_m(i))$, the ascent graph of $\mathcal D_m$ resembles the $1$-skeleton of an $m$-cube (see Figure~\ref{fig: ascent graphs of D_m}).
+Our main technical contribution is the following theorem.
+\begin{introtheorem}\label{thm: B}
+    If $[x, y] \subseteq S_n$ is a Boolean Bruhat interval, then $A(x, y)$ admits a good edge labelling.
+\end{introtheorem}
+Using an existing bound by Mehrabian--Mitsche--Pra{\l}at \cite{DBLP:journals/siamdm/MehrabianMP13}, we then deduce the inequality
+\[
+    q(n) \leq \lfloor \tfrac{n}{2} \log_2(n) \rfloor
+\]
+from Theorem \ref{thm: B}.
+
+In \cite{DBLP:journals/siamdm/MehrabianMP13}, the authors define $f(n)$ to be the largest possible number of edges of a graph on $n$ vertices admitting a good edge labelling. Theorem~\ref{thm: B} gives $f(n) \geq q(n)$, but does not settle when equality holds. The authors also define the function $b$, which assigns to $n$ the total number of ones in the binary expansions of $0, \ldots, n-1$. In the closing remarks, the authors of loc. cit. ask whether $b(n) = f(n)$ holds for all $n$. In \S \ref{section: bounds for the maximum hypercube rank in $S_n$}, we answer this question negatively: the supplementary material of \cite{10.1093/imrn/rnag222} contains a $16$-cube in $S_{10}$, so Theorem~\ref{thm: B} gives $f(10) \geq 16$, while $b(10) = 15$. Moreover, $\lfloor 5 \log_2(10) \rfloor = 16$, so this exactly determines $q(10)$.
+
+\subsection{Structure of the article}
+
+In \S \ref{section: background}, we recall the necessary background on the Bruhat order, good edge labellings and the large hypercubes of \cite{10.1093/imrn/rnag222}.
+In \S \ref{section: ascent graphs}, we define ascent graphs, visualise examples and restate Theorem~\ref{thm: B}.
+In \S \ref{section: fibres of boolean intervals}, we study the subsets $H_{p, q}$ of $X$ cut out by the condition $w(p) = q$, where $(p, q)$ is a position-value-pair, and prove that they are either empty or subintervals of $X$.
+In \S \ref{section: proof of theorem B}, we prove Theorem \ref{thm: B}.
+In \S \ref{section: bounds for the maximum hypercube rank in $S_n$}, we establish the upper bound for $q(n)$, prove Theorem~\ref{thm: A} and discuss a $16$-dimensional Boolean Bruhat interval in $S_{10}$ from \cite{10.1093/imrn/rnag222}.
+In Appendix \ref{appendix: verification}, we provide the SageMath code used to verify the example of the $16$-cube in $S_{10}$.
+
+\subsection{Acknowledgements}
+
+We thank Geordie Williamson for an inspiring talk at Kioloa Coastal Campus in 2025, which led to the observation that started this work.
+
+\subsection{Disclosure of AI use}
+
+I developed the notion of ascent graph in early 2025 while studying the structure of the standard hypercube decomposition of Bruhat intervals in $S_n$. When I learned about the dyadic hypercubes in December 2025, I noticed that their ascent graphs resembled 1-skeleta of smaller cubes. This suggested to me that ascent graphs of Boolean intervals were special, and may be used to obtain an optimality proof for the $\mathcal D_m$. My hope at this stage was that ascent graphs of Boolean hypercubes might belong to a class of graphs that had been studied before and whose size had already been bounded in terms of the order. I then got stuck identifying a useful class after finding that naive conditions such as triangle-freeness were insufficient to obtain the desired bound.
+
+After pursuing a different approach between June and August 2026, I returned in October 2026 to my original strategy of identifying a previously studied graph class containing the ascent graphs of Boolean Bruhat intervals. I used the FrenzyMath Danus harness in conjunction with GPT 6.1 Sol to reattempt identifying a relevant graph-theoretic class. I explicitly prompted the system to find a necessary condition for a graph on $n$ vertices to be the ascent graph of a Boolean Bruhat interval in $S_n$. The system identified the relevant literature, developed a proposed proof of the good edge labelling property, deduced maximality, and generated preliminary mathematical write-ups. I spent a week understanding the proof sketch, identifying the core insight and re-writing the document from scratch. Along the way, I substantially clarified the exposition and simplified the arguments used.
+
+In later stages of the project, Anthropic's Claude Opus 5.5 was used for the purposes of identifying logical gaps in proofs (in particular the proof of Lemma~\ref{lemma: face lemma}), copy editing, creating TikZ figures and writing LaTeX macros; OpenAI's Codex was used for writing experiment code.
+
+I have verified all content and take full responsibility for it.
+
+\section{Background}\label{section: background}
+
+\subsection{Notation and conventions}
+
+The symmetric group $S_n$ is the group of self-bijections of $[n] := \lbrace 0, \ldots, n-1 \rbrace$. We denote the value of $x$ at position $p$ by $x(p)$. We use tuple-notation
+\[
+    x = (x(0), x(1), \ldots, x(n-1))
+\]
+to denote permutations. For permutations in $S_n$ with $n \leq 10$, we sometimes use string-notation
+\[
+    x = x(0) x(1) \ldots x(n-1).
+\]
+
+We compose permutations right-to-left, so that multiplying on the right permutes positions and multiplying on the left permutes values.
+
+For $a \neq b \in [n]$ we denote the transposition swapping $a$ and $b$ by $(a, b)$.
+
+\subsection{The Bruhat order of $S_n$}
+
+\begin{definition}
+    An inversion of a permutation $w \in S_n$ is a pair of positions $i < j$ such that $w(i) > w(j)$. The length $\ell(w)$ of $w$ is the number of inversions of $w$. 
+\end{definition}
+
+\begin{definition}
+    The Bruhat graph on $S_n$ has an edge $u \to v$ if $t = u^{-1}v$ is a transposition and $\ell(v) > \ell(u)$. We call $t$ the reflection label of the edge $u \to v$. The Bruhat order $\leq$ on $S_n$ is the reflexive transitive closure of $\to$.
+\end{definition}
+
+\begin{definition}
+    If $x \leq y \in S_n$, then the Bruhat interval between $x$ and $y$ is
+    \[
+        [x, y] = \lbrace w \in S_n : x \leq w \leq y \rbrace.
+    \]  
+\end{definition}
+
+
+\subsection{Boolean lattices}
+
+Throughout, let $X$ be a finite Boolean lattice with bottom $x$ and top $y$. 
+
+\begin{definition}
+    An atom of $X$ is a minimal element $z \in X$ satisfying $z > x$. For an element $w \in X$, denote by $\operatorname{At}(w)$ the set of atoms of $X$ which lie below $w$.
+\end{definition}
+
+The following is standard.
+\begin{lemma}\label{lemma: recover lattice from atoms}
+    The map
+    \begin{align*}
+        \varphi : 2^{\operatorname{At}(y)} &\to X \\
+        S \subseteq \operatorname{At}(y) &\mapsto \bigvee_{z \in S} z
+    \end{align*}
+    is an isomorphism of Boolean lattices. Here, the power set $2^{\operatorname{At}(y)}$ carries its classical Boolean algebra structure. In particular, every $w \in X$ is the join of the atoms below it.
+\end{lemma}
+
+\subsection{Good edge labellings}
+In \cite{bermond:hal-00869501} Bermond, Cosnard and Pérennes introduced good edge labellings in the context of the Routing and Wavelength Assignment (RWA) problem in optical networking. They were studied systematically by Araújo, Cohen, Giroire and Havet \cite{ARAUJO20122502}. 
+
+\begin{definition}
+    Let $G = (V, E)$ be a finite simple graph. A good edge labelling is an assignment $\lambda : E \to \mathbb R$ such that for any tuple $(a, b) \in V^2$ with $a \neq b$, there is at most one path from $a$ to $b$ with nondecreasing edge labels. We say that $G$ is good if it admits a good edge labelling.
+\end{definition}
+
+\begin{example}
+    Consider the two edge labellings on the four-cycle displayed in Figure \ref{fig: good and bad edge labelling}. (The visualisation is chosen to be consistent with later sections.) 
+    \begin{figure}[ht]
+        \centering
+            \begin{subfigure}[t]{0.45\linewidth}
+            \centering
+            \begin{tikzpicture}[scale=1, baseline=(current bounding box.center)]
+          % grid and frame
+          \draw[gray!80] (0.5,-0.5) grid (4.5,3.5);
+          \draw[thick] (0.5,-0.5) rectangle (4.5,3.5);
+          % points of the permutation 0213 (position, value)
+          \coordinate (p1) at (1,0);
+          \coordinate (p2) at (2,2);
+          \coordinate (p3) at (3,1);
+          \coordinate (p4) at (4,3);
+          % edges x -> xt with xt <= 3120
+          \foreach \a/\b in {p1/p2, p1/p3, p2/p4, p3/p4}
+            \draw[orange!90!black, thick, opacity=0.6] (\a) -- (\b);
+          % edge labels, placed on the outside of the parallelogram
+          \begin{scope}[inner sep=2pt]
+            \path (p1) -- node[auto]       {$0$} (p2); % left
+            \path (p3) -- node[auto, swap] {$1$} (p4); % right
+            \path (p2) -- node[auto]       {$2$} (p4); % top
+            \path (p1) -- node[auto, swap] {$3$} (p3); % bottom
+          \end{scope}
+          % points
+          \foreach \p in {p1, p2, p3, p4}
+            \node[circle, fill=blue!70!black, inner sep=0pt, minimum size=4pt] at (\p) {};
+        \end{tikzpicture}
+    
+        \end{subfigure}
+        \begin{subfigure}[t]{0.45\linewidth}
+            \centering
+            \begin{tikzpicture}[scale=1, baseline=(current bounding box.center)]
+          % grid and frame
+          \draw[gray!80] (0.5,-0.5) grid (4.5,3.5);
+          \draw[thick] (0.5,-0.5) rectangle (4.5,3.5);
+          % points of the permutation 0213 (position, value)
+          \coordinate (p1) at (1,0);
+          \coordinate (p2) at (2,2);
+          \coordinate (p3) at (3,1);
+          \coordinate (p4) at (4,3);
+          % edges x -> xt with xt <= 3120
+          \foreach \a/\b in {p1/p2, p1/p3, p2/p4, p3/p4}
+            \draw[orange!90!black, thick, opacity=0.6] (\a) -- (\b);
+          % edge labels, placed on the outside of the parallelogram
+          \begin{scope}[inner sep=2pt]
+            \path (p1) -- node[auto]       {$0$} (p2); % left
+            \path (p3) -- node[auto, swap] {$3$} (p4); % right
+            \path (p2) -- node[auto]       {$1$} (p4); % top
+            \path (p1) -- node[auto, swap] {$2$} (p3); % bottom
+          \end{scope}
+          % points
+          \foreach \p in {p1, p2, p3, p4}
+            \node[circle, fill=blue!70!black, inner sep=0pt, minimum size=4pt] at (\p) {};
+        \end{tikzpicture}
+            
+        \end{subfigure}\hfill
+        \caption{A good and a bad edge labelling.}
+        \label{fig: good and bad edge labelling}
+    \end{figure}
+
+    The edge labelling on the left side is good. The one on the right is not: there are two nondecreasing paths from the bottom-left to the top-right vertex.
+\end{example}
+
+\begin{example}
+    Not all graphs admit good edge labellings: For example, the three-cycle has none.
+\end{example}
+
+The following result by Mehrabian, Mitsche and Pra{\l}at will be used later to give an upper bound on the maximum hypercube dimension.
+
+\begin{theorem}\label{thm: MMP13 bounds}
+    Let $f(n)$ denote the maximum number of edges of a good graph on $n$ vertices, and let $b(n)$ be the total number of ones in the binary expansions of $0, 1, \ldots, n-1$. Then, the following bound holds for all integers $n \geq 1$:
+    \[
+        b(n) \leq f(n) \leq \frac{n}{2} \log_2 n.
+    \]
+\end{theorem}
+\begin{proof}
+    This is \cite{DBLP:journals/siamdm/MehrabianMP13}, Theorem 1.
+\end{proof}
+
+\subsection{Large dyadic hypercubes in $S_{2^m}$}
+
+In \cite{10.1093/imrn/rnag222}, Ellenberg, Libedinsky, Plaza, Simental and Williamson construct Boolean Bruhat intervals $\mathcal D_m \subseteq S_{2^m}$ whose dimension grows superlinearly in the ambient rank. The bottom and top elements of $\mathcal D_m$ are defined as follows: Set $x_1 := (0, 1)$ and $y_1 := (1, 0)$. The element $x_{m+1}$ is then inductively obtained from $x_m$ by ``shuffling'' two copies of $x_m$ in the following way:
+\[
+x_{m+1} = (x_m(0), x_m(0) + 2^m, x_m(1), x_m(1) + 2^m, \ldots, x_m(2^m-1), x_m(2^m-1) + 2^m).
+\]
+The top element $y_{m+1}$ is obtained from $x_{m+1}$ by reversing the permutation string.
+
+\begin{remark}
+    The shuffling procedure resembles the box product $\boxdot$ of permutations, defined by Bevan in \cite{BEVAN2022105557}.
+\end{remark}
+
+\begin{example}
+    Figure \ref{fig: bottoms and tops of D_m} contains the first four $x_m$ and $y_m$ in tuple notation.
+\end{example}
+
+The main result of \cite{10.1093/imrn/rnag222} asserts that the $\mathcal D_m$ are indeed Boolean Bruhat intervals in $S_{2^m}$.
+
+\begin{theorem}\label{thm: ELPSW main theorem}
+    Let $m \geq 1$. The Bruhat interval $\mathcal D_m := [x_m, y_m] \subseteq S_{2^m}$ is a hypercube of dimension $m2^{m-1}$.
+\end{theorem}
+\begin{proof}
+    This is Theorem 1.1 in \cite{10.1093/imrn/rnag222}.
+\end{proof}
+
+In fact, Ellenberg et al.\ show that $\mathcal D_m$ is precisely the set of dyadically well-distributed permutations in $S_{2^m}$ \cite[Theorem~2.24]{10.1093/imrn/rnag222}. We therefore call the $\mathcal D_m$ the dyadic hypercubes.
+
+\begin{figure}
+    \begin{center}
+    \begin{tabular}{c l l}
+        \toprule
+        $m$ & $x_m$ & $y_m$ \\
+        \midrule
+        $1$ & $(0, 1)$ & $(1, 0)$ \\
+        $2$ & $(0, 2, 1, 3)$ & $(3, 1, 2, 0)$ \\
+        $3$ & $(0, 4, 2, 6, 1, 5, 3, 7)$ & $(7, 3, 5, 1, 6, 2, 4, 0)$ \\
+        $4$ & \begin{tabular}[t]{@{}l@{}}
+                  $(0, 8, 4, 12, 2, 10, 6, 14, 1, 9, 5, 13, 3, 11, 7, 15)$
+              \end{tabular}
+            & \begin{tabular}[t]{@{}l@{}}
+                  $(15, 7, 11, 3, 13, 5, 9, 1, 14, 6, 10, 2, 12, 4, 8, 0)$
+              \end{tabular} \\
+        \bottomrule
+    \end{tabular}
+    \end{center}
+    \caption{The bottom and top elements of the first four dyadic hypercubes.}
+    \label{fig: bottoms and tops of D_m}
+\end{figure}
+
+
+\section{Ascent graphs}\label{section: ascent graphs}
+
+In this section, we associate to a Bruhat interval $[x, y] \subseteq S_n$ its so-called ascent graph $A(x, y)$ on $n$ vertices. It is constructed from the labels of all edges in $[x, y]$ leaving $x$. As such, it does not determine the interval: Example \ref{example: diff intervals same ascent graph} shows that nonisomorphic intervals may have the same ascent graph. In Lemma \ref{lemma: dimension of hypercubes is number of edges}, we prove that edges of $A(x, y)$ are in bijection with atoms of $[x, y]$ if the interval is Boolean. We end the section by restating Theorem~\ref{thm: B}, whose proof will be carried out in \S \ref{section: fibres of boolean intervals} and \S \ref{section: proof of theorem B}.
+
+\begin{definition}
+    Let $[x, y] \subseteq S_n$ be a Bruhat interval. The ascent graph $A(x, y)$ has vertices $0, \ldots, n-1$ and an edge $\lbrace i, j \rbrace$ if $i < j$, $x(i) < x(j)$ and $x(i, j) \leq y$ in Bruhat order.
+\end{definition}
+
+As in the introduction, we draw $A(x, y)$ in the grid $[n]^2$ by placing the vertex $i$ at $(i, x(i))$. There is an edge between $(i, x(i))$ and $(j, x(j))$ only if one of the grid points lies northeast of the other. The upper bound condition is less transparent in this picture.
+
+\begin{example}
+     Figure \ref{fig: ascent graphs of D_m} shows $A(x_m, y_m)$ for the first three values of $m$. In each case, the graph resembles the $1$-skeleton of an $m$-cube. This observation is consistent with the dimension formula $\dim \mathcal D_m = m2^{m-1}$ since an $m$-cube has $m2^{m-1}$ edges.
+
+    \begin{figure}[ht]
+        \centering
+            \begin{subfigure}[b]{0.3\linewidth}
+            \centering
+            \permgrid[scale=1.7, upper={1,0}]{0,1}
+            \caption{$n=2$}
+        \end{subfigure}\hfill
+        \begin{subfigure}[b]{0.3\linewidth}
+            \centering
+            \permgrid[scale=0.85, upper={3,1,2,0}]{0,2,1,3}
+            \caption{$n=4$}
+        \end{subfigure}\hfill
+        \begin{subfigure}[b]{0.3\linewidth}
+            \centering
+            \permgrid[scale=0.425, upper={7,3,5,1,6,2,4,0}]{0,4,2,6,1,5,3,7}
+            \caption{$n=8$}
+        \end{subfigure}
+        \caption{The ascent graph $A(x_m, y_m)$ resembles the $1$-skeleton of an $m$-cube.}
+        \label{fig: ascent graphs of D_m}
+    \end{figure}
+\end{example}
+
+\begin{example}\label{example: diff intervals same ascent graph}
+    Nonisomorphic Bruhat intervals may have identical ascent graphs. For example, this is the case for the intervals $[0213, 3120]$ and $[0213, 3201]$. The second interval is not Boolean, so the converse of Theorem~\ref{thm: B} fails.
+\end{example}
+
+If $X = [x, y]$ is Boolean, its dimension can be read off its ascent graph.
+
+\begin{lemma}\label{lemma: dimension of hypercubes is number of edges}
+    Let $X := [x, y]$ be Boolean of dimension $d$. There is a bijection between edges of $A(x, y)$ and atoms of $X$. It is given by sending an edge $\lbrace i, j \rbrace$ to the permutation $x(i, j)$. In particular, the dimension of $X$ equals the number of edges of $A(x, y)$.
+\end{lemma}
+\begin{proof}
+    Each atom of $X$ covers $x$, so it equals $x(i, j)$ for some $i < j$ with $x(i) < x(j)$. Since it lies below $y$, the pair $\lbrace i, j \rbrace$ is an edge in $A(x, y)$. Conversely, let $\lbrace i, j \rbrace$ be an edge, so that $x(i, j) \in X$. By a theorem of Dyer \cite[Proposition~3.3]{Dyer1991}, the Bruhat graph of an interval depends only on its isomorphism type as a poset. Now, $X$ is isomorphic to $X' := [\operatorname{id}, s_1 s_3 \cdots s_{2d-1}] \subseteq S_{2d}$, where $s_i$ is the simple transposition $(i-1, i)$. For $u, v \in X'$, $u^{-1}v$ is a transposition only when one of $u, v$ covers the other. It follows that every Bruhat-graph edge inside $X$ is a cover. Hence $x(i, j)$ is an atom.    
+\end{proof}
+
+\begin{theorem}[Theorem~\ref{thm: B}]
+    If $X = [x, y] \subseteq S_n$ is a Boolean Bruhat interval, then $A(x, y)$ admits a good edge labelling.
+\end{theorem}
+We defer the proof until \S \ref{section: proof of theorem B}.
+
+\section{Fibres of Boolean intervals}\label{section: fibres of boolean intervals}
+
+In this section, we study the subsets of a Bruhat interval $X$ cut out by the condition $w(p) = q$, where $p, q \in [n]$. If $X$ is Boolean, we show that any such subset is either empty or a subinterval of $X$. Note that this is special to the Boolean case and already fails for the position-value pair $(1, 1)$ in $S_3 = [012, 210]$.
+
+\subsection{Fibres are faces}
+
+\begin{definition}
+    Let $X \subseteq S_n$ be a Bruhat interval, and let $(p, q) \in [n]^2$. We define the fibre of $X$ at $(p, q)$ to be the subset
+    \[
+        H_{p, q} := \lbrace w \in X : w(p) = q \rbrace.
+    \]
+\end{definition}
+
+\begin{lemma}[Face Lemma]\label{lemma: face lemma}
+    Let $X$ be Boolean, and fix a position-value pair $(p, q)$. If $u$ and $v$ are contained in $H_{p, q}$, then so is the entire interval $[u \wedge v, u \vee v]$.
+    In particular, every fibre $H_{p, q}$ is either empty or a subinterval.
+\end{lemma}
+
+\begin{remark}
+    The Face Lemma bears its name because any subinterval of a Boolean interval $X$ is a coordinate face of the underlying hypercube.
+\end{remark}
+
+The rest of this section will be spent proving the Face Lemma.
+
+\subsection{Symmetric differences}
+
+To make indexing easier in later proofs, we recall the symmetric difference operation $\triangle$ from Boolean algebra.
+
+\begin{definition}
+    Let $X = [x, y]$ be Boolean. For all $w \in X$ and $T \subseteq \operatorname{At}(y)$, we define $w \triangle T$ to be the unique element of $X$ satisfying $\operatorname{At}(w \triangle T) = \operatorname{At}(w) \triangle T$, where $\triangle$ on the level of sets denotes the symmetric difference operation. In terms of the isomorphism $\varphi$ from Lemma \ref{lemma: recover lattice from atoms}, we have
+    \[
+        w \triangle T = \varphi(\varphi^{-1}w \triangle T).
+    \]
+    When $T = \lbrace z \rbrace$ is a singleton, we will omit the curly brackets and write $w \triangle z$. 
+\end{definition}
+
+We define a special set of atoms for any pair of permutations $u, v \in X$. It quantifies the difference between $u$ and $v$ and is therefore a useful tool in inductive arguments.
+\begin{definition}
+    For all $u, v \in X$, define $D(u, v) := \operatorname{At}(u) \triangle \operatorname{At}(v)$ and $d(u, v) := \# D(u, v)$.
+\end{definition}
+
+If one interprets elements of $X$ as binary strings indexed by the atoms of $X$, the operation $(-) \triangle z$ is best understood as flipping the bit corresponding to $z$. The set $D(u, v)$ keeps track of the necessary bit flips to pass from $u$ to $v$, and $d(u, v)$ is the Hamming distance between $u$ and $v$. 
+We say that $u$ and $v$ are neighbours if $d(u, v) = 1$. Two neighbours differ by right multiplication with a transposition.
+\begin{lemma}\label{lemma: D-sets and symmetric difference}
+    Let $u, v \in X$, and let $z \in D(u, v)$. Then, $D(u, v \triangle z) = D(u, v) \setminus \lbrace z \rbrace$.
+\end{lemma}
+\begin{proof}
+    This is a straightforward exercise in Boolean algebra:
+    \begin{align*}
+        D(u, v \triangle z)
+        &= \operatorname{At}(u) \triangle \operatorname{At}(v \triangle z) = \operatorname{At}(u) \triangle (\operatorname{At}(v) \triangle \lbrace z \rbrace) = (\operatorname{At}(u) \triangle \operatorname{At}(v)) \triangle \lbrace z \rbrace
+        = D(u, v) \triangle \lbrace z \rbrace \\
+        &= D(u, v) \setminus \lbrace z \rbrace. \qedhere
+    \end{align*}
+\end{proof}
+
+\subsection{The support of a permutation}
+
+If $w \in S_n$, the support $\supp(w)$ of $w$ is the set of positions $p$ not fixed by $w$. In particular, for any pair $w, w' \in S_n$, the support of $w^{-1}w'$ comprises all positions in which $w$ and $w'$ differ. This makes controlling the supports an important tool in our study of the fibres $H_{p, q}$, since their defining condition is assuming a certain value at a given position. We will use the following elementary facts about supports:
+
+\begin{lemma}\label{lemma: support utilities}
+    Let $w, w' \in S_n$.
+    \begin{enumerate}
+        \item $\supp(ww') \subseteq \supp(w) \cup \supp(w')$, with equality if $w$ and $w'$ are distinct transpositions.
+        \item If $w \neq w'$ and $wt = w't'$ for transpositions $t, t'$, then $\supp(wt) \subseteq \supp(w) \cup \supp(w')$.
+    \end{enumerate}
+\end{lemma}
+\begin{proof}
+    (1) is standard. For (2), note that the assumption $w \neq w'$ implies $t \neq t'$, and that $w^{-1}w' = tt'$. Using (1) and $\supp(w^{-1}) = \supp(w)$, we get
+    \[
+        \supp(t) \subseteq \supp(tt') = \supp(w^{-1}w') \subseteq \supp(w) \cup \supp(w'),
+    \]
+    and hence $\supp(wt) \subseteq \supp(w) \cup \supp(t) \subseteq \supp(w) \cup \supp(w')$.
+\end{proof}
+
+The following lemma guarantees that the difference between two elements $u$ and $v$ of $X$ can be detected locally at $u$: every position in which $u$ and $v$ disagree is already swapped by one of the edges at $u$ pointing towards $v$.
+
+\begin{lemma}[Support Lemma]\label{lemma: support lemma}
+    Let $X$ be Boolean, and let $u, v \in X$. Then,
+    \[
+        \supp(u^{-1}v) \subseteq \bigcup_{z \in D(u, v)} \supp(u^{-1}(u \triangle z)).
+    \]
+\end{lemma}
+\begin{proof}
+    We induct on $d := d(u, v)$. If $d \leq 1$, the left and right side of the inclusion are equal, so let us consider the case where $d \geq 2$. Choose $z_1 \neq z_2 \in D(u, v)$. Then, $v \triangle z_1 \neq v \triangle z_2$, and Lemma \ref{lemma: D-sets and symmetric difference} implies that $D(u, v \triangle z_1)$ and $D(u, v \triangle z_2)$ are subsets of $D(u, v)$. Applying the inductive hypothesis to $(u, v \triangle z_1)$ and $(u, v \triangle z_2)$ provides the containments
+    \[
+        \supp(u^{-1}(v \triangle z_1)) \subseteq \bigcup_{\substack{z \in D(u, v) \\ z \neq z_1}} \supp(u^{-1}(u \triangle z))
+    \]
+    and
+    \[
+        \supp(u^{-1}(v \triangle z_2)) \subseteq \bigcup_{\substack{z \in D(u, v) \\ z \neq z_2}} \supp(u^{-1}(u \triangle z)).
+    \]
+    Since $v \triangle z_1$ and $v \triangle z_2$ are neighbours of $v$, we have $u^{-1}v = u^{-1}(v \triangle z_1)t_1 = u^{-1}(v \triangle z_2)t_2$ for transpositions $t_1, t_2$. Moreover, $u^{-1}(v \triangle z_1)$ and $u^{-1}(v \triangle z_2)$ are distinct. Using Lemma \ref{lemma: support utilities} (2), we conclude
+    \begin{align*}
+        \supp(u^{-1}v) &\subseteq \supp(u^{-1}(v \triangle z_1)) \cup \supp(u^{-1}(v \triangle z_2)) \\
+        &\subseteq \bigcup_{\substack{z \in D(u, v) \\ z \neq z_1}}\supp(u^{-1}(u \triangle z)) \cup \bigcup_{\substack{z \in D(u, v) \\ z \neq z_2}}\supp(u^{-1}(u \triangle z)) \\
+        &= \bigcup_{z \in D(u, v)}\supp(u^{-1}(u \triangle z)).
+    \end{align*}
+\end{proof}
+
+\subsection{Proof of the Face Lemma}
+
+We are now equipped to give the proof of the Face Lemma. The idea of the proof is to show that any $u, v \in H_{p, q}$ force the entire interval $[u \wedge v, u \vee v]$ to be contained in $H_{p, q}$. Its proof uses the Support Lemma repeatedly.
+
+\begin{proof}
+    We prove the first statement by induction on $d := d(u, v)$. The cases $d = 0, 1$ are trivial, so let us assume $d \geq 2$. We use the shorthands $D := D(u, v)$ and $H := H_{p, q}$ throughout.
+    
+    \textbf{There exists some $z \in D$ such that $u\triangle z$ or $v \triangle z$ lies in $H$.} Let us assume that no such $z$ exists and derive a contradiction. Pick any $z \in D$. Denote the transposition $u^{-1}(u \triangle z)$ by $t_z$. By assumption, $u \in H$ and $u \triangle z \notin H$, and thus $t_z$ must move the position $p$. Write $t_z = (p, b_z)$ for some $b_z$. The $b_z$ are pairwise distinct.
+    Let $g := u^{-1}v$ and $g_z := u^{-1}(v \triangle z)$. Recall from Lemma \ref{lemma: D-sets and symmetric difference} that $D(u, v \triangle z) = D \setminus \lbrace z\rbrace$. The Support Lemma gives
+    \[
+        \supp(g) \subseteq \bigcup_{z' \in D} \supp(u^{-1}(u \triangle z')) = \lbrace p \rbrace \cup \lbrace b_{z'} : z' \in D \rbrace
+    \]
+    and
+    \[
+        \supp(g_z) \subseteq \bigcup_{z' \in D \setminus \lbrace z \rbrace} \supp(u^{-1}(u \triangle z')) = \lbrace p \rbrace \cup \left\lbrace b_{z'} : z' \in D \setminus \lbrace z \rbrace \right\rbrace.
+    \]
+    Since $v$ and $v\triangle z$ are neighbours, we have $v = (v\triangle z) \tau_z$ for some transposition $\tau_z$. Left multiplication by $u^{-1}$ gives $g = g_z \tau_z$. 
+    Since both $u$ and $v$ have value $q$ at position $p$, their difference $g$ must fix $p$. The same consideration for $u$ and $v \triangle z$ shows that $g_z$ does not fix $p$. It follows that $\tau_z$ must permute $p$ with some other position $a$, and that $g_z(a) = p$. By our explicit description of $\supp(g_z)$, the position $a$ must equal one of the $b_{z'}$ for $z' \neq z$. This implies that $\tau_z$ fixes $b_z$, and we obtain
+    \[
+        g(b_z) = g_z \tau_z(b_z) = g_z(b_z) = b_z.
+    \]
+    Letting $z$ vary, we have shown that $g$ fixes $p$ and every $b_z$. But $\supp(g)$ is a subset of these elements, and hence $g$ must be the identity. This contradicts $d(u, v) \geq 2$.
+    
+    \textbf{Choose $z \in D$ such that $u \triangle z \in H$.} This is always possible because we can exchange $u$ and $v$ without loss of generality. Note that $d(u \triangle z, v) = d - 1$. Under the isomorphism $\varphi$ of Lemma~\ref{lemma: recover lattice from atoms}, we have $[u \wedge v, u \vee v] = \lbrace u \triangle T : T \subseteq D \rbrace$. Let us show that this is a subset of $H$. 
+    We claim that $u \triangle T \in H$ for all subsets $T$ of $D$ containing $z$. To see this, the inductive hypothesis applied to the pair $(u \triangle z, v)$ gives the containment
+    \[
+        [(u \triangle z) \wedge v, (u \triangle z) \vee v] \subseteq H.
+    \]
+    As above, the isomorphism $\varphi$ identifies the interval on the left hand side with the set
+    \[
+        \left\lbrace (u \triangle z) \triangle R : R \subseteq D \setminus \lbrace z \rbrace \right\rbrace.
+    \]
+    For all $R \subseteq D \setminus \lbrace z \rbrace$, we have $(u \triangle z) \triangle R = u \triangle (z \triangle R) = u \triangle (R \cup \lbrace z \rbrace)$.
+    The last equality uses the fact that $z \notin R$. This proves the claim, as any subset $T \subseteq D$ containing $z$ is of the form $R \cup \lbrace z \rbrace$ for $R := T \setminus \lbrace z \rbrace$.
+     
+    It remains to show that $u \triangle T \in H$ for all $T \subseteq D \setminus \lbrace z \rbrace$. We proceed by induction on the cardinality of $T$. If $T$ is empty, then there is nothing to show, as $u \triangle \emptyset = u$. Let us therefore assume that $T$ has at least one element $z'$. Define $u' := u \triangle (T \setminus \lbrace z' \rbrace)$. The permutation $u'$ fits into the diamond
+    \[
+        \tikzset{
+            vertex/.style={inner sep=1.5pt},
+            lbl/.style={font=\scriptsize},
+        }
+        \begin{tikzpicture}[x=1.2cm, y=1.2cm]
+          \node[vertex] (b) at (0,0)  {$u'$};
+          \node[vertex] (l) at (-1,1) {$u' \triangle z$};
+          \node[vertex] (r) at (1,1)  {$u' \triangle z'$};
+          \node[vertex] (t) at (0,2)  {$u' \triangle \lbrace z, z'\rbrace$};
+    
+          \draw[] (b) -- node[lbl, below left]  {$t_1$} (l);
+          \draw[] (b) -- node[lbl, below right] {$t_3$} (r);
+          \draw[] (l) -- node[lbl, above left]  {$t_2$} (t);
+          \draw[] (r) -- node[lbl, above right] {} (t);
+    \end{tikzpicture}
+    \]
+    Let $t_1, t_2, t_3$ be the transpositions labelling the edges as shown. The bottom vertex is $u'$ itself, which is contained in $H$ by applying the (inner) inductive hypothesis to $T \setminus \lbrace z' \rbrace$. The left and top vertices are of the form $u \triangle T'$ for sets $T'$ containing $z$, so they lie in $H$ by the previous claim. In particular, all three elements have value $q$ at $p$. Consequently, both $t_1$ and $t_2$ must fix $p$. Applying the Support Lemma to the two middle vertices gives
+    \[
+        \supp(t_3) \cup \supp(t_1) \subseteq \supp(t_2) \cup \supp(t_1),
+    \]
+    so $t_3$ also fixes $p$. This implies $(u' \triangle z')(p) = u'(p) = q$. We have shown that 
+    \[
+    u \triangle T = u' \triangle z' \in H,
+    \]
+    and this concludes the proof of the first statement.
+
+    To show the second statement, assume $H_{p, q} \neq \emptyset$ and define
+    \[
+        x_{p, q} := \bigwedge H_{p, q}, \qquad y_{p, q} := \bigvee H_{p, q}.
+    \]
+    These are well-defined because $H$ is nonempty.
+    We claim that $H_{p, q} = [x_{p, q}, y_{p, q}]$. The $\subseteq$-inclusion is easy: By the definitions of meet and join, $x_{p, q} \leq w \leq y_{p, q}$ holds for every $w \in H_{p, q}$. The reverse inclusion follows by repeated application of the first statement.
+\end{proof}
+
+\section{Proof of Theorem~\ref{thm: B}}\label{section: proof of theorem B}
+
+Since this is the most technical section, we outline the proof of  Theorem \ref{thm: B} in broad strokes.
+Using the structure of rank two reflection subgroup cosets in $X$, we construct a relation $\prec$ on the set $\mathcal E$ of edges of $A(x, y)$.
+We associate to any simple $\prec$--increasing path $\alpha$ in $A(x, y)$ an element $x_\alpha$ of $[x, y]$ and prove an explicit formula for $x_\alpha$.
+We show that $\prec$ has no directed cycles and extend it to a total order $<$ on the set of edges of $A(x, y)$.
+Finally, we verify that enumerating the edges in order of appearance in $<$ gives a good labelling.
+
+Throughout, we identify an edge $E = \lbrace i, j \rbrace$ of $A(x, y)$ with the corresponding transposition $t_E := (i, j)$, and use both notations interchangeably; for instance, we write $t_E \prec t_F$ for $E \prec F$.
+
+\begin{construction}
+    Every Bruhat interval of length two lies in a coset of a dihedral reflection subgroup, which in $S_n$ is either $S_2 \times S_2$ or $S_3$. This gives the two kinds of diamonds\footnote{A notational caveat: in graph theory, the term ``diamond graph'' most commonly refers to the graph obtained from the four-cycle by connecting one pair of opposite vertices by an edge. This differs from our use of the term: For our purposes, a diamond \emph{is} a four-cycle. This terminology is standard in the Bruhat interval literature. See for example \cite{chandler2019posetscwposetscategorification, Patimo_2019, Barkley_2025}.} in Figure \ref{fig:diamonds}. In an $S_2 \times S_2$-diamond, the reflection labels of the two bottom edges commute and reappear at the top. In an $S_3$-diamond, only one of the bottom reflection labels does. We use this asymmetry to define a relation $\prec$ on $\mathcal E$. If $E, F$ are two edges of $A(x, y)$, define $E \prec F$ if $t_E$ and $t_F$ span an $S_3$-diamond in $X$ whose top element is $xt_Et_F$ (equivalently, if $t_F$ is the reflection label reappearing at the top).
+\end{construction}
+
+\begin{remark}\label{remark: comparability of adjacent edges}
+    It follows directly from the above construction that any two edges $E, F$ of $A(x, y)$ which share a vertex are comparable, and that exactly one of $E \prec F$ or $F \prec E$ holds.
+\end{remark}
+
+\begin{figure}
+    \centering
+    \tikzset{
+        vertex/.style={inner sep=1.5pt},
+        lbl/.style={font=\scriptsize},
+    }
+    \begin{tikzpicture}[x=1.2cm, y=1.2cm]
+      \node[vertex] (b) at (0,0)  {$\bullet$};
+      \node[vertex] (l) at (-1,1) {$\bullet$};
+      \node[vertex] (r) at (1,1)  {$\bullet$};
+      \node[vertex] (t) at (0,2)  {$\bullet$};
+
+      \draw[->] (b) -- node[lbl, below left]  {$t_1$} (l);
+      \draw[->] (b) -- node[lbl, below right] {$t_2$} (r);
+      \draw[->] (l) -- node[lbl, above left]  {$t_2$} (t);
+      \draw[->] (r) -- node[lbl, above right] {$t_1$} (t);
+    \end{tikzpicture}
+    \hspace{4em}
+    \begin{tikzpicture}[x=1.2cm, y=1.2cm]
+      \node[vertex] (b) at (0,0)  {$\bullet$};
+      \node[vertex] (l) at (-1,1) {$\bullet$};
+      \node[vertex] (r) at (1,1)  {$\bullet$};
+      \node[vertex] (t) at (0,2)  {$\bullet$};
+
+      \draw[->] (b) -- node[lbl, below left]  {$t_1$} (l);
+      \draw[->] (b) -- node[lbl, below right] {$t_2$} (r);
+      \draw[->] (l) -- node[lbl, above left]  {$t_2$} (t);
+      \draw[->] (r) -- node[lbl, above right] {$t_2 t_1 t_2$} (t);
+    \end{tikzpicture}
+    \caption{An $S_2 \times S_2$-diamond (left) and an $S_3$-diamond (right).}
+    \label{fig:diamonds}
+\end{figure}
+
+\begin{definition}
+    Let $\alpha$ be a path in $A(x, y)$ with vertices $a_1, \ldots, a_{k+1}$ in order. We say that $\alpha$ is $\prec$-increasing if
+    \[
+        (a_1, a_2) \prec (a_2, a_3) \prec \ldots \prec (a_k, a_{k+1}).
+    \]
+\end{definition}
+
+\begin{definition}
+    For a set $T$ of edges of $A(x, y)$, let
+    \[
+        x_T := \bigvee_{E \in T} xt_E \in X.
+    \]
+    If $\alpha$ is a path in $A(x, y)$, we write $x_\alpha := x_T$, where $T$ is the set of edges of $\alpha$.
+\end{definition}
+
+The elements $x_\alpha$ for $\prec$-increasing paths $\alpha$ will appear repeatedly in the proofs below. The increasing property allows us to prove an explicit formula for $x_\alpha$.
+
+\begin{lemma}\label{lemma:cyclic shift lemma}
+    Let $\alpha$ be a simple $\prec$-increasing path in $A(x, y)$ with vertices $a_1, \ldots, a_{k+1}$ in order, let $E_i := \lbrace a_i, a_{i+1} \rbrace$ and let $t_i$ be the corresponding reflections. Then, $x_\alpha$ is obtained from $x$ by cyclically shifting the values at the positions $a_i$ one place to the left. Concretely:    
+    \begin{enumerate}
+        \item $x$ and $x_\alpha$ agree outside of $\lbrace a_1, \ldots, a_{k+1} \rbrace$.
+        \item $x_\alpha(a_i) = x(a_{i+1})$ for all $i \in \lbrace 1, \ldots, k \rbrace$.
+        \item $x_\alpha(a_{k+1}) = x(a_1)$.
+    \end{enumerate}
+\end{lemma}
+\begin{proof}
+    If $k = 0$, then $x_\alpha = x$, and there is nothing to show. If $k = 1$, then $x_\alpha = xt_1$, and one can verify the claim directly. Let us assume that $k \geq 2$ for the remainder of the proof.
+    \begin{enumerate}
+        \item If $a \notin \lbrace a_1, \ldots, a_{k+1} \rbrace$, then every $t_i$ fixes $a$. The neighbours of $x$ inside $[x, x_\alpha]$ are the atoms $xt_i$, so applying the Support Lemma to $u = x$ and $v = x_\alpha$ shows that $x^{-1}x_\alpha$ fixes $a$. This implies $x_\alpha(a) = x(a)$.
+        
+        \item Write $c_i := x(a_i)$. Let us first show that $x_{\lbrace E_i, E_j \rbrace}(a_i) = c_{i+1}$ holds for all $i \neq j$.
+        
+        By construction, $xt_i(a_i) = x(a_{i+1}) = c_{i+1}$. If $t_i$ and $t_j$ have disjoint supports, then
+        \[
+            x_{\lbrace E_i, E_j \rbrace}(a_i) = xt_it_j(a_i) = xt_i(a_i) = c_{i+1}.
+        \]
+        Since the vertices $a_1, \ldots, a_{k+1}$ are distinct, the supports of $t_i$ and $t_j$ can only overlap if $j \in \lbrace i-1, i+1 \rbrace$. If $j = i-1$, then $t_j \prec t_i$ and hence $x_{\lbrace i, j \rbrace} = xt_{i-1}t_i$. One computes
+        \[
+            xt_{i-1}t_i(a_i) = xt_{i-1}(a_{i+1}) = x(a_{i+1}) = c_{i+1}.
+        \]
+        If $j = i+1$, then an analogous argument shows $x_{\lbrace i, j \rbrace} = xt_it_{i+1}$ and
+        \[
+            xt_it_{i+1}(a_i) = xt_i(a_i) = c_{i+1}.
+        \]
+        The $x_{\lbrace i, j \rbrace}$ thus lie in $H_{a_i, c_{i+1}}$. By the Face Lemma \ref{lemma: face lemma}, this fibre is a subinterval, hence closed under joins. As $x_\alpha = \bigvee_{j \neq i} x_{\lbrace i, j \rbrace}$, we obtain $x_\alpha(a_i) = c_{i+1}$. 
+
+        \item The previous two points determine the values of $x_\alpha$ at all positions except $a_{k+1}$. Bijectivity of $x_\alpha$ forces $x_\alpha(a_{k+1}) = x(a_1)$. \qedhere
+    \end{enumerate}
+\end{proof}
+
+Our next goal is to rule out that the relation $\prec$ has any directed cycles. For this purpose, define a $\prec$-cycle to be a sequence $E_1, \ldots, E_k$ of edges of $A(x, y)$ satisfying
+\[
+    E_1 \prec E_2 \prec \ldots \prec E_k \prec E_1.
+\]
+Note that these edges need not form a cycle in the graph $A(x, y)$. Indeed, below we will see that a configuration of three edges sharing a vertex is a priori possible and needs to be ruled out individually. We begin by characterising minimal $\prec$-cycles in $A(x, y)$.
+\begin{lemma}\label{lemma: classification of minimal prec-cycles}
+    Let $\alpha$ be a $\prec$-cycle of minimal length in $A(x, y)$. Then, one of the following is true:
+    \begin{enumerate}
+        \item $\alpha$ is of the form 
+        \[
+            \lbrace p, a_1 \rbrace \prec \lbrace p, a_2 \rbrace \prec \lbrace p, a_3 \rbrace \prec \lbrace p, a_1 \rbrace
+        \]
+        for some $p, a_1, a_2, a_3$. We call these $\prec$-cycles star-shaped.
+        \item $\alpha$ is a simple cycle 
+        \[
+            \lbrace a_1, a_2 \rbrace \prec \lbrace a_2, a_3 \rbrace \prec \ldots \prec \lbrace a_k, a_1 \rbrace    
+        \]
+        in $A(x, y)$. We call these $\prec$-cycles simple.
+    \end{enumerate}
+\end{lemma}
+\begin{proof}
+    As above, write $\alpha$ as
+    \[
+        \alpha: E_1 \prec E_2 \prec \ldots \prec E_k \prec E_1.
+    \]
+     Remark~\ref{remark: comparability of adjacent edges} forces $k \geq 3$, and by minimality the $E_i$ are all distinct. We claim that nonconsecutive edges must be disjoint. To see this, suppose that $E_i$ and $E_j$ are nonconsecutive and share a vertex. The same remark implies that $E_i$ and $E_j$ are comparable. We can therefore cut $\alpha$ short through $E_i \prec E_j$ or $E_j \prec E_i$, depending on which of these comparisons holds. This contradicts the minimality of $\alpha$.
+
+    If $k = 3$, any two edges are consecutive and must hence either share a vertex or form a triangle.
+
+    Now suppose $k \geq 4$. Let $a_i$ be the vertex shared by $E_{i-1}$ and $E_i$, where the indices are read cyclically modulo $k$. The $a_i$ must be pairwise distinct, since any repetition would put the same vertex in two nonconsecutive $E_i$. This implies that the $\prec$-cycle $\alpha$ is also a simple cycle in the graph $A(x, y)$.
+\end{proof}
+
+We now rule these cases out individually.
+
+\begin{lemma}\label{lemma: no star-shaped prec cycles}
+    There are no star-shaped $\prec$-cycles.
+\end{lemma}
+\begin{proof}
+    Let $\alpha$ be such a $\prec$-cycle. As in Lemma \ref{lemma: classification of minimal prec-cycles}, let $E_i = \lbrace p, a_i \rbrace$ denote the edges in $\alpha$, with corresponding transpositions $t_i$. Set $q := x(p)$, $c_i := x(a_i)$ and write $x_S := x_{\lbrace E_1, E_2, E_3 \rbrace}$. Applying the Support Lemma to $u = x$ and $v = x_S$ shows that $x^{-1}x_S$ only moves positions in $\lbrace p, a_1, a_2, a_3 \rbrace$. It follows that $x_S(p)$ must be one of $\lbrace q, c_1, c_2, c_3 \rbrace$. We claim that none of these cases can occur.
+    \begin{enumerate}
+        \item Suppose first that $x_S(p) = q$. By Lemma \ref{lemma: face lemma}, every $w \in [x, x_S]$ satisfies $w(p) = q$, in contradiction to
+        \[
+            x_{E_1}(p) = (xt_1)(p) = x(a_1) = c_1 \neq q.
+        \]
+        \item Now suppose that $x_S(p) = c_i$. Lemma \ref{lemma: face lemma} again implies that every $w \in [xt_i, x_S]$ satisfies $w(p) = c_i$. Let $E_j$ be the successor of $E_i$ in the $\prec$-cycle $\alpha$, such that $x_{\lbrace E_i, E_j \rbrace} = xt_it_j$. This element is contained in $[xt_i, x_S]$, but satisfies
+        \[
+            xt_it_j(p) = xt_i(a_j) = x(a_j) = c_j \neq c_i,
+        \]
+        a contradiction.
+    \end{enumerate}
+    Thus, no star-shaped $\prec$-cycles can occur.
+\end{proof}
+
+\begin{lemma}\label{lemma: no simple prec-cycles}
+    There are no simple $\prec$-cycles.
+\end{lemma}
+\begin{proof}
+    Let $\alpha$ be a simple $\prec$-cycle, and again write $E_i = \lbrace a_i, a_{i+1} \rbrace$. Note that $a_1, \ldots, a_k$ are distinct and $a_{k+1} = a_1$. Removing $E_k$, respectively $E_1$, gives the simple paths
+    \[
+        \beta : E_1 \prec \ldots \prec E_{k-1}
+    \]
+    and
+    \[
+        \gamma : E_2 \prec \ldots \prec E_k.
+    \]
+    By Lemma \ref{lemma:cyclic shift lemma}, both $x_\beta$ and $x_\gamma$ agree with $x$ outside of $\lbrace a_1, \ldots, a_k \rbrace$ and cyclically shift the values at the $a_i$ one place to the left. Hence $x_\beta = x_\gamma$. But they are the joins of the distinct sets of atoms $\lbrace x_{E_i} : 1 \leq i \leq k-1 \rbrace$ and $\lbrace x_{E_j} : 2 \leq j \leq k \rbrace$, a contradiction. Therefore, no simple $\prec$-cycles can occur.
+\end{proof}
+
+\begin{proposition}
+    The relation $\prec$ has no directed cycles.
+\end{proposition}
+\begin{proof}
+    By Lemma \ref{lemma: classification of minimal prec-cycles}, any minimal $\prec$-cycle would either be star-shaped or simple. But both of these possibilities are ruled out in Lemmas \ref{lemma: no star-shaped prec cycles} and \ref{lemma: no simple prec-cycles}, respectively.
+\end{proof}
+
+Extend $\prec$ to a total order $<$ on $\mathcal E$. This is possible because $\prec$ has no directed cycles. Define an edge labelling $\lambda : \mathcal E \to \mathbb R$ by listing $\mathcal E$ in the order $<$ and assigning to every edge $E$ its position in this list. The following lemma shows that this labelling is compatible with $\prec$:
+\begin{lemma}\label{lemma: nondecreasing iff increasing}
+    Let $\alpha$ be a path in $A(x, y)$. The following are equivalent:
+    \begin{enumerate}
+        \item $\lambda$ is nondecreasing along $\alpha$.
+        \item $\alpha$ is $\prec$-increasing.
+    \end{enumerate}
+\end{lemma}
+\begin{proof}
+    Suppose that $\lambda$ is nondecreasing along the path $\alpha$. Let $E_i, E_{i+1}$ be two consecutive edges of $\alpha$. Since $E_i$ and $E_{i+1}$ are adjacent, they are comparable in $\prec$ by Remark \ref{remark: comparability of adjacent edges}. Since $<$ extends $\prec$, the only allowed comparison is $E_i \prec E_{i+1}$. It follows that $\alpha$ is $\prec$-increasing.
+
+    Suppose conversely that $\alpha$ is $\prec$-increasing. It is sufficient to verify the nondecreasing property for the labels of every consecutive pair of edges $E_i \prec E_{i+1}$. Since $<$ extends $\prec$, $E_i$ must appear before $E_{i+1}$ in the total order. This implies $\lambda(E_i) < \lambda(E_{i+1})$, and hence $\lambda$ is nondecreasing along $\alpha$. This concludes the proof.
+\end{proof}
+
+\begin{proposition}
+    $\lambda$ is a good edge labelling.
+\end{proposition}
+\begin{proof}
+    Suppose that there are two distinct paths with nondecreasing edge labels whose respective sources and targets agree. Then, the set $\Pi$ of all such pairs of paths is non-empty. We may therefore choose a pair $(\alpha, \beta)$ whose combined length is minimal in $\Pi$. Denote by $p$ and $p'$ the shared source and target, respectively. We claim that $\alpha$ and $\beta$ cannot share an interior vertex. Suppose they do, and let $b$ denote the shared vertex. Subdivide $\alpha$ into two paths
+    \[
+        \alpha_1 : p \rightsquigarrow b, \qquad \alpha_2 : b \rightsquigarrow p',
+    \]
+    and likewise subdivide $\beta$ into
+    \[
+        \beta_1 : p \rightsquigarrow b, \qquad \beta_2 : b \rightsquigarrow p'.
+    \]
+    Since $\alpha$ and $\beta$ are distinct, there exists some $i \in \lbrace 1, 2 \rbrace$ such that $\alpha_i \neq \beta_i$. Moreover, $\alpha_i$ and $\beta_i$ both have nondecreasing labels, and hence $(\alpha_i, \beta_i) \in \Pi$. But the pair $(\alpha_i, \beta_i)$ has lower combined length than $(\alpha, \beta)$, since $b$ is an interior vertex. This contradicts the minimality of $(\alpha, \beta)$.
+    Note that this also forces the two paths to traverse mutually disjoint sets of edges. 
+    By Lemma~\ref{lemma: nondecreasing iff increasing}, $\alpha$ and $\beta$ are $\prec$-increasing, and Lemma~\ref{lemma:cyclic shift lemma} implies that $x_\alpha$ and $x_\beta$ are contained in $H_{p', x(p)}$. By Lemma~\ref{lemma: face lemma}, their meet $x_\alpha \wedge x_\beta$ is also contained in $H_{p', x(p)}$. But $x_\alpha \wedge x_\beta = x$, since $\alpha$ and $\beta$ traverse disjoint sets of edges. It follows that $x(p') = x(p)$, which is absurd. We have shown that there is at most one nondecreasing path from $p$ to $p'$, so $\lambda$ is a good edge labelling.
+\end{proof}
+
+This concludes the proof of Theorem~\ref{thm: B}.
+
+\section{Bounds for the maximum hypercube dimension}\label{section: bounds for the maximum hypercube rank in $S_n$}
+
+The main consequence of Theorem \ref{thm: B} is an upper bound for the maximum hypercube dimensions $q(n)$.
+
+\begin{corollary}\label{cor: q leq f}
+    For all $n \geq 1$, we have $q(n) \leq f(n) \leq \lfloor \tfrac{n}{2} \log_2(n) \rfloor$.
+\end{corollary}
+\begin{proof}
+    Let $X = [x, y] \subseteq S_n$ be a Boolean Bruhat interval. By Lemma \ref{lemma: dimension of hypercubes is number of edges}, the dimension of $X$ is the number of edges of $A(x, y)$. By Theorem \ref{thm: B}, $A(x, y)$ admits a good edge labelling. This gives the first inequality. Theorem \ref{thm: MMP13 bounds} provides the second inequality.
+\end{proof}
+
+Theorem A is a direct consequence of this.
+
+\begin{proof}[Proof of Theorem~\ref{thm: A}]
+    By Corollary~\ref{cor: q leq f}, $q(2^m) \leq \tfrac{2^m}{2}\log_2(2^m) = m2^{m-1}$, and Theorem \ref{thm: ELPSW main theorem} shows that $\mathcal D_m$ attains this bound.
+\end{proof}
+
+In \cite{DBLP:journals/siamdm/MehrabianMP13}, Mehrabian--Mitsche--Pra{\l}at pose the question whether $b(n) = f(n)$ holds for all $n$. We conclude this article by observing that a $16$-dimensional hypercube in $S_{10}$ from the supplementary material of \cite{10.1093/imrn/rnag222} answers the question negatively. Note that $b(10) = 15$, so that we have
+\[
+    f(10) \geq q(10) \geq 16 > 15 = b(10).
+\]
+\begin{example}
+    The Bruhat interval $[0426183759, 9351728460] \subseteq S_{10}$, which appears in the supplementary material of \cite{10.1093/imrn/rnag222}\footnote{\href{https://github.com/JSEllenberg/Bruhat-hypercubes/blob/eec875cd7af0b695ae62ca17c6dae5af5693bbfc/Alpha\%20Evolve\%20large\%20d-invariant\%20finder.py}{Supplementary Python script on GitHub}.}, is a $16$-dimensional hypercube. The ascent graph of this hypercube is shown in Figure~\ref{fig:16-cube in S_10}. We include the code that verified this example in Appendix~\ref{appendix: verification}. Since $\lfloor 5 \log_2 10 \rfloor = 16$, this example actually shows that
+    \[
+        q(10) = f(10) = 16.
+    \]
+
+    \begin{figure}
+        \centering
+        \permgrid[scale=.6, upper={9, 3, 5, 1, 7, 2, 8, 4, 6, 0}]{0, 4, 2, 6, 1, 8, 3, 7, 5, 9}
+        \caption{Ascent graph of $[0426183759, 9351728460]$.}
+        \label{fig:16-cube in S_10}
+    \end{figure}
+\end{example}
+
+\FloatBarrier
+\appendix
+
+\section{Verification of the $16$-cube in $S_{10}$}\label{appendix: verification}
+
+We supply a SageMath code snippet which verifies that the interval $[0426183759, 9351728460]$ is indeed a hypercube.
+
+\begin{lstlisting}
+# permutations in Sage are 1-based
+x = Permutation([1,5,3,7,2,9,4,8,6,10])
+y = Permutation([10,4,6,2,8,3,9,5,7,1])
+
+# construct the interval [x, y] as a set by BFS along cover relations
+X, new_elts = {x}, {x}
+while new_elts:
+    new_elts = {v for u in new_elts for v in u.bruhat_succ() if v.bruhat_lequal(y)}
+    X |= new_elts
+
+# [x, y] is Boolean iff w -> {atoms below w} is a bijection onto all sets of atoms
+# whose inverse preserves the order (checked on the cover relations of the cube)
+
+# construct the set of atoms
+A = [a for a in x.bruhat_succ() if a in X]
+
+# build a lookup table w -> {atoms below w}
+S = {w: frozenset(a for a in A if a.bruhat_lequal(w)) for w in X}
+
+# inverse of S
+T = {s: w for w, s in S.items()}
+
+# check whether T preserves the order
+assert(len(A) == 16 and len(X) == len(T) == 2**16 
+    and all(T[s].bruhat_lequal(T[s | {a}]) for s in T for a in A))
+print("Tests passed! X is Boolean of rank 16")
+\end{lstlisting}
+
+\bibliographystyle{plain}
+\bibliography{bibliography}
+
+\end{document}
