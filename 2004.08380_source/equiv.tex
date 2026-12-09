@@ -1,0 +1,991 @@
+% !TEX root =  calco2019-lmcs.tex
+
+\section{Equivalence of Nominal and Symmetric Monoidal Theories}\label{sec:eq-theories}
+
+We should be able to switch easily between a notion of ordered names on the one hand and a notion of unordered abstract names  on the other. This
+intuition is reinforced by putting Figures~\ref{fig:smt-theories} and~\ref{fig:nmt-theories} next to each other. A careful investigation suggests that there is a general procedure to automatically translate one into the other. This section will give such translations and prove that these translations are inverse to each other and preserve completeness. This yields a tool to derive completeness of an $\NMT$ from the completeness of the corresponding $\SMT$ and vice versa.
+
+In Section~\ref{sec:theories} we define operations $\Prop : \SMT \to \PROP$ and $\nProp : \NMT \to \nPROP$ quotienting theories to their represented categories. Sections~\ref{sec:nom-translation}-\ref{sec:equiv} are devoted to showing that the categories $\PROP$ and $\nPROP$ are equivalent. Section~\ref{sec:nfNmt} defines the translation $\nfNmt:\SMT\to\NMT$ and Section~\ref{sec:NMTcompleteness} shows that $\nfNmt(\mathcal S)$ is complete if $\mathcal S$ is complete. Sections~\ref{sec:nfSmt}-\ref{sec:SMTcompleteness} establish the analogous result in the other direction.
+
+\subsection{Interpreting (nominal) monoidal theories as (nominal) PROPs}\label{sec:theories}
+
+We start by formalising the operation that maps a theory to the category it represents.
+Given a theory \(\langle \Sigma , E\rangle \) of string diagrams,  where \(\Sigma \) is the set of generators and
+\(E \subseteq \Trm(\Sigma ) \times \Trm(\Sigma )\) is the set of equations, the  operation \(\Prop : \SMT \to \PROP\) takes the signature \(\langle \Sigma , E\rangle \)
+to the category of \(\SMT\) terms, quotiented by the equations of \(E\).
+
+\begin{defi}\label{def:Prop-def}
+The functor
+\(\Prop : \SMT \to \PROP\) is defined as
+\[\Prop\, \langle \Sigma , E\rangle = \Trm(\Sigma )/\Cl(E\cup \SMTeq)\]
+\end{defi}
+
+\begin{figure}[h]
+\begin{center}
+\begin{gather*}
+\frac{}{ s = s \in \Cl(E)}
+\qquad\qquad\quad
+\frac{s = t \in \Cl(E)}{ t = s \in \Cl(E)}
+\\[2ex]
+\frac{s = t \in \Cl(E) \quad\quad t = u \in \Cl(E)}{ s= u \in \Cl(E)}
+\qquad\qquad\quad
+\frac{s = s' \in \Cl(E) \quad\quad t = t' \in \Cl(E)}{ s * t = s' * t' \in \Cl(E)}\qquad
+\end{gather*}
+\end{center}
+\caption{Closure operator}\label{fig:cl-op}
+\end{figure}
+
+
+This definition uses the closure operator \(\Cl\), defined in
+\autoref{fig:cl-op}, which is the usual deductive closure of equational
+logic. We have \(* \in \{\hcomp, \,\oplus \,\}\) for equations
+on \(\Trm\)s and for equations on \(\nTrm\)s we have
+\(* \in \{\hcomp, \,\uplus \,\}\) along with an additional rule for
+permutations: \[\frac{s = t \in \Cl(E)}{ \pi \cdot s = \pi \cdot t \in \Cl(E)}\]
+
+We have a similar construction for \(\NMT\)s, where we define a functor
+\(\nProp : \NMT \to \nPROP\):
+
+
+\begin{defi}\label{def:nProp-def}
+The functor \(\nProp : \NMT \to \nPROP\) is defined as
+\[\nProp\,\langle \Sigma ,E\rangle = \nTrm(\Sigma )/\Cl(E \cup \NMTeq)\]
+\end{defi}
+
+We will need later that homomorphisms of term-algebras, see Sections~\ref{sec:NMTcompleteness} and~\ref{sec:SMTcompleteness}, preserve equations.
+
+\begin{lem}\label{lem:nfNmtCl}
+Given a set of equations \(X \subseteq \nTrm(A) \times \nTrm(A)\), or
+\(X \subseteq \Trm(A) \times \Trm(A)\), and a homomorphism
+\(f : \nTrm(A) \to \nTrm(B)\), or \(f : \Trm(A) \to \Trm(B)\), we have
+\[f[\Cl(X)] \subseteq \Cl(f[X]).\]
+%\begin{proof}
+%The statement above is equivalent to
+%\(\forall (s,t) \in \Cl(X)\,.\ \,(f(s),f(t)) \in \Cl(f[X])\).\\
+%Then, by induction on the formation rules of the set \(\Cl(X)\), we have
+%the following cases:
+%
+%\begin{itemize}
+%\item
+% If \((s,t) \in X\), then \((f(s),f(t)) \in f[X]\), by definition and
+% therefore, \((f(s),f(t)) \in \Cl(f[X])\).
+%\item
+% If \((s,t) \in \Cl(X)\), by reflexivity, symmetry or transitivity, then
+% by IH \((f(s),f(t)) \in \Cl(f[X])\).
+%\item
+% If \((s,t) \in \Cl(X)\), by congruence of \(\hcomp\) or \(\uplus \) or
+% permutation, the result follows by IH and the fact that \(f\) is a
+% homomorphism, e.g.:
+%
+% For \((s \uplus t,s' \uplus t') \in \Cl(X)\), by IH, we have
+% \[(f(s),f(s')) \in \Cl(f[X]) \text{ and } (f(t),f(t')) \in \Cl(f[X])\]
+% then we also have \[(f(s) \uplus f(t),f(s') \uplus f(t')) \in \Cl(f[X])\] and
+% since we know \(f\) is a homomorphism, we have
+% \(f(s \uplus t) = f(s) \uplus f(t)\), thus \[(f(s \uplus t),f(s' \uplus t')) \in \Cl(f[X])\]
+%\end{itemize}
+%\end{proof}
+\end{lem}
+
+\hypertarget{sec:nom-translation}{%
+\subsection{Embedding PROPs into
+nominal PROPs}\label{sec:nom-translation}}
+
+In this section, we start proving the equivalence of the categories $\PROP$ and $\nPROP$ by embedding ordinary $\PROP$s into $\nPROP$s. This is achieved in the following manner. Given
+an ordinary diagram \(f : n \to m\),
+
+\begin{center}
+\includegraphics[page=52, width=7cm]{twists_new_thesis}
+\end{center}
+
+we create ``boxed'' nominal versions \([\boldsymbol a\rangle f\langle \boldsymbol b]\), where
+\(\boldsymbol a = [a_1,\hdots,a_n]\) and
+\(\boldsymbol b = [b_1,\hdots,b_m]\) are lists of pairwise distinct names:
+\begin{center}
+\includegraphics[page=53, width=7cm]{twists_new_thesis}
+\end{center}
+
+For ``boxing''  to preserve the relevant structure, we have to ensure, in particular, that the symmetric monoidal tensor of a $\PROP$s is mapped to the commutative tensor of $\nPROP$s, and that sequential composition and identities are preserved:
+
+\begin{center}
+\includegraphics[page=54, width=9cm]{twists_new_thesis}
+
+\includegraphics[page=55, width=7cm]{twists_new_thesis}
+
+\includegraphics[page=56, width=7cm]{twists_new_thesis}
+\end{center}
+
+We give the details of this construction in the proposition below, using the following notational conventions.
+
+\begin{notation}%
+\label{boxdia}
+\leavevmode
+\begin{itemize}
+\item If $\boldsymbol a = [a_1,\ldots a_n]$ is a list, then $\underline {\boldsymbol a}=set(\boldsymbol a)=\{a_1,\ldots a_n\}$.
+\item The elements of $[a_1,\ldots a_n]$ will always be pairwise distinct and we say that $\boldsymbol a$ is an \emph{enumeration} of $set(a)$.
+\item Given enumerations $\boldsymbol a$ and $\boldsymbol a'$ with $\underline{\boldsymbol a}=\underline{\boldsymbol a'}$ we abbreviate the bijection mapping $i\mapsto j$ whenever $a_i=a'_j$  as
+%
+\[\langle \boldsymbol a | \boldsymbol a'\rangle\]
+%
+\item Given enumerations $\boldsymbol a$ and $\boldsymbol b$ of the same length, we write
+%
+\[[ \boldsymbol a | \boldsymbol b]\]
+%
+for the bijection  $\biguplus \delta_{a_ib_i}$ mapping $a_i\mapsto b_i$.
+\item Given two enumerations $\boldsymbol a$ and $\boldsymbol b$, we write $\boldsymbol a \concat \boldsymbol b$ for their concatenation (as lists).
+%
+\end{itemize}
+\end{notation}
+
+
+\begin{prop}%
+\label{prop:NOM}
+For any $\PROP$ $\mathcal S$, there is an $\nPROP$
+\[\NOM(\mathcal S)\]
+that has an arrow $[\boldsymbol a\rangle f\langle\boldsymbol b]:\underline{\boldsymbol a}\to \underline{\boldsymbol b}$ for all arrows $f:\underline n\to \underline m$ of $\mathcal S$ and for all lists $\boldsymbol a = [a_1,\ldots a_n]$ and $\boldsymbol b = [b_1,\ldots b_m]$ of pairwise distinct names. These arrows are subject to the set \[\NOMeq\] consisting of  the equations
+%
+\begin{align*}
+[\boldsymbol a\rangle f\hcomp g\langle\boldsymbol c]
+&=
+[\boldsymbol a\rangle f\langle\boldsymbol b]\hcomp[\boldsymbol b\rangle g\langle\boldsymbol c]
+&\tag{NOM-1}\label{NOM-1}
+\\
+[\boldsymbol a \concat \boldsymbol c\rangle f \oplus g\langle\boldsymbol b \concat \boldsymbol d]
+&=
+[\boldsymbol a\rangle f \langle\boldsymbol b]\uplus[\boldsymbol c\rangle g\langle\boldsymbol d]
+&\tag{NOM-2}\label{NOM-2}
+\\
+[\boldsymbol a\rangle \id \langle \boldsymbol b]
+& = [\boldsymbol a| \boldsymbol b]
+&\tag{NOM-3}\label{NOM-3}
+\\
+[\boldsymbol a\rangle\, \langle\boldsymbol b | \boldsymbol b'\rangle \hcomp f\, \langle\boldsymbol c]\,
+& =
+[\boldsymbol a | \boldsymbol b]\hcomp [ \boldsymbol b'\rangle f \langle\boldsymbol c]
+&\tag{NOM-4}\label{NOM-4}
+\\
+[\boldsymbol a\rangle\, f \hcomp \langle\boldsymbol b | \boldsymbol b'\rangle\, \langle\boldsymbol c]\,
+& =
+[ \boldsymbol a\rangle f \langle\boldsymbol b] \hcomp [\boldsymbol b' | \boldsymbol c]
+&\tag{NOM-5}\label{NOM-5}
+\end{align*}
+
+Then, $\NOM:\PROP\to\nPROP$ is a functor mapping an arrow of $\PROP$s $F:\mathcal S\to\mathcal S'$ to an arrow of $\nPROP$s
+$\NOM(F):\NOM(\mathcal S)\to\NOM(\mathcal S')$ defined by
+%
+$\NOM(F)([\boldsymbol a \rangle\, g\,\langle\boldsymbol b]) = [\boldsymbol a \rangle\, Fg\,\langle\boldsymbol b].\label{NOM-F}$
+\end{prop}
+
+In the proposition above, $[\boldsymbol a\rangle f\langle\boldsymbol b]$ is a purely formal generator. Of course, the intuition is that $[\boldsymbol a\rangle f\langle\boldsymbol b]$ represents a composition of maps $[\boldsymbol a\rangle \then f\then \langle\boldsymbol b]$. This can be made explicit as in the following example.
+
+\begin{exa}%
+\label{ex:nFNOMiso}
+$\nF$ is isomorphic to $\NOM(\FunSkel)$ with the isomorphism $G : \NOM(\FunSkel) \to  \nF$ being defined as
+%
+\[G ([\boldsymbol a \rangle  f \langle \boldsymbol b ]) = \semdia{\boldsymbol a }{f}{\boldsymbol b }\]
+%
+
+where the `semantic box' $\semdia{-}{-}{-}$ translates an arrow $f:n\to m$  by pre-composing with $\overrightarrow{\boldsymbol a } : A \to  n$ and post-composing with $\overrightarrow{\boldsymbol b }^{-1} : m \to  B$, where $\overrightarrow{\boldsymbol a }$ is the bijection between $\underline{\boldsymbol a} $ and $n$ given by the ordering of the list $\boldsymbol a $. In other words, we have $\semdia{\boldsymbol a }{f}{\boldsymbol b } \ \eqdef \ \overrightarrow{\boldsymbol a } \hcomp f \hcomp \overrightarrow{\boldsymbol b }^{-1}$.
+\end{exa}
+
+
+\hypertarget{sec:ord-translation}{%
+\subsection{Embedding nominal PROPs into PROPs}\label{sec:ord-translation}}
+
+We can embed $\nPROP$s into $\PROP$s in much the same fashion. We write this translation in one-dimensional syntax as \(\langle \boldsymbol a]\,f\,[\boldsymbol b\rangle \) and in two-dimensional syntax as
+
+\begin{center}
+\includegraphics[page=58, width=7cm]{twists_new_thesis}
+\end{center}
+
+For the next proposition we use again Notation~\ref{boxdia}.
+
+\begin{prop}%
+\label{prop:ORD}
+For any $\nPROP$ $\mathcal T$ there is a $\PROP$
+\[\ORD(\mathcal T)\]
+that has
+%
+an arrow $\langle\boldsymbol a]f[\boldsymbol b\rangle\in\ORD(\mathcal T)$
+%
+for each arrow $f:A\to B$ of $\mathcal T$ and for all lists $\boldsymbol a = [a_1,\ldots a_n]$ and $\boldsymbol b = [b_1,\ldots b_m]$ of pairwise distinct names. These arrows are subject to the set  \[\ORDeq\] of equations
+\begin{align*}
+\langle\boldsymbol a]\,f\hcomp g\,[\boldsymbol c\rangle
+&=
+\langle\boldsymbol a]\, f \,[\boldsymbol b\rangle\hcomp\langle\boldsymbol b]\, g\,[\boldsymbol c\rangle
+&\tag{ORD-1}\label{ORD-1}
+\\
+\langle\boldsymbol a_f \concat \boldsymbol a_g]\,f\uplus g\,[\boldsymbol b_f \concat \boldsymbol b_g\rangle
+&=
+\langle\boldsymbol a_f]\,f\,[\boldsymbol b_f\rangle \oplus \langle\boldsymbol a_g]\,g\,[\boldsymbol b_g\rangle
+&\tag{ORD-2}\label{ORD-2}
+\\
+\langle\boldsymbol a]\,\id\,[\boldsymbol a\rangle
+& = \id
+&\tag{ORD-3}\label{ORD-3}
+\\
+\langle\boldsymbol a] \, [\boldsymbol a' | \boldsymbol b]\hcomp f\,  [\boldsymbol c\rangle
+& =
+\langle\boldsymbol a | \boldsymbol a'\rangle \hcomp \langle \boldsymbol b]\, f \,[\boldsymbol c\rangle
+&\tag{ORD-4}\label{ORD-4}
+\\
+\langle\boldsymbol a]\, f \hcomp [\boldsymbol b | \boldsymbol c] \, [\boldsymbol c'\rangle
+& =
+\langle \boldsymbol a]\, f \,[\boldsymbol b\rangle \hcomp \langle\boldsymbol c | \boldsymbol c'\rangle
+&\tag{ORD-5}\label{ORD-5}
+\\
+\langle\boldsymbol a]\, f \, [\boldsymbol b\rangle
+& =
+\langle \pi\cdot \boldsymbol a]\, \pi\cdot f \,[\pi\cdot \boldsymbol b\rangle
+&\tag{ORD-6}\label{ORD-6}
+\end{align*}
+
+Then, $\ORD$ is a functor mapping an arrow of $\nPROP$s $F:\mathcal T\to\mathcal T'$ to an arrow of $\PROP$s
+$\ORD(F):\ORD(\mathcal T)\to\ORD(\mathcal T')$ defined by
+
+\[\ORD(F)(\langle\boldsymbol a ]\, f \,[\boldsymbol b\rangle) = \langle\boldsymbol a ]\,  Ff  \,[\boldsymbol b\rangle\label{ORD-F}.\]
+\end{prop}
+
+In the proposition above, similarly to Proposition~\ref{prop:NOM}, the notation $\langle\boldsymbol a]f[\boldsymbol b\rangle$ denotes formal generators. The intended meaning as a composition of three functions is made clear by the next example for which we borrow notation from Example~\ref{ex:nFNOMiso}.
+
+
+\begin{exa}%
+\label{ex:FunSkelORDiso}
+The category $\FunSkel$  is isomorphic to $\ORD(\nF)$, with the isomorphism $G : \ORD(\nF) \to  \FunSkel$ given, for all  $f : A \to  B$, as
+\[G (\langle \boldsymbol a ] f [\boldsymbol b \rangle ) = \sembox{\boldsymbol a }{f}{\boldsymbol b }\]
+
+where the `semantic diamond' $\sembox{-}{-}{-}$ translates an arrow $f \in   \nF$ into an arrow in $\FunSkel$, defined as $\sembox{\boldsymbol a  }{f}{\boldsymbol b  } \ \eqdef\  \overrightarrow{\boldsymbol a  }^{-1} \hcomp f \hcomp \overrightarrow{\boldsymbol b  }$. The detailed verifications are straightforward and can be found in~\cite[Example 7.26]{balco:phd}.
+\end{exa}
+
+
+
+\hypertarget{sec:equiv}{%
+\subsection{Equivalence of PROPs and nominal PROPs}\label{sec:equiv}}
+
+We show that $\PROP$ and $\nPROP$ are equivalent. More precisely, the functors $\ORD$ from Proposition~\ref{prop:ORD} and $\NOM$ from Proposition~\ref{prop:NOM} form an equivalence of categories.
+
+\begin{prop}
+\normalfont For each $\PROP$ $\mathcal S$, there is an isomorphism of $\PROP$s, natural in $\mathcal S$,
+\[\Delta :
+\mathcal S \to \ORD(\NOM(\mathcal S))\]
+mapping $f \in \mathcal S$ to $\langle\boldsymbol a][\boldsymbol a\rangle\, f\,\langle\boldsymbol b][\boldsymbol b\rangle$ for some choice of $\boldsymbol a, \boldsymbol b$.
+
+
+\begin{proof}For a proof see~\cite[Proposition 7.33]{balco:phd}.\end{proof}
+\end{prop}
+
+
+
+
+
+
+\begin{prop}
+\normalfont For each $\nPROP$ $\mathcal T\,$, there is an isomorphism of $\nPROP$s, natural in $\mathcal T$,
+\[\NOM(\ORD(\mathcal T))\to\mathcal T\]
+mapping the $[\boldsymbol c\rangle\langle \boldsymbol a]\,f\,[\boldsymbol b\rangle\langle\boldsymbol d]$ generated by an $f:\underline{\boldsymbol a}\to\underline{\boldsymbol b}$ in $\mathcal T$ to $[\boldsymbol c|\boldsymbol a] \hcomp f \hcomp [\boldsymbol b|\boldsymbol d]$.
+
+
+% \begin{proof}
+% We define a converse ${\Delta_{\mathsf n} : \mathcal T\to \NOM(\ORD(\mathcal T))}$ mapping ${f:\underline{\boldsymbol a}\to\underline{\boldsymbol b}}$ to $[\boldsymbol a\rangle\langle \boldsymbol a] \,f\,[\boldsymbol b\rangle\langle\boldsymbol b]$ for some choice of $\boldsymbol a, \boldsymbol b$.
+
+% The verification that $\Gamma_{\mathsf n} (\Delta_{\mathsf n} (f)) = f$ for any $f$ can be found in~\cite{balco:phd}.
+% \end{proof}
+
+\begin{proof}For a proof see~\cite[Proposition 7.34]{balco:phd}.\end{proof}
+\end{prop}
+
+Since the last two propositions provide an isomorphic unit and counit of an adjunction, we obtain
+
+\begin{thm}%
+\label{thm:equivalence}
+\normalfont The categories $\PROP$ and $\nPROP$ are equivalent.
+\end{thm}
+
+\begin{rem}
+If we generalise the notion of $\PROP$ from MacLane~\cite{maclane} to Lack~\cite{lack}, in other words, if we drop the last equation of \autoref{fig:symmetric-monoidal-category} expressing the naturality of symmetries, we still obtain an adjunction, in which $\NOM$ is left-adjoint to $\ORD$. Nominal $\PROP$s then are a full reflective subcategory of ordinary $\PROP$s. In other words, the (generalised) $\PROP$s $\mathcal S$ that satisfy naturality of symmetries are exactly those for which $\mathcal S\cong \ORD(\NOM(\mathcal S))$.
+%
+Example~\ref{ex:nfNmt} shows in more detail how naturality of symmetries is a consequence of the commutativity of the nominal tensor.
+\end{rem}
+
+\hypertarget{sec:nfNmt}{%
+\subsection{Translating SMTs into NMTs}\label{sec:nfNmt}}
+
+We give a formal definition of the translation of the ordinary theories of Figure~\ref{fig:smt-theories} to the nominal theories of Figure~\ref{fig:nmt-theories}.
+
+First let us recall that the composition of $\Prop$ from Remark~\ref{def:Prop-def} with the functor $\NOM$ from Proposition~\ref{prop:NOM}, gives us the following interpretation of a $\PROP$ as an $\nPROP$:
+%
+Given an \(\SMT\) \(\langle \Sigma ,E\rangle \), we can generate an \(\nPROP\), by simply
+taking all the \(\SMT\)-terms over \(\Sigma \), as generators (taking
+\(\Trm(\Sigma )\) to \(\nTrm(\Trm(\Sigma ))\)) and taking \(\boxTrm(E) \cup \NOMeq\) as equations, where:
+
+\begin{itemize}
+\item
+ \(\label{box-def}\boxTrm(E) = \{ [\boldsymbol a\rangle f\langle \boldsymbol b] = [\boldsymbol a\rangle g\langle \boldsymbol b] \mid f = g \in E\}\)
+\item
+ \(\NOMeq\) are the equations from Proposition~\ref{prop:NOM}
+\end{itemize}
+
+\noindent
+Whilst this construction gives us a way of embedding equivalence classes of ordinary string diagrams into equivalence classes of nominal ones, it does not  answer the question of how to translate the axioms defining an $\SMT$ into the axioms of the corresponding $\NMT$.
+
+If we recall the definition of an $\NMT$, we see that the signature of a nominal theory consists of a set of ordinary generators $\Sigma$ and set of equations over $\nTrm(\Sigma)$. Thus, given the ordinary signature of an $\SMT$, with generators $\Sigma$ and the set of equations $E \subseteq\Trm(\Sigma)\times \Trm(\Sigma)$,  we need to obtain an $E'\subseteq \nTrm(\Sigma)\times\nTrm(\Sigma)$ such that any equivalence class induced by $E'$ and the equations of $\NOM$ (due to the ordinary diagrams being embedded in nominal ones) are mirrored by $E$.
+
+Intuitively, we translate equations of $E$, by first embedding them inside a `nominal box' as a whole and then use the rules of $\NOM$ to recursively normalise all “sub-diagrams” into nominal ones (see Example~\ref{ex:nfNmt}). When we hit the ``base case'', i.e.\ a ``boxed'' generator from $\Sigma$, we simply replace it with a corresponding nominal generator:
+
+\begin{center}
+\includegraphics[page=65, width=7cm]{twists_new_thesis}
+\end{center}
+
+Below, we use the notation \(\underline{\gamma }\) to
+highlight the difference between an element \(\gamma \) of \(\Sigma \) and the string diagram \(\underline{\gamma } \in \Trm(\Sigma )\) as in the blue box above.
+
+The definition \(\nfNmt : \nTrm(\Trm(\Sigma )) \to \nTrm(\Sigma )\) is thus straightforward:
+%
+%\medskip
+%Whilst the construction above interpretes
+%\(\SMT\)s as \(\nPROP\)s, we want to have a direct way of translating \(\SMT\)s
+%into \(\NMT\)s. We do this by defining the function
+%$$\nfNmt : \nTrm(\Trm(\Sigma )) \to \nTrm(\Sigma )$$
+%via
+\begin{align*}& \nfNmt\, ([\boldsymbol a \rangle \underline{\gamma } \langle \boldsymbol b ]) = [\boldsymbol a \rangle \gamma \langle \boldsymbol b ] \text{ where } \gamma \in \Sigma \\
+ & \nfNmt\, ([a\rangle id \langle b]) = \delta_{ab}\\
+ & \nfNmt\, ([ab\rangle \sigma \langle cd]) = [ab|dc]\\
+ & \nfNmt\, ([\boldsymbol a \rangle f \hcomp g \langle \boldsymbol c ]) = \nfNmt\, ([\boldsymbol a \rangle f \langle \boldsymbol b ]) \hcomp \nfNmt\, ([\boldsymbol b \rangle g \langle \boldsymbol c ])\\
+ & \nfNmt\, ([\boldsymbol a \concat \boldsymbol b \rangle f \oplus g \langle \boldsymbol c \concat \boldsymbol d ]) = \nfNmt\, ([\boldsymbol a \rangle f \langle \boldsymbol c ]) \uplus \nfNmt\, ([\boldsymbol b \rangle g \langle \boldsymbol d ]) \\
+ & \nfNmt\, (id_{a}) = id_{a}\\
+ & \nfNmt\, (\delta_{ab}) = \delta_{ab}\\
+ & \nfNmt\, (f \hcomp g) = \nfNmt\, (f) \hcomp \nfNmt\, (g)\\
+ & \nfNmt\, (f \uplus g) = \nfNmt\, (f) \uplus \nfNmt\, (g)\\
+ & \nfNmt\, (\pi \cdot f) = \pi \cdot \nfNmt\, (f)
+\end{align*}
+
+
+%In the graphical notation the first equation appears as
+%\begin{center}
+%\includegraphics[page=65, width=7cm]{twists_new_thesis}
+%\end{center}
+
+%This picture can be read as mapping the ordinary generator \(\mu \) to the nominal generator \([a,b\rangle \mu \langle c]\).
+
+\begin{defi}\label{Nmt-def}
+We define \(\Nmt : \SMT \to \NMT\) as
+\[\Nmt\,\langle \Sigma ,E\rangle = \langle \Sigma ,\nfNmt (\boxTrm(E))\rangle \] where we extend the function
+\(\nfNmt\) on a set of equations in the obvious way:
+\[\nfNmt\,(E) = \{ \nfNmt(f) = \nfNmt(g) \mid f = g \in E\}\]
+\end{defi}
+
+We now return to \autoref{fig:smt-theories} and \autoref{fig:nmt-theories} and
+show at the hand of an example how, by applying \(\Nmt\) to the equations in
+\autoref{fig:smt-theories}, we obtain the equations in \autoref{fig:nmt-theories}.
+
+\begin{exa}\label{ex:nfNmt}
+In this example, we illustrate the translation of a rule of an \(\SMT\)
+into the corresponding rule of an \(\NMT\) via \(\nfNmt\). The diagram
+below shows the application of \(\nfNmt\) to both sides of an equation
+in the \(\SMT\) theory of surjections.
+
+\begin{center}
+\includegraphics[page=63, width=10cm]{twists_new_thesis}
+\end{center}
+
+The next diagram illustrates that the equation~\eqref{SMT-nat}
+is subsumed by the equations of \(\NMT\), namely by~\eqref{NMT-comm}.
+
+\begin{center}
+\includegraphics[page=64, width=12cm]{twists_new_thesis}
+\end{center}
+\end{exa}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\hypertarget{sec:NMTcompleteness}{%
+\subsection{Completeness of NMTs}\label{sec:NMTcompleteness}}
+
+We show how to prove the completeness of $\Nmt(\Sigma,E)$ from the completeness of $\langle \Sigma,E\rangle$.
+%
+The central observation is that the diagram in \autoref{fig:nmt-compl-sq} commutes up to isomorphism.
+
+\floatstyle{plain}
+\restylefloat{figure}
+
+\begin{figure}
+\[\xymatrix{
+% Level 1
+\SMT
+\ar[0,4]|-{\ \Prop\ }
+\ar[5,0]_{\NmtSubscript}
+& & & &
+\PROP
+\ar[5,0]^{\NOMSubscript}
+%
+%
+\\
+% Level 2
+& \langle \Sigma , E\rangle
+\ar@{ |->}[0,2]
+\ar@{ /->}`d[dddr][dddrr]
+& & \Prop\, \langle \Sigma , E\rangle
+\ar@{ /->}[dd]
+ &
+%
+%
+\\
+% Level 3
+ & & & &
+%
+%
+\\
+% Level 4
+ & & &
+\NOM(\Prop\, \langle \Sigma , E\rangle )
+\ar@/^1.2pc/[d]^{\nfNmtSubscript}
+%
+%
+\\
+% Level 5
+ & & &
+\nProp(\Nmt\, \langle \Sigma , E\rangle )
+\ar@/^1.2pc/[u]^{\injNmtSubscript}
+%
+%
+\\
+% Level 6
+\NMT
+\ar[0,4]|-{\ \nProp\ }
+& & & &
+\nPROP
+%\ar@<1ex>[0,1]^-{\dom}
+%\ar@<-1ex>[0,1]_-{\cod}
+%&
+%\ \Fun_0
+}\]
+\caption{Completing the square}\label{fig:nmt-compl-sq}
+\end{figure}
+
+%\floatstyle{boxed}
+%\restylefloat{figure}
+
+First, we define the homomorphism of term-algebras
+\(\label{injNmt-def} \injNmt : \nTrm(\Sigma ) \to \nTrm(\Trm(\Sigma ))\):
+\begin{align*}& \injNmt([\boldsymbol a \rangle \gamma \langle \boldsymbol b ]) = [\boldsymbol a \rangle \underline{\gamma }\langle \boldsymbol b ] \text{ where } \gamma \in \Sigma \\
+ & \injNmt(id_{a}) = id_{a}\\
+ & \injNmt(\delta_{ab}) = \delta_{ab}\\
+ & \injNmt(f \hcomp g) = \injNmt(f) \hcomp \injNmt(g)\\
+ & \injNmt(f \uplus g) = \injNmt(f) \uplus \injNmt(g)\\
+ & \injNmt(\pi \cdot f) = \pi \cdot \injNmt(f)\\
+\end{align*}
+The only interesting case is the one of  a
+nominal generator $[\boldsymbol a \rangle \gamma \langle \boldsymbol b ]$, which gets turned into an ordinary string diagram $\underline\gamma$,
+embedded in a nominal diagram $[\boldsymbol a \rangle \underline{\gamma }\langle \boldsymbol b ]$.
+%
+
+
+\begin{lem}\label{lem:completeSquareNMT}
+The diagram in \autoref{fig:nmt-compl-sq} commutes up to isomorphism.
+
+\begin{proof}
+We want to show that the two maps \(\nfNmt\) and \(\injNmt\) are
+isomorphisms. By definition, both \(\nfNmt\) and \(\injNmt\) are
+homomorphisms between the term algebras. To verify that they are well-defined, that is, that they respect
+equivalence classes of \(\nTrm\)s, we need to check that they preserve
+the equations:
+
+\begin{itemize}
+\item
+ For the map \(\injNmt\) we have to show
+ \[\injNmt[\Cl(\nfNmt [\boxTrm[E]] \cup \NMTeq)] \subseteq \Cl(\Cl(\boxTrm[E \cup \SMTeq]) \cup \NOMeq \cup \NMTeq)\]
+ In fact, by Lemma~\ref{lem:nfNmtCl}, it suffices to check that
+ \(\injNmt[\nfNmt [\boxTrm[E]]] \subseteq \Cl(\boxTrm[E] \cup \NMTeq)\) and
+ \(\injNmt[\NMTeq] \subseteq \Cl(\boxTrm[E] \cup \NMTeq)\). The first inequality
+ follows immediately from the fact that
+ \(\injNmt[\nfNmt [\boxTrm[E]] = \boxTrm[E]\). The second inequality
+ follows straightforwardly.
+ %%%
+\item
+For the map \(\nfNmt\) we have to show the other direction
+ \[\nfNmt[\Cl(\Cl(\boxTrm[E \cup \SMTeq]) \cup \NOMeq \cup \NMTeq)] \subseteq \Cl(\nfNmt [\boxTrm[E]] \cup \NMTeq)\]
+%
+For this it suffices:
+\begin{align*}
+ &\nfNmt[\Cl(\Cl(\boxTrm[E \cup \SMTeq]) \cup \NOMeq \cup \NMTeq)]\\
+ % \subseteq \ &\Cl(\nfNmt[\Cl(\boxTrm[E \cup \SMTeq]) \cup \NOMeq \cup \NMTeq])\\
+ % =\ &\Cl(\nfNmt[\Cl(\boxTrm[E \cup \SMTeq])) \cup \nfNmt[\NOMeq \cup \NMTeq])\\
+ % \subseteq \ &\Cl(\Cl(\nfNmt[\boxTrm[E \cup \SMTeq]]) \cup \nfNmt[\NOMeq \cup \NMTeq])\\
+ % =\ &\Cl(\nfNmt[\boxTrm[E \cup \SMTeq]] \cup \nfNmt[\NOMeq \cup \NMTeq])\\
+ \subseteq\ &\Cl(\nfNmt[\boxTrm[E]] \cup \nfNmt[\NOMeq] \cup \nfNmt[\boxTrm[\SMTeq]]  \cup \nfNmt[\NMTeq])\\
+ \subseteq \ &\Cl(\nfNmt [\boxTrm[E]] \cup \NMTeq)
+ \end{align*}
+ % \vspace{-1.6cm}
+ % \medskip
+ To justify the second inequality, we only need to prove:
+
+ \begin{itemize}
+ \item
+ \(\nfNmt[\boxTrm[E]] \cup \nfNmt[\NMTeq] \subseteq \Cl(\nfNmt [\boxTrm[E]] \cup \NMTeq)\), which is immediate.
+ %%%
+ \item
+ \(\nfNmt[\boxTrm[\SMTeq]] \subseteq \Cl(\nfNmt [\boxTrm[E]] \cup \NMTeq)\),
+which follows since the equations in \(\SMTeq\) get subsumed by \(\NMTeq\) when
+ \(\boxTrm\)-ed and normalised via \(\nfNmt\).
+ % The only
+ % interesting equation is~\eqref{SMT-nat}. For a graphical intuition of what happens to this equation, see Example~\ref{ex:nfNmt}. We write \(\boldsymbol a^m\) for
+ % a list of \(a\)'s of length \(m\) in the equational reasoning below:
+ % \begin{align*}
+ % &\nfNmt([\boldsymbol a^m \concat \boldsymbol a^z\rangle\,(t \oplus id_z) \hcomp \tw_{n,z}\,\langle\boldsymbol b^z \concat \boldsymbol b^n]) \\
+ % =\ &\nfNmt(\boldsymbol a^m \concat \boldsymbol a^z\rangle\,t \oplus id_z\,\langle\boldsymbol x^n \concat \boldsymbol x^z]) \hcomp \nfNmt([\boldsymbol x^n \concat \boldsymbol x^z\rangle\,\tw_{n,z}\,\langle\boldsymbol b^z \concat \boldsymbol b^n])
+ % \\
+ % =\ &(\nfNmt([\boldsymbol a^m\rangle\,t\,\langle\boldsymbol x^n]) \uplus \nfNmt([\boldsymbol a^z\rangle\,id_z\,\langle\boldsymbol x^z])) \hcomp [\boldsymbol x^n \concat \boldsymbol x^z | \boldsymbol b^n \concat \boldsymbol b^z]
+ % \\
+ % =\ &(\nfNmt([\boldsymbol a^m\rangle\,t\,\langle\boldsymbol x^n]) \uplus [\boldsymbol a^z|\boldsymbol x^z]) \hcomp [\boldsymbol x^n \concat \boldsymbol x^z | \boldsymbol b^n \concat \boldsymbol b^z]
+ % \\
+ % \eqNMT\ &(\nfNmt([\boldsymbol a^m\rangle\,t\,\langle\boldsymbol x^n]) \hcomp [\boldsymbol x^n | \boldsymbol b^n]) \uplus ([\boldsymbol a^z|\boldsymbol x^z] \hcomp [\boldsymbol x^z | \boldsymbol b^z])
+ % \\
+ % \eqNMT\ &(\nfNmt([\boldsymbol a^m\rangle\,t\,\langle\boldsymbol x^n]) \hcomp [\boldsymbol x^n | \boldsymbol b^n]) \uplus [\boldsymbol a^z | \boldsymbol b^z]
+ % \\
+ % \eqNMT^{\ *}\ &\nfNmt([\boldsymbol a^m\rangle\,t\,\langle\boldsymbol b^n]) \uplus [\boldsymbol a^z|\boldsymbol b^z]
+ % \\
+ % \eqNMT^{\ *}\ &([\boldsymbol a^m |\boldsymbol y^m] \hcomp \nfNmt([\boldsymbol y^m\rangle\,t\,\langle\boldsymbol b^n])) \uplus [\boldsymbol a^z|\boldsymbol b^z]
+ % \\
+ % \eqNMT\ &([\boldsymbol a^m |\boldsymbol y^m] \hcomp \nfNmt([\boldsymbol y^m\rangle\,t\,\langle\boldsymbol b^n])) \uplus ([\boldsymbol a^z|\boldsymbol y^z] \hcomp [\boldsymbol y^z |\boldsymbol b^z])
+ % \\
+ % \eqNMT\ &[\boldsymbol a^m \concat \boldsymbol a^z|\boldsymbol y^m \concat \boldsymbol y^z] \hcomp (\nfNmt([\boldsymbol y^m\rangle\,t\,\langle\boldsymbol b^n]) \uplus [\boldsymbol y^z |\boldsymbol b^z])
+ % \\
+ % \eqNMT\ &[\boldsymbol a^m \concat \boldsymbol a^z|\boldsymbol y^m \concat \boldsymbol y^z] \hcomp ([\boldsymbol y^z |\boldsymbol b^z] \uplus \nfNmt([\boldsymbol y^m\rangle\,t\,\langle\boldsymbol b^n]))
+ % \\
+ % =\ &[\boldsymbol a^m \concat \boldsymbol a^z|\boldsymbol y^m \concat \boldsymbol y^z] \hcomp (\nfNmt([\boldsymbol y^z \rangle\,id_z\,\langle\boldsymbol b^z]) \uplus \nfNmt([\boldsymbol y^m\rangle\,t\,\langle\boldsymbol b^n]))
+ % \\
+ % =\ &[\boldsymbol a^m \concat \boldsymbol a^z|\boldsymbol y^m \concat \boldsymbol y^z] \hcomp \nfNmt([\boldsymbol y^z \concat \boldsymbol y^m\rangle\,id_z \oplus t\,\langle\boldsymbol b^z \concat \boldsymbol b^n])
+ % \\
+ % =\ &\nfNmt([\boldsymbol a^m \concat \boldsymbol a^z\rangle\,\tw_{m,z}\,\langle\boldsymbol y^z \concat \boldsymbol y^m]) \hcomp \nfNmt([\boldsymbol y^z \concat \boldsymbol y^m\rangle\,id_z \oplus t\,\langle\boldsymbol b^z \concat \boldsymbol b^n])
+ % \\
+ % =\ &\nfNmt([\boldsymbol a^m \concat \boldsymbol a^z\rangle\,\tw_{m,z} \hcomp (id_z \oplus t)\,\langle\boldsymbol b^z \concat \boldsymbol b^n])
+ % %\eqlbl{(\sigma \text{-def})}
+ % \end{align*}
+
+ % To justify the two steps in the middle of the derivation (marked
+ % with \(*\)), we need to show:
+ % \[[\boldsymbol a | \boldsymbol x] \hcomp \nfNmt([\boldsymbol x\rangle \,t\,\langle \boldsymbol b ]) \eqNMT \nfNmt([\boldsymbol a \rangle \,t\,\langle \boldsymbol b ]) \eqNMT \nfNmt([\boldsymbol a \rangle \,t\,\langle \boldsymbol y ]) \hcomp [\boldsymbol y | \boldsymbol b ]\]
+ % This follows straightforwardly by induction on \(t\):
+
+ % \begin{itemize}
+ % \item
+ %  If \(t = \gamma \) where \(\gamma \in \Sigma \), then we can apply~\eqref{NMT-left}
+ %  for all \(\delta_{a^ix^i}\)s to get the LHS equality and
+ %~\eqref{NMT-right} for all \(\delta_{y^ib^i}\)s to get the RHS.
+ % \item
+ %  If \(t = id\), then \(\nfNmt([\boldsymbol x\rangle \,t\,\langle \boldsymbol b ]) = [\boldsymbol x | \boldsymbol b ]\) and both
+ %  equalities follow by the second equation of \autoref{fig:bijections}.
+ % \item
+ %  If \(t = p \hcomp q\), by IH
+ %  \([\boldsymbol a | \boldsymbol x] \hcomp\nfNmt([\boldsymbol x\rangle \,p\,\langle \boldsymbol z]) \eqNMT \nfNmt([\boldsymbol a \rangle \,p\,\langle \boldsymbol z])\),
+ %  thus we have: \begin{align*}
+ %  &[\boldsymbol a |\boldsymbol x] \hcomp \nfNmt([\boldsymbol x\rangle \,p \hcomp q\,\langle \boldsymbol b ])
+ %  \\
+ %  =\ &[\boldsymbol a |\boldsymbol x] \hcomp \nfNmt([\boldsymbol x\rangle p\langle \boldsymbol z]) \hcomp \nfNmt([\boldsymbol z\rangle q\langle \boldsymbol b ])
+ %  \\
+ %  \eqNMT\ &\nfNmt([\boldsymbol a \rangle \,p\,\langle \boldsymbol z]) \hcomp \nfNmt([\boldsymbol z\rangle \,q\,\langle \boldsymbol b ])
+ %  \\
+ %  =\ & \nfNmt([\boldsymbol a \rangle \,t\,\langle \boldsymbol b ])
+ %  \end{align*} The RHS equality follows in a similar fashion.
+ % \item
+ %  If \(t = p \oplus q\), we reason as in the case of \(t = p \hcomp q\).
+ % \end{itemize}
+ \item
+ \(\nfNmt[\NOMeq] \subseteq \Cl(\nfNmt [\boxTrm[E]] \cup \NMTeq)\).
+%
+ The only two equations which require any serious verification are~\eqref{NOM-4} and~\eqref{NOM-5}. The proofs of both are essentially
+ the same, so we will only consider the first one here:
+ \begin{align*}
+ \nfNmt([\boldsymbol a \rangle \langle \boldsymbol b |\boldsymbol b'\rangle \hcomp f \langle \boldsymbol c ])
+ =\ &\nfNmt([\boldsymbol a \rangle \langle \boldsymbol b |\boldsymbol b'\rangle \langle \boldsymbol x]) \hcomp \nfNmt([\boldsymbol x\rangle f \langle \boldsymbol c ])
+ \\
+ \eqNMT\ &\nfNmt([\boldsymbol a \rangle \langle \boldsymbol b |\boldsymbol b'\rangle \langle \boldsymbol b']) \hcomp \nfNmt([\boldsymbol b'\rangle f \langle \boldsymbol c ])
+ \\
+ \eqNMT\ &[\boldsymbol a |\boldsymbol b ] \hcomp [\boldsymbol b |\boldsymbol a ] \hcomp \nfNmt([\boldsymbol a \rangle \langle \boldsymbol b |\boldsymbol b'\rangle \langle \boldsymbol b']) \hcomp \nfNmt([\boldsymbol b'\rangle f \langle \boldsymbol c ])
+ \\
+ \eqNMT\ &[\boldsymbol a |\boldsymbol b ] \hcomp \nfNmt([\boldsymbol b \rangle \langle \boldsymbol b |\boldsymbol b'\rangle \langle \boldsymbol b']) \hcomp \nfNmt([\boldsymbol b'\rangle f \langle \boldsymbol c ])
+ \\
+ \eqNMT\ &[\boldsymbol a |\boldsymbol b ] \hcomp \nfNmt([\boldsymbol b'\rangle f \langle \boldsymbol c ])
+ \end{align*}
+
+ % For the justification of \(\nfNmt([\boldsymbol b \rangle \langle \boldsymbol b |\boldsymbol b'\rangle \langle \boldsymbol b']) \eqNMT id\) see the remark below.
+ \end{itemize}
+\end{itemize}
+
+\noindent
+Finally, we show that the maps \(\nfNmt\) and \(\injNmt\) are inverses of
+each other.
+%
+We have \(\nfNmt \circ \injNmt\,(f) = f\) for any \(f \in \nTrm(\Sigma )\), by induction on \(f\).
+%
+We have {\normalfont \(\injNmt \circ \nfNmt\,(f) \eqNOM f\)} for any
+\(f \in \nTrm(\Trm(\Sigma ))\), where
+{\normalfont \[\label{eqNOM-def}\,\eqNOM\,\]}is
+equality up to the equations \(\NOMeq \cup \NMTeq \cup \boxTrm[\SMTeq]\), also by induction on $f$.
+%
+The interesting case is \(f = [ab\rangle \sigma \langle cd]\) for the twist $\sigma$:\begin{align*}
+\injNmt \circ \nfNmt\,([ab\rangle \Sigma \langle cd])\
+&\ =\ \, \injNmt \,([ab|dc])\\
+&\ =\ \ [ab|dc]\ \eqNOM\ [ba|cd]\ \eqNOM\ [ba\rangle id \langle cd] \\
+&\eqNOM\ [ab|ab] \hcomp [ba\rangle id \langle cd] \\
+&\eqNOM\ [ab\rangle \langle ab|ba\rangle \hcomp id \langle cd] \\
+&\eqNOM\ [ab\rangle \langle ab|ba\rangle \langle cd] \\
+&{\ \  =\ \ \hspace{.25em}}[ab\rangle \Sigma \langle cd]
+\end{align*}
+% For full details we refer to~\cite{balco:phd}.
+
+This finishes the proof.
+\end{proof}
+\end{lem}
+
+% \begin{rem}\label{rem:dia-def}{}%
+% Whilst we have been using the \(\langle -|-\rangle \) notation as syntactic sugar for
+% arbitrary bijections (in \(\PROP\)) throughout this chapter, we
+% have not provided a rigorous definition. Below we give an inductive
+% definition for this notation and prove that
+% \[\nfNmt([\boldsymbol a \rangle \langle \boldsymbol a |\boldsymbol a'\rangle \langle \boldsymbol a ]) \eqNMT id_A\] First we review some preliminaries.
+% We write \(\Sigma_{m,n} : m \oplus n \to n \oplus m\) for the diagram
+
+% \begin{center}
+% \includegraphics[page=62, width=3.5cm]{twists_new_thesis}
+% \end{center}
+
+% In the following definition we will write \(\boldsymbol a \,!\,x\) for the indexing
+% function, which, given a list \(\boldsymbol a \) and an element \(x\), returns the
+% position (index) of the element in the list. Finally, we denote the
+% underlying set of \(\boldsymbol a \) by \(A\) and \(|\boldsymbol a |\) stands for the length of
+% \(\boldsymbol a \).
+% \[\begin{split}& \langle -|-\rangle : (\boldsymbol a :\Sigma \ list) \times (\boldsymbol a':\Sigma \ list) \to |\boldsymbol a | \to |\boldsymbol a'|\\
+%  & \langle []|\boldsymbol a \rangle = id_{|\boldsymbol a |}\\
+%  & \langle x:xs|\boldsymbol a \rangle =\begin{cases}
+%  (id_i \oplus \Sigma_{1,\,j-i} \oplus id_{|\boldsymbol a |-\,(j+1)}) \hcomp \langle xs|\boldsymbol a \rangle & \text{if } i < j \\
+%  \langle xs|\boldsymbol a \rangle & \text{if } i = j \\
+%  (id_j \oplus \Sigma_{i-j,1} \oplus id_{|\boldsymbol a |-\,(i+1)}) \hcomp \langle xs|\boldsymbol a \rangle & \text{otherwise}
+%  \end{cases}
+%  \\
+%  & \hphantom{\langle x:xs|\boldsymbol a \rangle =}\textbf{ where }\, i = |\boldsymbol a | - |x:xs|\\
+%  & \hphantom{\langle x:xs|\boldsymbol a \rangle =}\hphantom{\textbf{ where }}\, j = \boldsymbol a \,!\,x
+%  \end{split}\]
+
+% Now we show \[\nfNmt([\boldsymbol a \rangle \langle xs|\boldsymbol a'\rangle \langle \boldsymbol a']) \eqNMT id_A\] provided that
+% \(set(xs) \subseteq A\), \(set(\boldsymbol a ) = set(\boldsymbol a')\) and \(|\boldsymbol a |=|\boldsymbol a'|\).
+
+% \begin{proof}
+% By induction on \(xs\):
+
+% \begin{itemize}
+% \item
+%  If \(xs = []\), then
+%  \[\nfNmt([\boldsymbol a \rangle \langle []|\boldsymbol a'\rangle \langle \boldsymbol a ]) = \nfNmt([\boldsymbol a \rangle id_{|\boldsymbol a'|}\langle \boldsymbol a ]) = id_A\]
+% \item
+%  If \(xs = y:ys\), we have three cases:
+
+%  \begin{itemize}
+%  \item
+%  If \(i < j\), then: \begin{align*}
+%  &\nfNmt([\boldsymbol a \rangle \langle y:ys|\boldsymbol a'\rangle \langle \boldsymbol a'])
+%  \\
+%  =\ &\nfNmt([\boldsymbol a \rangle (id_i \oplus \Sigma_{1,\,j-i} \oplus id_{|\boldsymbol a'|-\,(j+1)}) \hcomp \langle ys|\boldsymbol a'\rangle \langle \boldsymbol a'])
+%  \\
+%  =\ &\nfNmt([\boldsymbol a \rangle id_i \oplus \Sigma_{1,\,j-i} \oplus id_{|\boldsymbol a'|-\,(j+1)}\langle \boldsymbol x ]) \hcomp \nfNmt([\boldsymbol x \rangle \langle ys|\boldsymbol a \rangle \langle \boldsymbol a'])
+%  \\
+%  \eqNMT\ &\nfNmt([\boldsymbol a \rangle id_i \oplus \Sigma_{1,\,j-i} \oplus id_{|\boldsymbol a'|-\,(j+1)}\langle \boldsymbol a_{0\hdots i-1} \concat \boldsymbol a_{i+1\hdots j} \concat \boldsymbol a_i \concat \boldsymbol a_{j+1 \hdots |\boldsymbol a |-1}]) \hcomp \\
+%  &\nfNmt([\boldsymbol a_{0\hdots i-1} \concat \boldsymbol a_{i+1\hdots j} \concat \boldsymbol a_i \concat \boldsymbol a_{j+1 \hdots |\boldsymbol a |-1}\rangle \langle ys|\boldsymbol a \rangle \langle \boldsymbol a'])
+%  \\
+%  =\ &(\nfNmt([\boldsymbol a_{0\hdots i-1}\rangle id_i\langle \boldsymbol a_{0\hdots i-1}])\ \uplus \\
+%  &\nfNmt([\boldsymbol a_{i\hdots j}\rangle \Sigma_{1,\,j-i}\langle \boldsymbol a_{i+1\hdots j} \concat \boldsymbol a_i])\ \uplus \\
+%  &\nfNmt([\boldsymbol a_{j+1\hdots |\boldsymbol a |-1}\rangle id_{|\boldsymbol a'|-\,(j+1)}\langle \boldsymbol a_{j+1 \hdots |\boldsymbol a |-1}])) \hcomp \\
+%  &\nfNmt([\boldsymbol a_{0\hdots i-1} \concat \boldsymbol a_{i+1\hdots j} \concat \boldsymbol a_i \concat \boldsymbol a_{j+1 \hdots |\boldsymbol a |-1}\rangle \langle ys|\boldsymbol a \rangle \langle \boldsymbol a'])
+%  \\
+%  =\ &([\boldsymbol a_{0\hdots i-1}|\langle \boldsymbol a_{0\hdots i-1}] \uplus [\boldsymbol a_{i\hdots j}|\boldsymbol a_{i\hdots j}] \uplus
+%  [\boldsymbol a_{j+1\hdots |\boldsymbol a |-1}|\boldsymbol a_{j+1 \hdots |\boldsymbol a |-1}]) \hcomp \\
+%  &\nfNmt([\boldsymbol a_{0\hdots i-1} \concat \boldsymbol a_{i+1\hdots j} \concat \boldsymbol a_i \concat \boldsymbol a_{j+1 \hdots |\boldsymbol a |-1}\rangle \langle ys|\boldsymbol a \rangle \langle \boldsymbol a'])
+%  \\
+%  \eqNMT\ &\nfNmt([\boldsymbol a_{0\hdots i-1} \concat \boldsymbol a_{i+1\hdots j} \concat \boldsymbol a_i \concat \boldsymbol a_{j+1 \hdots |\boldsymbol a |-1}\rangle \langle ys|\boldsymbol a \rangle \langle \boldsymbol a']) \eqNMT id_A
+%  \\
+%  \end{align*}
+
+%  Note that the last equality follows by IH, since we have
+%  \(set(ys) \subseteq A\),
+%  \(set(\boldsymbol a_{0\hdots i-1} \concat \boldsymbol a_{i+1\hdots j} \concat \boldsymbol a_i \concat \boldsymbol a_{j+1 \hdots |\boldsymbol a |-1}) = set(\boldsymbol a ) = set(\boldsymbol a')\)
+%  and
+%  \(|\boldsymbol a_{0\hdots i-1} \concat \boldsymbol a_{i+1\hdots j} \concat \boldsymbol a_i \concat \boldsymbol a_{j+1 \hdots |\boldsymbol a |-1}|=|\boldsymbol a |=|\boldsymbol a'|\).
+%  \item
+%  If \(i = j\) then we immediately have
+%  \[\nfNmt([\boldsymbol a \rangle \langle y:ys|\boldsymbol a'\rangle \langle \boldsymbol a']) = \nfNmt([\boldsymbol a \rangle \langle ys|\boldsymbol a'\rangle \langle \boldsymbol a']) \eqNMT id_A\]
+%  \item
+%  If \(i > j\) then the reasoning is symmetric to the case \(i<j\),
+%  \end{itemize}
+% \end{itemize}
+% \end{proof}
+% \end{rem}
+
+In Section~\ref{sec:examples}, we introduced the nominal monoidal theories for the categories
+of bijections, injections, surjections and functions (amongst
+others), see \autoref{fig:nmt-theories}. We show now how to prove the completeness of these theories  from the completeness of the corresponding $\SMT$s of \autoref{fig:smt-theories}.
+
+Recall that completeness of an \(\SMT\) \(\langle \Sigma ,E\rangle \) with regards to some
+category \(\mathbb C\) means that the \(\PROP\) presented by
+\(\langle \Sigma ,E\rangle \) is isomorphic to \(\mathbb C\) \[\Prop\,\langle \Sigma ,E\rangle \cong \mathbb C.\]
+Likewise, the completeness of an \(\NMT\) with regards to
+some category \(\mathsf n\mathbb C\) is the existence of an isomorphism
+\[\nProp\,\langle \Sigma ,E\rangle \cong \mathsf n\mathbb C\]
+\begin{thm}[Completeness of \(\NMT\)s]\label{thm:NMTcompleteness}
+The calculi of \autoref{fig:nmt-theories} are sound and complete, that is, the
+categories presented by these calculi are isomorphic to the categories
+of finite sets of names with the respective maps.
+
+\begin{proof}
+We show the result for the category of finite functions \(\nF\). Similar
+arguments apply to the other theories presented in \autoref{fig:nmt-theories}.
+ In order to show completeness of
+the nominal theory of functions w.r.t. \(\nF\), we start with the
+\(\SMT\) \(\langle \Sigma_{\FunSkel} ,E_{\FunSkel} \rangle \) of \autoref{fig:smt-theories}.
+%
+We know
+\[\NOM(\Prop\,\langle \Sigma_{\FunSkel} ,E_{\FunSkel} \rangle ) \cong \nProp(\Nmt\,\langle \Sigma_{\FunSkel} ,E_{\FunSkel} \rangle )\]
+from Lemma~\ref{lem:completeSquareNMT},
+%
+\[\NOM(\FunSkel)\cong \nF\]
+from Example~\ref{ex:nFNOMiso} and
+%
+\[\Prop\,\langle \Sigma_{\FunSkel} ,E_{\FunSkel} \rangle \cong \FunSkel\]
+%
+from completeness of \(\langle \Sigma_{\FunSkel} ,E_{\FunSkel} \rangle \)
+for \(\FunSkel \).
+%
+Putting these together, we
+obtain \[\nProp(\Nmt\,\langle \Sigma_{\FunSkel} ,E_{\FunSkel} \rangle )\cong \nF\] that is, \(\Nmt\,\langle \Sigma_{\FunSkel} ,E_{\FunSkel} \rangle \) is
+complete for \(\nF\).
+\end{proof}
+\end{thm}
+
+
+
+\hypertarget{sec:nfSmt}{%
+\subsection{Translating NMTs into SMTs}\label{sec:nfSmt}}
+
+This section follows the same lines as Section~\ref{sec:nfNmt}, but now translating nominal monoidal theories into symmetric monoidal theories. Indeed, we can convert an $\NMT$ into an $\SMT$ by first embedding nominal equations into ordinary string diagrams and then normalising the diagrams via a function $\nfSmt$, which we are going to define now.
+
+Compared to what we have seen when we defined $\nfNmt$, normalising embedded nominal string diagrams into ordinary string diagrams is slightly more tricky. This is due to the fact that in nominal sequential composition, we are allowed to compose two diagrams which share the same set of output and input labels, disregarding the order of the named ports.
+
+For example, in the picture below, we see a wire crossing inside the purple box, introduced by the fact that the ports of the box interface and the ports of the generator inside the box have to be lined up.
+
+\begin{center}
+\includegraphics[page=69, width=7cm]{twists_new_thesis}
+\end{center}
+
+However, no such crossing is (directly) visible in the one-dimensional syntax ${\color{magenta}\langle a,b]}{\color{cyan}[b,a\rangle \mu \langle c]}{\color{magenta}[c \rangle}$. Thus, when translating such a diagram back into ordinary string diagrams, we might need to insert some symmetries, i.e.\  the diagram
+${\color{magenta}\langle a,b]}{\color{cyan}[b,a\rangle \mu \langle c]}{\color{magenta}[c \rangle}$ should normalise to $\sigma \hcomp \mu$:
+
+\begin{center}
+\includegraphics[page=70, width=7cm]{twists_new_thesis}
+\end{center}
+
+The purple box in the pictures above orders sets of labelled wires. We write it as $\diaTrm$ in one-dimensional notation and define it as follows. Recall that given a set $A$ of names, we write $\boldsymbol a$ for a list that fixes an enumeration of the elements of $A$. The notation  $\langle \boldsymbol a]\,t\,[\boldsymbol b\rangle$ is the one from Proposition~\ref{prop:ORD}.
+
+\begin{itemize}
+\item
+ \(\label{dia-def}\diaTrm(t : A \to B) = \langle \boldsymbol a]\,t\,[\boldsymbol b\rangle \)
+ with \(set(\boldsymbol a) = A\) and \(set(\boldsymbol b) = B\) and
+\item
+ \(\diaTrm(E) = \{ \langle \boldsymbol a]\,s\,[\boldsymbol b\rangle = \langle \boldsymbol a]\,t\,[\boldsymbol b\rangle \mid s=t \in E\}\)
+\end{itemize}
+
+\noindent
+Now, we can define
+\[\label{nfSmt-def}\nfSmt : \Trm(\diaTrm(\nTrm(\Sigma ))) \to \Trm(\Sigma )\]
+%
+as
+%
+\begin{align*}& \nfSmt\, (\langle \boldsymbol a ][\boldsymbol a'\rangle \gamma \langle \boldsymbol b'][\boldsymbol b \rangle ) = \langle \boldsymbol a |\boldsymbol a'\rangle \hcomp \underline{\gamma } \hcomp \langle \boldsymbol b'|\boldsymbol b \rangle \text{ where } \gamma \in \Sigma \\
+ & \nfSmt\, (\langle a] id_a [a\rangle ) = id\\
+ & \nfSmt\, (\langle a] \delta_{ab} [b\rangle ) = id\\
+ & \nfSmt\, (\langle \boldsymbol a ] f \hcomp g [\boldsymbol c \rangle ) = \nfSmt\, (\langle \boldsymbol a ] f [\boldsymbol b \rangle ) \hcomp \nfSmt\, (\langle \boldsymbol b ] g [\boldsymbol c \rangle )\\
+ & \nfSmt\, (\langle \boldsymbol a ] f \uplus g [\boldsymbol b \rangle ) = \langle \boldsymbol a |\boldsymbol a_1\concat \boldsymbol a_2\rangle \hcomp (\nfSmt\, (\langle \boldsymbol a_1] f [\boldsymbol b_1\rangle ) \oplus \nfSmt\, (\langle \boldsymbol a_2] g[\boldsymbol b_2\rangle )) \hcomp \langle \boldsymbol b_1\concat \boldsymbol b_2|\boldsymbol b \rangle \\
+ & \nfSmt\, (\langle \boldsymbol a ] \pi \cdot f [\boldsymbol b \rangle ) = \nfSmt\, (\langle \pi^{-1} \cdot \boldsymbol a ]\, f \,[\pi^{-1}\cdot \boldsymbol b \rangle ) \\
+ & \nfSmt\, (\gamma ) = \gamma \text{ where } \gamma \in \Sigma \\
+ & \nfSmt\, (id) = id\\
+ & \nfSmt\, (\sigma ) = \sigma \\
+ & \nfSmt\, (f \hcomp g) = \nfSmt\, (f) \hcomp \nfSmt\, (g)\\
+ & \nfSmt\, (f \oplus g) = \nfSmt\, (f) \oplus \nfSmt\, (g)\\
+\end{align*}
+
+\begin{defi}\label{Smt-def}
+We define \(\Smt : \NMT \to \SMT\) as
+\[\Smt\,\langle \Sigma ,E\rangle = \langle \Sigma ,\nfSmt(\diaTrm(E))\rangle .\]
+\end{defi}
+
+In terms of Figure~\ref{fig:smt-compl-sq}, the definition above corresponds to going around the square down-right. To prepare us for the next subsection, we also recall how to go around right-down. This is the converse to the construction at the start of Section~\ref{sec:nom-translation}, now taking an \(\NMT\) \(\langle \Sigma , E\rangle \) to
+\(\langle \Trm(\diaTrm(\nTrm(\Sigma ))), \diaTrm(E) \cup \ORDeq\rangle \), where  \(\label{dia-def}\diaTrm\) is as above and \(\ORDeq\) are the equations from Proposition~\ref{prop:ORD}. In the next section, we show that this construction and the one in Definition~\ref{Smt-def} give rise to the same $\PROP$s.
+
+
+
+\hypertarget{completeness-of-mathsfsmts}{%
+\subsection{Completeness of SMTs}\label{completeness-of-mathsfsmts}\label{sec:SMTcompleteness}}
+
+While Section~\ref{sec:NMTcompleteness} showed how to transfer completeness of $\SMT$s to completeness of $\NMT$s, we now go into the opposite direction. Indeed, we show how to prove the completeness of the $\Smt(\Sigma,E)$ from the completeness of a nominal monoidal theory $\langle \Sigma,E\rangle$.
+%
+The central observation is that the diagram in \autoref{fig:smt-compl-sq} commutes up to isomorphism.
+
+\begin{figure}
+\[\xymatrix{
+% Level 1
+\NMT
+\ar[0,4]|-{\ \nProp\ }
+\ar[5,0]_{\SmtSubscript}
+& & & &
+\nPROP
+\ar[5,0]^{\ORDSubscript}
+\\
+% Level 2
+& \langle \Sigma , E\rangle
+\ar@{ |->}[0,2]
+\ar@{ /->}`d[dddr][dddrr]
+& & \nProp\, \langle \Sigma , E\rangle
+\ar@{ /->}[dd]
+ &
+\\
+% Level 3
+ & & & &
+\\
+% Level 4
+ & & &
+\ORD(\nProp\, \langle \Sigma , E\rangle )
+\ar@/^1.2pc/[d]^{\nfSmtSubscript}
+\\
+% Level 5
+ & & &
+\Prop(\Smt\, \langle \Sigma , E\rangle )
+\ar@/^1.2pc/[u]^{\injSmtSubscript}
+\\
+% Level 6
+\SMT
+\ar[0,4]|-{\ \Prop\ }
+& & & &
+\PROP
+}\]
+\caption{Completing the square}\label{fig:smt-compl-sq}
+\end{figure}
+
+First, we define the homomorphism of term-algebras
+\(\label{injSmt-def} \injSmt : \Trm(\Sigma ) \to \Trm(\diaTrm(\nTrm(\Sigma )))\):
+\begin{align*}& \injSmt(\underline{\gamma }) = \langle \boldsymbol a ][\boldsymbol a \rangle \gamma \langle \boldsymbol b ][\boldsymbol b \rangle \text{ where } \gamma \in \Sigma \\
+ & \injSmt(id) = id\\
+ & \injSmt(\Sigma ) = \Sigma \\
+ & \injSmt(f \hcomp g) = \injSmt(f) \hcomp \injSmt(g)\\
+ & \injSmt(f \oplus g) = \injSmt(f) \oplus \injSmt(g)\\
+\end{align*}
+
+Next, we show that \(\nfSmt\) and \(\injSmt\) are inverses of
+each other.
+
+
+\begin{lem}\label{lem:completeSquareSMT}
+The diagram in \autoref{fig:smt-compl-sq} commutes up to isomorphism.
+\begin{proof}
+We want to show that the two maps \(\nfSmt\) and \(\injSmt\) are
+isomorphisms. By definition, both \(\nfSmt\) and \(\injSmt\) are
+homomorphisms between the term algebras.
+ % and we have shown in
+% Lemma~\ref{lem:nfSmtInjEq} that \(\nfSmt \circ \injSmt\,(f) \eqSMT f\) and
+% \(\injSmt \circ \nfSmt\,(f) \eqORD f\) follows from Lemma~\ref{lem:injSmtNfEq}.
+To verify that these maps are well-defined, that is, that they respect
+equivalence of \(\Trm\)s, we need to check that they preserve
+the following equations:
+
+\begin{itemize}
+\item
+For the map \(\injSmt\), we have to show
+ \[\injSmt[\Cl(\nfSmt [\diaTrm[E]] \cup \SMTeq)] \subseteq \Cl(\Cl(\diaTrm[E \cup \NMTeq]) \cup \ORDeq \cup \SMTeq)\]
+ In fact, by Lemma~\ref{lem:nfNmtCl}, it suffices to check that
+ \[\injSmt[\nfSmt [\diaTrm[E]]] \subseteq \Cl(\diaTrm[E \cup \diaTrm[\NMTeq] \cup \ORDeq \cup \SMTeq)\]
+ and \(\injSmt[\SMTeq] \subseteq \Cl(\SMTeq)\). The first inequality follows
+ from
+ \(\injSmt[\nfSmt [\diaTrm[E]] \eqORD \diaTrm[E]\), where $\label{eqORD-def}\,\eqORD\,$ is equality up to the equations $\ORDeq \cup \SMTeq \cup \diaTrm[\NMTeq]$. The second
+ is immediate.
+\item
+For the map \(\nfSmt\), we have to show the other direction
+ \[\nfSmt[\Cl(\Cl(\diaTrm[E \cup \NMTeq]) \cup \ORDeq \cup \SMTeq)] \subseteq \Cl(\nfSmt [\diaTrm[E]] \cup \SMTeq)\]
+for which it suffices:
+\begin{align*}
+&\nfSmt[\Cl(\Cl(\diaTrm[E \cup \NMTeq]) \cup \ORDeq \cup \SMTeq)]\\
+% \subseteq \ &\Cl(\nfNmt[\Cl(\diaTrm[E \cup \NMTeq]) \cup \ORDeq \cup \SMTeq])\\
+% =\ &\Cl(\nfNmt[\Cl(\diaTrm[E \cup \NMTeq])) \cup \nfNmt[\ORDeq \cup \SMTeq])\\
+% \subseteq \ &\Cl(\Cl(\nfSmt[\diaTrm[E \cup \NMTeq]]) \cup \nfSmt[\ORDeq \cup \SMTeq])\\
+% =\ &\Cl(\nfSmt[\diaTrm[E \cup \NMTeq]] \cup \nfSmt[\ORDeq \cup \SMTeq])\\
+\subseteq \ &\Cl(\nfNmt[\diaTrm[E]]  \cup \nfSmt[\SMTeq] \cup \nfSmt[\diaTrm[\NMTeq]] \cup \nfSmt[\ORDeq])\\
+\subseteq \ &\Cl(\nfSmt [\diaTrm[E]] \cup \SMTeq)
+\end{align*}
+%
+To justify the last inequality, we show:
+%
+ \begin{itemize}
+ \item
+ \(\nfSmt[\diaTrm[E]] \cup \nfSmt[\SMTeq] \subseteq \Cl(\nfSmt [\diaTrm[E]] \cup \SMTeq)\), which is immediate.
+ %%%
+ \item
+ \(\nfSmt[\diaTrm[\NMTeq]] \subseteq \Cl(\nfSmt [\diaTrm[E]] \cup \SMTeq)\)
+%
+ It is easy enough to see that most equations of
+ \(\nfSmt[\diaTrm[\NMTeq]]\) are in \(\Cl(\SMTeq)\). For the
+ interesting case of~\eqref{NMT-comm} being preserved by
+ \(\nfSmt \circ \diaTrm\), see the proof of~\cite[Proposition 7.25]{balco:phd}.
+ \item
+ \(\nfSmt[\ORDeq] \subseteq \Cl(\nfSmt [\diaTrm[E]] \cup \SMTeq)\).
+%
+ The only two equations which require any serious verification are~\eqref{ORD-4} and~\eqref{ORD-5}. The proofs of both are essentially
+ the same, so we will only consider the first one here:
+ %
+\begin{align*}
+ \nfSmt(\langle \boldsymbol a ] [\boldsymbol a'|\boldsymbol b ] ; f [\boldsymbol c \rangle )
+ =\ &\nfSmt(\langle \boldsymbol a ][\boldsymbol a'|\boldsymbol b ][\boldsymbol b'\rangle ) \hcomp \nfSmt(\langle \boldsymbol b'] f [\boldsymbol c \rangle )
+ \\
+ \eqSMT\ &\nfSmt(\langle \boldsymbol a ][\boldsymbol a'|\boldsymbol b ][\boldsymbol b \rangle ) \hcomp \nfSmt(\langle \boldsymbol b ] f [\boldsymbol c \rangle )
+ \\
+ \eqSMT\ &\langle \boldsymbol a |\boldsymbol a'\rangle \hcomp \nfSmt(\langle \boldsymbol b ] f [\boldsymbol c \rangle )
+ \\
+ =\ &\nfSmt(\langle \boldsymbol a |\boldsymbol a'\rangle ) \hcomp \nfSmt(\langle \boldsymbol b ] f [\boldsymbol c \rangle )
+ \\
+ =\ &\nfSmt(\langle \boldsymbol a |\boldsymbol a'\rangle \hcomp \langle \boldsymbol b ] f [\boldsymbol c \rangle )
+ \end{align*}
+
+ For these equalities to hold, we need to show
+ \[\nfSmt(\langle \boldsymbol a ]t[\boldsymbol b'\rangle ) \hcomp \langle \boldsymbol b'|\boldsymbol b \rangle \eqSMT \nfSmt(\langle \boldsymbol a ]t[\boldsymbol b \rangle )\] which
+ follows by induction on \(t\).
+ \end{itemize}
+\end{itemize}
+
+\noindent
+To show that $\nfSmt$ and $\injSmt$ are inverses, we have \(\nfSmt \circ \injSmt\,(f) \eqSMT f\) for any \(f \in \Trm(\Sigma )\), by induction on \(f\). The only case of interest is
+\(f = \underline{\gamma }\) where \(\gamma \in \Sigma \):
+\[\nfSmt \circ \injSmt\,(\underline{\gamma }) = \nfSmt\,(\langle \boldsymbol a ][\boldsymbol a \rangle \gamma \langle \boldsymbol b ][\boldsymbol b \rangle ) = \langle \boldsymbol a |\boldsymbol a \rangle \hcomp \underline{\gamma } \hcomp \langle \boldsymbol b |\boldsymbol b \rangle \eqSMT \underline{\gamma }\]
+%
+Finally, we have \(\injSmt \circ \nfSmt\,(f) \eqORD f\) for any
+\(f \in \Trm(\diaTrm(\nTrm(\Sigma )))\).
+\end{proof}
+\end{lem}
+To conclude this section, we give a result analogous to
+Theorem~\ref{thm:NMTcompleteness}.
+
+\begin{thm}[Completeness of \(\SMT\)s]\label{thm:SMTcompleteness}
+If the \(\NMT\) \(\langle \Sigma ,E\rangle \)  is complete for some
+\(\mathsf n\mathbb C\) and \(\ORD(\mathsf n\mathbb C) \cong \mathbb C\),
+then \(\Smt\,\langle \Sigma_{\FunSkel} ,E_{\FunSkel} \rangle \) is complete for \(\mathbb C\).
+
+\begin{proof}
+From Lemma~\ref{lem:completeSquareSMT} we know that
+\[\ORD(\nProp\,\langle \Sigma ,E\rangle ) \cong \Prop(\Smt\,\langle \Sigma ,E\rangle )\] From completeness of
+\(\langle \Sigma ,E\rangle \) for \(\mathsf n\mathbb C\) we know
+\[\nProp\,\langle \Sigma ,E\rangle \cong \mathsf n\mathbb C\] Putting these together, we obtain
+\[\Prop(\Smt\,\langle \Sigma ,E\rangle )\cong \mathbb C \qedhere\]
+\end{proof}
+\end{thm}
+
+The theorem above can be useful when trying to prove soundness and
+completeness of an ordinary \(\SMT\), where the presented \(\NMT\) is
+easier to prove sound and complete, like in the case of bijections described in Section~\ref{sec:examples}:
+
+\begin{exa}
+The completeness proof for ordinary string diagrams given in~\cite{lafont} is already quite complex in the case of bijections because it requires a complete calculus for permutations. On the other hand, the corresponding nominal theory of bijections has a trivial completeness proof because all nominal string diagrams in the theory of bijections normalise to a disjoint union of renamings. We can now apply the theorem above to obtain an easy completeness proof for the corresponding symmetric monoidal theory of bijections.
+\end{exa}
