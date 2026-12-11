@@ -1,0 +1,1129 @@
+% !TEX program = pdflatex
+\documentclass[11pt, reqno]{amsart}
+\usepackage[a4paper, margin=1in]{geometry}
+
+%--------------Basic Packages-------------
+\usepackage{hyperref}
+\usepackage{amsmath,amsthm,amssymb,mathtools}
+\usepackage{bm}
+\usepackage{bbm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage[nameinlink,capitalize]{cleveref}
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{mathdots}
+
+%--------------Table of Contents Style-------------
+
+\usepackage{etoolbox}
+
+\makeatletter
+
+% Table of contents style
+\def\l@section{\@tocline{1}{5pt}{0pc}{}{\bfseries}}
+\def\l@subsection{\@tocline{2}{1pt}{1.5pc}{}{}}
+\def\l@subsubsection{\@tocline{3}{0pt}{3pc}{}{}}
+
+% Space before Contents
+\patchcmd{\@starttoc}
+  {\linespacing\@plus\linespacing}
+  {6pt}
+  {}{\PackageWarning{customtoc}{Patch failed}}
+
+% Space after the table of contents
+\patchcmd{\@starttoc}
+  {\addvspace{32\p@\@plus14\p@}}
+  {\addvspace{12pt}}
+  {}{\PackageWarning{customtoc}{Patch failed}}
+
+% Unnumbered subsection without a TOC entry
+\newcommand{\skipnextsubsection}{%
+  \let\savedsubsectiontoc\l@subsection
+  \def\l@subsection##1##2{%
+    \let\l@subsection\savedsubsectiontoc
+  }%
+}
+
+\newcommand{\subsectionnotoc}[1]{%
+  \addtocontents{toc}{\protect\skipnextsubsection}%
+  \subsection*{#1}%
+}
+
+\makeatother
+
+\setcounter{tocdepth}{2}
+
+%--------------Algorithm Packages-------------
+\usepackage{matlab-prettifier}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+
+%--------------ToDo Note Package-------------
+\usepackage{todonotes}
+
+%--------------bib Package-------------
+\usepackage[numbers]{natbib}
+\usepackage{listings}
+
+%--------------Commands-------------
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{assumption}[theorem]{Assumption}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{notation}[theorem]{Notation}
+\newtheorem{problem}[theorem]{Problem}
+\newtheorem{question}[theorem]{Question}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\newtheorem{remark}[theorem]{Remark}
+\numberwithin{equation}{section}
+
+%--------------Begin Document-------------
+\begin{document}
+
+%--------------Title-------------
+\title[Determinantal Complexity via Affine Linear Subspaces and Hessian Rank Loci]{Lower Bounds for Determinantal Complexity via \\ Affine Linear Subspaces and Hessian Rank Loci}
+
+%--------------Authors-------------
+\author{Jeong-Hoon Ju}
+\address{%Jeong-Hoon Ju
+\parbox{\linewidth}{(Jeong-Hoon Ju) Department of Mathematical Sciences, University of Copenhagen, 5 Universitetsparken, 2100 Copenhagen Ø, Denmark}}
+\email{jeonghoon.ju@math.ku.dk}
+
+%\thanks{*Corresponding author}
+
+%--------------Date-------------
+%\date{\today}
+
+%--------------Abstract-------------
+\begin{abstract}
+    We develop two geometric approaches to improving lower bounds for the determinantal complexity of homogeneous polynomials. We consider the affine hypersurface defined by a given homogeneous polynomial. The first approach is based on the codimensions of affine linear subspaces contained in the hypersurface. This approach extends to border determinantal complexity. As an application, we establish a quadratic lower bound of $\left\lceil\frac{2(m-2)(m-3)}{3}\right\rceil+1$ for the border determinantal complexity of the $m \times m$ permanent polynomial when $m \geq 4$. The second approach exploits the codimensions of Hessian rank loci defined within the singular locus of the hypersurface. We apply this approach to the universal polynomials for Chow decompositions, $\sum_{i=1}^r\prod_{j=1}^dx_{ij}$, and establish a lower bound of $3r+1$ for their determinantal complexity whenever $d \geq 4$ and $r \geq 3$. We also prove barrier results for both approaches.
+\end{abstract}
+
+%--------------Keywords-------------
+\keywords{determinantal complexity, border determinantal complexity, affine linear subspace, Hessian rank locus, permanent, Chow decomposition}
+
+%--------------MSC-------------
+\subjclass[2020] {68Q17, 15A15, 14M12}
+
+\maketitle
+
+\tableofcontents
+
+%--------------Introduction-------------
+\section{Introduction}\label{section: Introduction}
+
+%Determinantal and border determinantal complexity
+
+The $n \times n$ determinant polynomial
+\begin{equation*}
+    \operatorname{Det}_n=\sum_{\sigma \in \mathfrak{S}_n} \operatorname{sgn}(\sigma) x_{1\sigma(1)}\cdots x_{n\sigma(n)}\in \mathbb{C}[x_{11},\ldots,x_{nn}],
+\end{equation*}
+where $\mathfrak{S}_n$ is the symmetric group on $n$ letters, is one of the most fundamental polynomials and can be evaluated efficiently. More precisely, the determinant of an $n \times n$ matrix can be computed in $O(n^3)$ arithmetic operations with divisions by Gaussian elimination, and in $O(n^4)$ arithmetic operations without divisions by the Berkowitz algorithm \cite{berkowitz1984computing}. In addition, Valiant proved that every polynomial can be expressed as the determinant of a matrix of affine linear forms \cite{valiant1979completeness}. Hence, for a given polynomial, it is natural to ask how small such a matrix can be. This leads to the notion of \emph{determinantal complexity}. 
+
+\begin{definition}\label{definition: determinantal complexity}
+    For a polynomial $f \in \mathbb{C}[x_1,\ldots,x_N]$, the determinantal complexity of $f$, denoted by $\operatorname{dc}(f)$, is defined by
+    \begin{equation*}
+        \operatorname{dc}(f)=\min\left\{n~\middle|~f=\det \left(M_0+\sum_{i=1}^N x_iM_i\right)~\text{for some}~M_0,M_1,\ldots,M_N \in \mathbb{C}^{n \times n}\right\}.
+    \end{equation*}
+    A matrix $M_0+\sum_{i=1}^N x_iM_i$ whose determinant is $f$ is called a \emph{determinantal representation} of $f$.
+\end{definition}
+
+Throughout this paper, we focus on the determinantal complexity of homogeneous polynomials. We emphasize that, even in this setting, the entries of a determinantal representation need not be homogeneous linear forms but may instead be affine linear forms. The determinantal complexity of a homogeneous polynomial $f \in \mathbb{C}[x_1,\ldots,x_N]_d$ is invariant under invertible linear changes of coordinates. However, from an algebro-geometric perspective, the locus of homogeneous polynomials in $\mathbb{C}[x_1,\ldots,x_N]_d$ with determinantal complexity at most $n$ is not necessarily Zariski closed; see \cite[Proposition 3.5.1]{landsberg2013hypersurfaces} or \cite[Remark 2]{alper2017lower}. This leads to the notion of \emph{border determinantal complexity}, denoted by $\underline{\operatorname{dc}}(f)$ for a homogeneous polynomial $f$. Its precise orbit-closure definition is in Section \ref{subsection:Border determinantal complexity}. Mulmuley and Sohoni introduced this notion and laid the foundations for geometric complexity theory (GCT) \cite{mulmuley2001geometric}. We refer to \cite{blaser2025introduction, landsberg2015geometric} for the basics of GCT.
+
+In practice, however, determining the determinantal complexity or border determinantal complexity of a given homogeneous polynomial is difficult. Even for fundamental polynomials, the exact values of these quantities are rarely known. Therefore, considerable effort has been devoted to improving upper and lower bounds for them. In this paper, we focus on developing methods for improving lower bounds.
+
+%Previous work
+
+\subsection{Previous work}\label{subsection: Previous work}
+
+We review previously known bounds for the (border) determinantal complexity of several fundamental polynomials: permanents, power sum polynomials, and quadratic forms. 
+
+\subsubsection{Permanents}\label{subsubsection: Permanent}
+
+Early work on (border) determinantal complexity focused mainly on the \emph{$m \times m$ permanent polynomial}
+\begin{equation*}
+    \operatorname{Perm}_m=\sum_{\sigma \in \mathfrak{S}_m} x_{1\sigma(1)}\cdots x_{m\sigma(m)}\in \mathbb{C}[x_{11},\ldots,x_{mm}].
+\end{equation*}
+This is because it is related to the \emph{$\mathsf{VP}$ versus $\mathsf{VNP}$ problem} \cite{valiant1979completeness}. This problem is an algebraic analogue of the $\mathsf{P}$ versus $\mathsf{NP}$ problem.\footnote{In fact, the class $\mathsf{VNP}$ is more analogous to $\mathsf{\#P}$ than to $\mathsf{NP}$. On the other hand, over a field of characteristic zero, the equality $\mathsf{VP}=\mathsf{VNP}$, together with the generalized Riemann hypothesis, implies $\mathsf{P/poly}=\mathsf{NP/poly}$ and $\mathsf{\#P/poly}=\mathsf{FP/poly}$ \cite{burgisser2000cook}.} More precisely, if either $\operatorname{dc}(\operatorname{Perm}_m)$ or $\underline{\operatorname{dc}}(\operatorname{Perm}_m)$ grows faster than any polynomial in $m$, then the inequality $\mathsf{VBP}\neq\mathsf{VNP}$ holds, where $\mathsf{VBP}\subseteq\mathsf{VP}$ (with equality still open). Determining the (border) determinantal complexity of the permanent polynomial is often called the \emph{determinant versus permanent problem}.
+
+Note that $\operatorname{dc}(\operatorname{Perm}_m) \geq \underline{\operatorname{dc}}(\operatorname{Perm}_m) \geq m$. The first inequality follows from the definitions of determinantal and border determinantal complexities, and the second one is because the degree of $\operatorname{Perm}_m$ is $m$. P\'olya asked whether the equality 
+\begin{equation*}
+    \operatorname{Perm}_2=\det \begin{bmatrix}
+        x_{11} & x_{12}\\
+        -x_{21} & x_{22}
+    \end{bmatrix}
+\end{equation*}
+can be generalized to $\operatorname{Perm}_m$ by affixing $\pm$ signs to an $m \times m$ generic matrix of the variables for $m \geq 3$ \cite{polya1913aufgabe}. Szeg\"o proved that, for $m \geq 3$, no assignment of signs to the entries of the generic $m \times m$ matrix converts its determinant into $\operatorname{Perm}_m$, that is, there is no such generalization \cite{szego1913losung}. Marcus and Minc proved that $\operatorname{dc}(\operatorname{Perm}_m)>m$ if $m \geq 3$ \cite{marcus1961relation}. Subsequent work by von zur Gathen \cite{von1986permanent} and Cai \cite{cai1990note} led to the improved linear lower bound $\operatorname{dc}(\operatorname{Perm}_m) \geq \lfloor\sqrt{2}m\rfloor$. 
+
+Mignon and Ressayre obtained the first quadratic lower bound $\operatorname{dc}(\operatorname{Perm}_m) \geq m^2/2$ by comparing the second fundamental forms of the hypersurfaces defined by $\operatorname{Det}_n$ and $\operatorname{Perm}_m$ \cite{mignon2004quadratic}. Landsberg, Manivel and Ressayre proved the same quadratic lower bound on the border determinantal complexity $\underline{\operatorname{dc}}(\operatorname{Perm}_m)$ by interpreting the second fundamental form argument in \cite{mignon2004quadratic} in terms of projective dual varieties \cite{landsberg2013hypersurfaces}. Recently, AI-generated proofs released by OpenAI proposed a cubic lower bound for $\underline{\operatorname{dc}}(\operatorname{Perm}_m)$ which holds for $m \geq 1408$ \cite{openai2026cubic}.
+
+Landsberg and Ressayre introduced the notion of \emph{equivariant determinantal complexity}, denoted by $\operatorname{edc}(f)$ for a polynomial $f$, by requiring determinantal representations to respect the symmetries of $f$  \cite{landsberg2017permanent}. They proved an exponential lower bound on $\operatorname{edc}(\operatorname{Perm}_m)$ in $m$, and showed that under a weaker equivariance assumption, their lower bound matches Grenet's upper bound $2^m-1$ \cite{Grenet2011upper}. They left open the question of whether the  $\operatorname{edc}(\operatorname{Perm}_m)$ and $\operatorname{dc}(\operatorname{Perm}_m)$ are polynomially related, which, if affirmative, would imply $\mathsf{VBP}\neq\mathsf{VNP}$. 
+
+Very recently, AI-generated proofs released by Claude (Anthropic) \cite{claude2026VP} and OpenAI \cite{openai2026VP, openai2026circuit, openai2026paths} claimed that $\mathsf{VBP}\neq\mathsf{VNP}$ by obtaining super-polynomial lower bounds on the arithmetic circuit complexity of $\operatorname{Perm}_m$, without any symmetry restrictions. The proofs also provide super-polynomial lower bounds on $\underline{\operatorname{dc}}(\operatorname{Perm}_m)$ which hold for sufficiently large $m$. However, these papers do not specify the starting values of $m$. 
+
+Determining the exact values of $\operatorname{dc}(\operatorname{Perm}_m)$ and $\underline{\operatorname{dc}}(\operatorname{Perm}_m)$ remains an open problem. When $m=2$, the exact values are $\operatorname{dc}(\operatorname{Perm}_2)=\underline{\operatorname{dc}}(\operatorname{Perm}_2)=2$ by the degree lower bound and the determinantal representation above. When $m=3$, Alper, Bogart and Velasco determined that $\operatorname{dc}(\operatorname{Perm}_3)=7$ using the codimension of the singular locus of the hypersurface defined by the polynomial \cite{alper2017lower}; see Theorem \ref{theorem:lower bound via singular locus}. Very recently, when $m=4$, Sheshadri claimed that $\operatorname{dc}(\operatorname{Perm}_4)=15$ \cite{sheshadri2026determinantal}. To the best of our knowledge, these are the only cases in which the values have been determined.
+
+\subsubsection{Power sum polynomials}\label{subsubsection: Power sum polynomial}
+
+In the field of tensor rank, the \emph{Waring rank} of a homogeneous polynomial $f$ of degree $d$ is defined as the smallest $r$ required to obtain an expression $f=\sum_{i=1}^r l_i^d$ for some linear forms $l_i$. Such an expression is called a \emph{Waring decomposition} of $f$. The \emph{power sum polynomials}
+\begin{equation*}
+    \sum_{i=1}^rx_i^d \in \mathbb{C}[x_1,\ldots,x_r]
+\end{equation*}
+are the universal polynomials for Waring decompositions, because a homogeneous polynomial $f=\sum_{i=1}^rl_i^d$ of Waring rank at most $r$ can be obtained by applying a linear transformation to $\sum_{i=1}^r x_i^d$, which is defined by $x_i \mapsto l_i$ for each $i=1,\ldots,r$. We refer to \cite{landsberg2012tensors, landsberg2017geometry} for more details on Waring rank and Waring decomposition.
+
+Several papers have investigated $\operatorname{dc}\left(\sum_{i=1}^N x_i^N\right)$, which is the case where $N=r=d$. The motivation was a long-standing open problem of finding a polynomial $f \in \mathbb{C}[x_1,\ldots,x_N]_d$ such that $\operatorname{dc}(f)$ is super-linear in $\max\{N,d\}$. Kumar and Volk proved that $\operatorname{dc}\left(\sum_{i=1}^N x_i^N\right) \geq 3N/2-3$ \cite{kumar2022lower}. Very recently, Sheshadri proved that $\operatorname{dc}\left(\sum_{i=1}^N x_i^N\right)=\Omega(N^2)$ \cite{sheshadri2026fully}. Together with the upper bound $\operatorname{dc}\left(\sum_{i=1}^N x_i^N\right)=O(N^2)$ given by a known algebraic branching program (ABP), the lower bound gives $\operatorname{dc}\left(\sum_{i=1}^N x_i^N\right)=\Theta(N^2)$. Then Kumar and Volk also proved the same asymptotic lower bound using a simpler argument \cite{kumar2026quadratic}.
+
+In a more general case, the main method of Alper--Bogart--Velasco (see \cite[Theorem 1]{alper2017lower} or Theorem \ref{theorem:lower bound via singular locus} below) immediately gives the lower bound $\operatorname{dc}\left(\sum_{i=1}^r x_i^d\right) \geq r+1$ if $d > 2$ and $r > 4$. Very recently, Sheshadri proved that $\underline{\operatorname{dc}}\left(\sum_{i=1}^r x_i^d\right) = \Theta(rd)$ \cite{sheshadri2026short} for $r \geq 3$ and $d \geq 2$. 
+
+
+\subsubsection{Quadratic forms and general forms}\label{subsubsection: Quadratic form and a general form}
+
+The classification of homogeneous polynomials of degree $d$ with respect to (border) determinantal complexity is still wide open. The classification of quadratic forms with respect to determinantal complexity was completed by Mignon and Ressayre \cite{mignon2004quadratic}. They proved that a quadratic form
+\begin{equation*}
+    Q=\mathbf{x}^TS\mathbf{x} \in \mathbb{C}[x_1,\ldots,x_N]_2,
+\end{equation*}
+where $\mathbf{x}=[x_1~\cdots~x_N]^T$ and $S$ is a symmetric matrix in $\mathbb{C}^{N \times N}$ with rank $r$, satisfies
+\begin{equation}\label{eq:dc of quadratic forms}
+    \operatorname{dc}(Q)=\begin{cases}
+        2 & \text{if}~1 \leq r \leq 4,\\
+        \left\lceil \frac{r}{2} \right\rceil+1 & \text{if}~r >4.
+    \end{cases}
+\end{equation}
+
+Even for cubic polynomials, the classification is still wide open. For these higher-degree cases, a more realistic goal is to determine $\operatorname{dc}(G_{N,d})$ for a general homogeneous polynomial $G_{N,d} \in \mathbb{C}[x_1,\ldots,x_N]_d$ for each $d$ and $N$. For example, Dickson \cite{dickson1921determination} proved that $\operatorname{dc}(G_{2,d})=d$ for all $d \geq 1$, and Beauville \cite{beauville2000determinantal} proved that $\operatorname{dc}(G_{3,d})=d$ for all $d \geq 1$ and $\operatorname{dc}(G_{4,3})=3$. Their main interest, in fact, was the existence of determinantal representations with homogeneous linear form entries instead of affine linear form entries. However, their existence result, together with the degree lower bound for the determinantal complexity, gives the determinantal complexity result. 
+
+%Conventions
+
+\subsection{Conventions}
+
+Throughout this paper, we let the base field be the complex number field $\mathbb{C}$. Unless otherwise stated,  a homogeneous polynomial $f \in \mathbb{C}[x_1,\ldots,x_N]_d$ is assumed to be nonzero, to have degree $d \geq 1$, and to be \emph{concise}, i.e., after any invertible linear change of coordinates, it still depends on at least $N$ variables; see Section \ref{section:Preliminaries}. Note that the homogeneous polynomial $f$ determines a hypersurface $\mathbf{V}(f) \subseteq \mathbb{C}^N$. We can also regard the hypersurface as a projective hypersurface in $\mathbb{P}(\mathbb{C}^{N})$, but we always regard it in an affine sense in this paper. Furthermore, the codimension of an affine variety is always measured with respect to the ambient affine space.
+
+%Main contribution
+
+\subsection{Our main results}\label{subsection: Our main results}
+
+We develop two geometric approaches to improving lower bounds for the determinantal complexity: one uses \emph{affine linear subspaces} contained in $\mathbf{V}(f)$, and the other uses \emph{Hessian rank loci} contained in the singular locus of $\mathbf{V}(f)$. Both approaches use codimensions in the ambient affine space.
+
+\subsubsection{Lower bound via affine linear subspaces}\label{subsubsection:Introduction Lower bound via affine linear subspaces}
+
+Motivated by \cite[Lemma 3.9]{kumar2019quadratic} and the method of Mignon--Ressayre \cite{mignon2004quadratic}, we prove the following theorem.
+
+\begin{theorem}\label{theorem: general theorem using affine linear subspaces}
+    Let $f \in \mathbb{C}[x_1,\ldots,x_N]_d$. Assume that $\underline{\operatorname{dc}}(f) = n$.  Then, for every point $p \in \mathbf{V}(f) \subset \mathbb{C}^N$, there exists a linear subspace $L_p \subset \mathbb{C}^N$ such that the affine linear subspace $p+L_p$ is contained in $\mathbf{V}(f)$ and $\operatorname{codim}L_p \leq n$. In particular, we have the lower bound
+    \begin{equation*}
+        \underline{\operatorname{dc}}(f) \geq \max_{p \in \mathbf{V}(f)}\left\{\min_{\substack{{L_p\subset\mathbb{C}^N\text{linear}}\\{p+L_p \subseteq \mathbf{V}(f)}}}\operatorname{codim} L_p\right\}.
+    \end{equation*}
+\end{theorem}
+
+The lower bound $\operatorname{dc}(\operatorname{Perm}_m) \geq \underline{\operatorname{dc}}(\operatorname{Perm}_m)\geq m^2/2$ by Mignon--Ressayre \cite{mignon2004quadratic} and Landsberg--Manivel--Ressayre \cite{landsberg2013hypersurfaces} can be obtained as a corollary of this theorem (see Corollary \ref{corollary:Mignon-Ressayre and Landsberg-Manivel-Ressayre bound}). We apply Theorem \ref{theorem: general theorem using affine linear subspaces} to the permanent polynomial $\operatorname{Perm}_m$ to prove the following theorem.
+
+\begin{theorem}\label{main theorem 1: improved quadratic lower bound}
+    $\underline{\operatorname{dc}}(\operatorname{Perm}_m) \geq \left\lceil \frac{2(m-2)(m-3)}{3} \right\rceil+1$ for all $m \geq 4$.
+\end{theorem}
+
+More specifically, we choose a point $A \in \mathbf{V}(\operatorname{Perm}_m)$ and improve the lower bound on the codimension of an affine linear subspace $A+L_A \subset \mathbf{V}(\operatorname{Perm}_m)$ using the condition that, for every $X \in L_A$, the coefficients of $t,t^2$ and $t^3$ in $\operatorname{Perm}_m(A+tX)=0$ vanish. We call this a \emph{$3$-jet condition}.
+
+Our lower bound exceeds the Mignon--Ressayre bound $\operatorname{dc}(\operatorname{Perm}_m)\geq m^2/2$ for every $m \geq 19$; see Table \ref{table:comparison of the lower bounds}. In addition, with the explicit parameters stated in \cite[Theorem 1.1]{openai2026cubic}, the recent cubic lower bound in the paper is guaranteed to hold for $m \geq 1408$. Our bound exceeds this cubic bound throughout the range $1408 \leq m \leq 10^7$.
+
+\begin{table}[ht]
+    \centering
+    \begin{tabular}{|c|c|c||c|c|c|}
+        \hline
+        $m$ & Mignon--Ressayre \cite{mignon2004quadratic} & Theorem \ref{main theorem 1: improved quadratic lower bound} &  $m$ & Mignon--Ressayre \cite{mignon2004quadratic} & Theorem \ref{main theorem 1: improved quadratic lower bound} \\ \hline
+        $4$ & $\mathbf{8}$ & $3$ & $15$ & $\mathbf{113}$ & $105$ \\
+        $5$ & $\mathbf{13}$ & $5$ & $16$ & $\mathbf{128}$ & $123$ \\
+        $6$ & $\mathbf{18}$ & $9$ & $17$ & $\mathbf{145}$ & $141$ \\
+        $7$ & $\mathbf{25}$ & $15$ & $18$ & $\mathbf{162}$ & $161$ \\
+        $8$ & $\mathbf{32}$ & $21$ & $19$ & $181$ & $\mathbf{183}$ \\
+        $9$ & $\mathbf{41}$ & $29$ & $20$ & $200$ & $\mathbf{205}$ \\
+        $10$ & $\mathbf{50}$ & $39$ & $21$ & $221$ & $\mathbf{229}$ \\
+        $11$ & $\mathbf{61}$ & $49$ & $22$ & $242$ & $\mathbf{255}$ \\
+        $12$ & $\mathbf{72}$ & $61$ & $23$ & $265$ & $\mathbf{281}$ \\
+        $13$ & $\mathbf{85}$ & $75$ & $24$ & $288$ & $\mathbf{309}$ \\
+        $14$ & $\mathbf{98}$ & $89$ & $25$ & $313$ & $\mathbf{339}$ \\ \hline
+    \end{tabular}
+    \caption{Comparison of lower bounds on $\operatorname{dc}(\operatorname{Perm}_m)$ for $4 \leq m \leq 25$. Boldface indicates the larger bound.}
+    \label{table:comparison of the lower bounds}
+\end{table}
+
+\subsubsection{Lower bound via Hessian rank loci}\label{subsubsection: Introduction Lower bound via Hessian rank loci}
+
+For $f \in \mathbb{C}[x_1,\ldots,x_N]_d$, let $\operatorname{Sing}(f)$ denote the singular locus of the hypersurface $\mathbf{V}(f)$, that is,
+\begin{equation*}
+    \operatorname{Sing}(f)=\left\{p \in \mathbf{V}(f)~\middle|~\frac{\partial f}{\partial x_1}(p)=\cdots=\frac{\partial f}{\partial x_N}(p)=0\right\} \subset \mathbb{C}^N.
+\end{equation*}
+In addition, let $H_f(p)$ denote the Hessian matrix of $f$ at $p$. For $k \in \mathbb{Z}_{\geq 0}$, we define the $k$-th Hessian rank locus of $f$, denoted by $\mathcal{H}_k(f)$, as
+\begin{equation*}
+    \mathcal{H}_k(f)=\{p \in \operatorname{Sing}(f)~|~\operatorname{rank}(H_f(p))\leq k\} \subset \mathbb{C}^N.
+\end{equation*}
+That is, $\mathcal{H}_k(f)$ is the locus within $\operatorname{Sing}(f)$, on which the Hessian matrix of $f$ has rank at most $k$.
+
+Motivated by the proof of \cite[Theorem 1]{alper2017lower} (see Theorem \ref{theorem:lower bound via singular locus} below), we prove the following theorem.
+
+\begin{theorem}\label{theorem: general theorem using Hessian rank loci}
+    Let $f \in \mathbb{C}[x_1,\ldots,x_N]_d$ with $d \geq 4$. Assume that $\operatorname{codim}\operatorname{Sing}(f) >4$. Then
+    \begin{equation*}
+        \operatorname{dc}(f) \geq 1+\min_{k \geq 0}\{k+\operatorname{codim}\mathcal{H}_{2k}(f)\}.
+    \end{equation*}
+\end{theorem}
+
+We consider the polynomials of the form
+\begin{equation}\label{eq:universal polynomials for Chow decompositions}
+    F_{r,d}:=\sum_{i=1}^r\prod_{j=1}^dx_{ij} \in \mathbb{C}[x_{11},\ldots,x_{rd}]_d.
+\end{equation}
+In the field of tensor rank, the \emph{Chow rank} of a homogeneous polynomial $f$ of degree $d$ is defined as the smallest $r$ required to obtain an expression $f=\sum_{i=1}^r l_{i,1}\cdots l_{i,d}$ for some linear forms $l_{i,j}$. Such an expression is called a \emph{Chow decomposition} of $f$. The polynomials $F_{r,d}$ are the universal polynomials for Chow decompositions, because a homogeneous polynomial $f=\sum_{i=1}^r l_{i,1}\cdots l_{i,d}$ of Chow rank at most $r$ can be obtained by applying a linear transformation to $F_{r,d}$. We refer to \cite{landsberg2012tensors, landsberg2017geometry} for more details on Chow rank and Chow decomposition.
+
+For $r \geq 1$ and $d \geq 2$, we first establish the bounds $\left\lceil \frac{rd}{2} \right\rceil \leq \underline{\operatorname{dc}}(F_{r,d}) \leq \operatorname{dc}(F_{r,d}) \leq (d-1)r+1$.
+using previously known methods; see Lemma \ref{lemma:determinantal representation of Chow decomposition} and Proposition \ref{proposition: efficient asymptotic lower bound for chow}. We also use this upper bound to investigate the determinantal complexity of a general cubic form; see Corollary \ref{corollary: general cubic}. These bounds determine the asymptotic growth as $\Theta(rd)$, but do not determine the exact values. We apply Theorem \ref{theorem: general theorem using Hessian rank loci} to $F_{r,d}$ to prove the following theorem, in particular, the part (\romannumeral4).
+
+\begin{theorem}\label{main theorem 2: universal polynomial for chow decompositions}
+    Let $d \geq 1$. 
+    \begin{itemize}
+        \item [(\romannumeral1)] $\operatorname{dc}(F_{1,d})=\operatorname{dc}(F_{2,d})=d$.
+        \item [(\romannumeral2)] $\operatorname{dc}(F_{r,2})=r+1$ if $r \geq 3$.
+        \item [(\romannumeral3)] $\operatorname{dc}(F_{r,3})=2r+1$ if $r \geq 3$.
+        \item [(\romannumeral4)] $\operatorname{dc}(F_{r,d})\geq 3r+1$ if $r \geq 3$ and $d \geq 4$. In particular, $\operatorname{dc}(F_{r,4})=3r+1$.
+    \end{itemize}
+\end{theorem}
+
+\subsection{Questions}\label{subsection: Questions}
+
+We discuss three open questions related to our results. Our first question is about the efficiency of Theorem \ref{theorem: general theorem using affine linear subspaces}. Obviously, for $m \geq 2$, the lower bound for $\underline{\operatorname{dc}}(\operatorname{Perm}_m)$ obtainable from Theorem \ref{theorem: general theorem using affine linear subspaces} is at most $m^2$. Moreover, Proposition \ref{proposition: barrier of linear subspaces method} shows that the leading coefficient obtainable by using Theorem \ref{theorem: general theorem using affine linear subspaces} together with the $3$-jet condition at the specific point $A$ defined in (\ref{eq: Mignon-Ressayre point}) is at most $\frac{2}{3}$. 
+
+\begin{question}
+    What is the optimal leading coefficient in a quadratic lower bound for $\underline{\operatorname{dc}}(\operatorname{Perm}_m)$ obtainable by Theorem \ref{theorem: general theorem using affine linear subspaces}?
+\end{question}
+
+The second is about $\operatorname{dc}(F_{r,d})$. Considering the results of Theorem \ref{main theorem 2: universal polynomial for chow decompositions} and the result $\operatorname{dc}(F_{r,d})=\Theta(rd)$ of Proposition \ref{proposition: efficient asymptotic lower bound for chow}, we may naturally ask the following question.
+
+\begin{question}
+    Does the equality $\operatorname{dc}(F_{r,d})=(d-1)r+1$ hold for all $r \geq 3$ and $d \geq 5$?
+\end{question}
+
+The third is about $\operatorname{dc}(\operatorname{Perm}_5)$. Taking the claimed equality $\operatorname{dc}(\operatorname{Perm}_4)=15$ in \cite{sheshadri2026determinantal} as given, $\operatorname{Perm}_5$ is the smallest permanent whose exact determinantal complexity remains undetermined. Following \cite[Corollary 1.2]{xie2026dimensions} which says $\operatorname{codim}(\operatorname{Sing}(\operatorname{Perm}_5))=10$, Theorem \ref{theorem: general theorem using Hessian rank loci} is applicable to $\operatorname{Perm}_5$. However, the lower bound obtainable from Theorem \ref{theorem: general theorem using Hessian rank loci} is at most $16$ by Proposition \ref{proposition: barrier of Hessian rank loci method}. On the other hand, substituting $x_{55}=1$ and $x_{5,i}=x_{i,5}=0$ for all $1 \leq i \leq 4$ into $\operatorname{Perm}_5$, we obtain $\operatorname{Perm}_4$. Hence the claimed equality $\operatorname{dc}(\operatorname{Perm}_4)=15$ would imply $\operatorname{dc}(\operatorname{Perm}_5)\geq 15$.
+
+\begin{question}
+    What is the exact value of $1+\min_{k \geq 0}\{k+\operatorname{codim} \mathcal{H}_{2k}(\operatorname{Perm}_5)\}$?
+\end{question}
+
+\subsection{Overview}
+
+In Section \ref{section:Preliminaries}, we introduce our notation, and discuss the definition of border determinantal complexity of an arbitrary concise homogeneous polynomial. In Section \ref{section: Lower Bound via Affine Linear Subspaces}, we study the lower bound method using affine linear subspaces. In particular, we prove Theorem \ref{theorem: general theorem using affine linear subspaces} in Section \ref{subsection: proof of the general theorem using affine linear subspaces} and Theorem \ref{main theorem 1: improved quadratic lower bound} in Section \ref{subsection: Application to the permanent}. We also discuss a barrier result of this approach. In Section \ref{section: Lower bound via Hessian rank loci}, we study the lower bound method using Hessian rank loci. In particular, we prove Theorem \ref{theorem: general theorem using Hessian rank loci} in Section \ref{subsection: proof of the general theorem using Hessian rank loci} and Theorem \ref{main theorem 2: universal polynomial for chow decompositions} in Section \ref{subsection: Application to the universal polynomials for Chow decompositions}. Moreover, we discuss the determinantal complexity of a general cubic using $\operatorname{dc}(F_{r,d})$ in the section. Finally, we discuss a barrier result of the Hessian rank loci approach.
+
+%Main idea
+
+%--------------Preliminaries-------------
+\section{Preliminaries}\label{section:Preliminaries}
+
+%Notation and convention
+\subsection{Notation}\label{subsection: Notation}
+For $N \in \mathbb{Z}_{\geq 1}$, let $[N]:=\{1,2,\ldots,N\}$. For a subset $I \subseteq [N]$, let $\mathbf{1}_I$ be the vector in $\mathbb{C}^N$ with the $i$-th entry being $1$ if $i \in I$ and $0$ otherwise. For $m,n  \in \mathbb{Z}_{\geq 1}$, let $\mathbf{1}_{m \times n}$ (resp. $\mathbf{0}_{m \times n}$) be the $m \times n$ matrix with all entries being $1$ (resp. $0$), and $I_n$ be the $n \times n$ identity matrix. We omit the subscripts when they are clear from the context. For a square matrix $A$, let $\operatorname{adj}(A)$ denote the adjugate matrix of $A$, and let $\det(A)$ (resp. $\operatorname{perm}(A)$) denote the determinant (resp. permanent) of $A$. Let $\operatorname{End}_n(\mathbb{C})$ be the monoid of $n \times n$ $\mathbb{C}$-matrices, and let $\operatorname{GL}_n(\mathbb{C})$ be the complex $n \times n$ general linear group, i.e., the group of $n \times n$ invertible $\mathbb{C}$-matrices. For an element $v \in \mathbb{C}^N$ and a group (or monoid) $G$ which acts on $\mathbb{C}^N$, let $G\cdot v$ denote the orbit of $v$ under the action of $G$. Let $\mathbb{C}\langle x_1,\ldots,x_N \rangle$ denote the $N$-dimensional $\mathbb{C}$-vector space spanned by a set $\{x_1,\ldots,x_N\}$. Let $\mathbf{x}=(x_1,\ldots,x_N)$ denote the coordinate vector of $\mathbb{C}^N$. For a subset $S \subset \mathbb{C}^N$, its Zariski (resp. Euclidean) closure is denoted by $\overline{S}^{\operatorname{Zar}}$ (resp. $\overline{S}^{\operatorname{Euc}}$). For $f \in \mathbb{C}[x_1,\ldots,x_N]_d$, let $H_f(p)$ denote the Hessian matrix of $f$ at $p \in \mathbb{C}^N$.
+
+%Concise polynomial
+\subsection{Concise polynomial}\label{subsection: Concise polynomial}
+
+Consider a polynomial ring $\mathbb{C}[x_1,\ldots,x_N]$. For each $i \in [N]$, the differential operator $y_i:=\partial/\partial x_i$ acts on $\mathbb{C}[x_1,\ldots,x_N]$ by differentiation. For a homogeneous polynomial $f \in \mathbb{C}[x_1,\ldots,x_N]_d$, the differentiation action defines the linear map
+\begin{equation*}
+    \varphi_f:\mathbb{C}[y_1,\ldots,y_N]_1\rightarrow \mathbb{C}[x_1,\ldots,x_N]_{d-1},~y_i \mapsto \frac{\partial f}{\partial x_i}~\text{for each}~i \in [N],
+\end{equation*}
+which is called the \emph{first catalecticant map of $f$}. If this linear map is injective, then the homogeneous polynomial $f \in \mathbb{C}[x_1,\ldots,x_N]$ is said to be concise (see, for example, \cite[Definition 6.2.2.2]{landsberg2017geometry}). The rank of $\varphi_f$ is the smallest number of variables required to represent $f$ after an invertible linear change of coordinates, and $f \in \mathbb{C}[x_1,\ldots,x_N]$ is concise if and only if $\operatorname{rank}(\varphi_f)=N$. We call $\operatorname{rank}(\varphi_f)$ the \emph{number of essential variables for $f$}.
+
+%Border determinantal complexity
+\subsection{Border determinantal complexity}\label{subsection:Border determinantal complexity}
+
+The notion of border determinantal complexity has appeared in several previous works in terms of orbit closure, for example, in \cite{landsberg2013hypersurfaces, mulmuley2001geometric, openai2026cubic}. For completeness, we specify the orbit-closure definition for concise homogeneous polynomials, including the case in which the matrix size equals the degree. We also explain the role of the auxiliary padding variable and prove equivalence with the coefficient-wise approximation definition.
+
+Let $f \in \mathbb{C}[x_1,\ldots,x_N]_d$ be a concise homogeneous polynomial. Assume that  $\operatorname{dc}(f)=d$. Then 
+\begin{equation*}
+    f=\det\left(M_0+\sum_{i=1}^Nx_iM_i\right)
+\end{equation*}
+for some $d \times d$ matrices $M_0,M_1,\ldots,M_N \in \mathbb{C}^{d \times d}$ by Definition \ref{definition: determinantal complexity}. From this representation, we obtain that $f$ can be represented by a polynomial with $d^2$ variables. By the conciseness, we have $d^2 \geq N$. In addition, since $f$ is homogeneous, we may take $M_0$ as a zero matrix. Hence, we have 
+\begin{equation}\label{eq:determinantal representation with size degree}
+    f=\det\left(\sum_{i=1}^N x_iM_i\right).
+\end{equation}
+Let $\mathbb{C}\langle x_1,\ldots,x_N \rangle \rightarrow \mathbb{C}\langle x_{11},\ldots,x_{dd}\rangle$ be any linear inclusion. The right-hand side of (\ref{eq:determinantal representation with size degree}) is a point on the orbit $\operatorname{End}_{d^2}(\mathbb{C}) \cdot \operatorname{Det}_d \subset \mathbb{C}[x_{11},\ldots,x_{dd}]_d$, and every point on the intersection of this orbit and $\mathbb{C}[x_1,\ldots,x_N]_d$ can be represented by a form of the right-hand side. Thus, we have $\operatorname{dc}(f)=d$ if and only if $f \in \operatorname{End}_{d^2}(\mathbb{C}) \cdot \operatorname{Det}_d$. Considering the orbit closure, we define  $\underline{\operatorname{dc}}(f)=d$ if $f \in \overline{\operatorname{End}_{d^2}(\mathbb{C}) \cdot \operatorname{Det}_d}^{\operatorname{Zar}}$.
+
+Now, assume that $f \notin \overline{\operatorname{End}_{d^2}(\mathbb{C}) \cdot \operatorname{Det}_d}^{\operatorname{Zar}}$. Then $\underline{\operatorname{dc}}(f) >d$ and $\operatorname{dc}(f) >d $. Let $z$ be a linear coordinate of $\mathbb{C}^1$, and let $\mathbb{C}\langle z \rangle \oplus \mathbb{C}\langle x_1,\ldots,x_N \rangle \rightarrow \mathbb{C}\langle x_{11},\ldots,x_{nn}\rangle$ be any linear inclusion for $n^2\geq \max\{N+1,d^2\}$. We can consider a \emph{padded polynomial} 
+\begin{equation*}
+    z^{n-d}f \in \mathbb{C}[x_{11},\ldots,x_{nn}]_n.
+\end{equation*}
+In this case where $\operatorname{dc}(f)>d$, the determinantal complexity of $f$ can be rephrased as 
+\begin{equation*}
+    \operatorname{dc}(f)=\min\{n~|~z^{n-d}f\in \operatorname{End}_{n^2}(\mathbb{C})\cdot \operatorname{Det}_n\}
+\end{equation*}
+by Definition \ref{definition: determinantal complexity}. That is, the auxiliary variable $z$ plays the  role of the constant $1$ in $\mathbb{C}[x_{1},\ldots,x_{N}]_{\leq 1}$. Considering the orbit closure, we define
+\begin{equation*}
+    \underline{\operatorname{dc}}(f)=\min\left\{n~\middle|~z^{n-d}f \in \overline{\operatorname{End}_{n^2}(\mathbb{C})\cdot \operatorname{Det}_n}^{\operatorname{Zar}}\right\}.
+\end{equation*}
+The condition that $n^2\geq N+1$ makes sense. For $n>d$, the padded polynomial $z^{n-d}f$ has exactly $N+1$ essential variables. Every linear substitution of $\operatorname{Det}_n$ has at most $n^2$ essential variables, and this bound is preserved under taking limits by the semicontinuity of the rank of the first catalecticant map. Hence, $n^2 \geq N+1$.
+
+Since GCT relies on representation theory and geometric invariant theory, it is more convenient to formulate problems in terms of groups rather than monoids whenever possible. Furthermore, the following closures coincide:
+\begin{equation}\label{eq:equalities of orbit closures}
+    \overline{\operatorname{End}_{n^2}(\mathbb{C})\cdot \operatorname{Det}_n}^{\operatorname{Zar}}=\overline{\operatorname{End}_{n^2}(\mathbb{C})\cdot \operatorname{Det}_n}^{\operatorname{Euc}}=\overline{\operatorname{GL}_{n^2}(\mathbb{C})\cdot \operatorname{Det}_n}^{\operatorname{Euc}}=\overline{\operatorname{GL}_{n^2}(\mathbb{C})\cdot \operatorname{Det}_n}^{\operatorname{Zar}}.
+\end{equation}
+The first and last equalities hold  by \cite[Theorem 4.15]{blaser2025introduction}, and the middle equality holds by the proof of \cite[Theorem 3.19]{blaser2025introduction}. Thus, we have the following definition of border determinantal complexity:
+
+\begin{definition}
+    Let $f \in \mathbb{C}[x_1,\ldots,x_N]_d$ be a concise homogeneous polynomial. The border determinantal complexity of $f$ is defined by
+    \begin{equation*}
+        \underline{\operatorname{dc}}(f)=\begin{cases}
+            d & \text{if}~f \in \overline{\operatorname{GL}_{d^2}(\mathbb{C})\cdot \operatorname{Det}_d}^{\operatorname{Zar}},\\
+            \min\left\{n~\middle|~z^{n-d}f \in \overline{\operatorname{GL}_{n^2}(\mathbb{C})\cdot \operatorname{Det}_n}^{\operatorname{Zar}}\right\} & \text{otherwise},
+        \end{cases}
+    \end{equation*}
+    under a linear inclusion $\mathbb{C}\langle x_1,\ldots,x_N \rangle \rightarrow \mathbb{C}\langle x_{11},\ldots,x_{dd}\rangle$ for the first case, and a linear inclusion $\mathbb{C}\langle z \rangle \oplus \mathbb{C}\langle x_1,\ldots,x_N \rangle \rightarrow \mathbb{C}\langle x_{11},\ldots,x_{nn}\rangle $ for the second case. Equivalently, we may define it using the Euclidean closures instead of the Zariski closures. 
+\end{definition}
+
+Now, we show an equivalent definition of border determinantal complexity considering the Euclidean closures.
+
+\begin{lemma}\label{lemma: equivalent definition of border determinantal complexity}
+    Let $f \in \mathbb{C}[x_1,\ldots,x_N]_d$ be a concise homogeneous polynomial. Then
+    \begin{equation*}
+        \underline{\operatorname{dc}}(f)=\min\left\{n~\middle|~f=\lim_{\epsilon \rightarrow 0}\det\left(M_{0,\epsilon}+\sum_{i=1}^N x_iM_{i,\epsilon}\right)~\text{for some}~M_{0,\epsilon},\ldots,M_{N,\epsilon} \in\mathbb{C}^{n \times n}\right\},
+    \end{equation*}
+    where the limit is coefficient-wise.
+\end{lemma}
+
+\begin{proof}
+    Let
+    \begin{equation*}
+        \delta(f):=\min\left\{n~\middle|~f=\lim_{\epsilon \rightarrow 0}\det\left(M_{0,\epsilon}+\sum_{i=1}^N x_iM_{i,\epsilon}\right)~\text{for some}~M_{0,\epsilon},\ldots,M_{N,\epsilon} \in\mathbb{C}^{n \times n}\right\}.
+    \end{equation*}
+    The inequality $\underline{\operatorname{dc}}(f) \geq \delta(f)$ is obvious by the equalities (\ref{eq:equalities of orbit closures}). Now, it suffices to show that $\underline{\operatorname{dc}}(f) \leq \delta(f)$. Let 
+    \begin{equation*}
+        f=\lim_{\epsilon \rightarrow 0}\det\left(M_{0,\epsilon}+\sum_{i=1}^N x_iM_{i,\epsilon}\right)
+    \end{equation*}
+    for some $M_{0,\epsilon},\ldots,M_{N,\epsilon} \in\mathbb{C}^{n \times n}$, where $n=\delta(f)$. 
+    
+    Assume that $n=d$. Then we may take $M_{0,\epsilon}$ as a zero matrix for every $\epsilon \neq 0$, since $f$ is homogeneous. Let $F_{\epsilon}:=\det\left(\sum_{i=1}^N x_i M_{i,\epsilon}\right)$. The number of essential variables for $f$ is $N$ and that for $F_{\epsilon}$ is at most $d^2$. By the semicontinuity of the rank of the first catalecticant map, we have $N\leq d^2$. Hence, we obtain $f \in \overline{\operatorname{End}_{d^2}(\mathbb{C})\cdot \operatorname{Det}_d}^{\operatorname{Euc}}$. By the equalities (\ref{eq:equalities of orbit closures}), we have $\underline{\operatorname{dc}}(f) \leq d= \delta(f)$.
+    
+    Now suppose $n > d$. Then we have
+    \begin{equation*}
+        z^{n-d}f=\lim_{\epsilon \rightarrow 0}\det\left(zM_{0,\epsilon}+\sum_{i=1}^N x_iM_{i,\epsilon}\right).
+    \end{equation*}
+    By a similar argument, we obtain that $z^{n-d}f \in \overline{\operatorname{End}_{n^2}(\mathbb{C})\cdot \operatorname{Det}_n}^{\operatorname{Euc}}$. By the equalities (\ref{eq:equalities of orbit closures}), we have $\underline{\operatorname{dc}}(f) \leq n=\delta(f)$.
+\end{proof}
+
+\begin{remark}\label{remark:curve of rational or Laurent parametrization}
+    The matrices $M_{0,\epsilon},\ldots,M_{N,\epsilon}$ in Lemma \ref{lemma: equivalent definition of border determinantal complexity} can always be chosen to have entries in $\mathbb{C}[\epsilon,\epsilon^{-1}]$, the ring of Laurent polynomials in $\epsilon$. Equivalently, there exist $M_{0,\epsilon},\ldots,M_{N,\epsilon} \in \mathbb{C}[\epsilon,\epsilon^{-1}]$ such that
+    \begin{equation*}
+        \det\left(M_{0,\epsilon}+\sum_{i=1}^N x_iM_{i,\epsilon}\right)=f+\epsilon \cdot g,
+    \end{equation*}
+    for some polynomial $g$ in $x_1,\ldots,x_N$ whose coefficients are elements in $\mathbb{C}[\epsilon]$. This follows from the algebraic characterization of border complexity for polynomially parametrized complexty measures; see \cite[Theorem 31 and Example 34]{dutta2025recent}.
+\end{remark}
+
+\section{Lower bound via affine linear subspaces}\label{section: Lower Bound via Affine Linear Subspaces}
+
+In this section, we prove Theorem \ref{theorem: general theorem using affine linear subspaces}. Moreover, we obtain the Mignon--Ressayre bound in \cite{mignon2004quadratic} and Landsberg--Manivel--Ressayre bound in \cite{landsberg2013hypersurfaces} as a corollary of Theorem \ref{theorem: general theorem using affine linear subspaces}. Then we prove Theorem \ref{main theorem 1: improved quadratic lower bound}. Furthermore, we discuss a barrier result of this approach.
+
+\subsection{Proof of Theorem \ref{theorem: general theorem using affine linear subspaces}}\label{subsection: proof of the general theorem using affine linear subspaces}
+
+As noted in Section \ref{subsubsection:Introduction Lower bound via affine linear subspaces}, Theorem \ref{theorem: general theorem using affine linear subspaces} was motivated by \cite[Lemma 3.9]{kumar2019quadratic}. We follow the arguments in the proof of \cite[Lemma 3.9]{kumar2019quadratic} and extend them to the setting of border determinantal complexity to prove Theorem \ref{theorem: general theorem using affine linear subspaces}.
+
+\begin{proof}[Proof of Theorem \ref{theorem: general theorem using affine linear subspaces}]
+    First, we show the first assertion of Theorem \ref{theorem: general theorem using affine linear subspaces} under the condition that $\operatorname{dc}(f) \leq n$ instead of $\underline{\operatorname{dc}}(f)=n$. If $n \geq N$, then, for every $p \in \mathbf{V}(f)$, we may let $L_p=0$ so that $\dim L_p \geq N-n$. 
+    
+    Assume that $n<N$, and let $p \in \mathbf{V}(f)$. Since $\operatorname{dc}(f) \leq n$, we can take $M_0,\ldots,M_N \in \mathbb{C}^{n \times n}$ such that $f(\mathbf{x})=\det M(\mathbf{x})$ for $M(\mathbf{x}):=M_0+\sum_{i=1}^N x_i M_i$. Since $\det(M(p))=f(p)=0$, we have that $M(p)$ is not of full rank. Hence, we may choose a nonzero vector $v_p \in \mathbb{C}^n$ such that $M(p)\cdot v_p=0$. Let
+    \begin{equation*}
+        L_p:=\left\{(a_1,\ldots,a_N) \in \mathbb{C}^N~\middle|~\left(\sum_{i=1}^N a_i M_i\right)v_p=0\right\},
+    \end{equation*}
+    which is a linear subspace in $\mathbb{C}^N$. Since $L_p$ is defined by $n$ linear equations in $\mathbb{C}^N$, we have $\operatorname{codim}L_p \leq n$. For every $u \in L_p$, $M(p+u) \cdot v_p=M(p) \cdot v_p+\left(\sum_{i=1}^N u_iM_i\right)v_p=0$, and so $\det(M(p+u))=0$. Thus, we obtain $p+L_p \subset \mathbf{V}(f)$.
+
+    Now, we prove the first assertion of Theorem \ref{theorem: general theorem using affine linear subspaces} under the original condition that $\underline{\operatorname{dc}}(f)=n$. By Lemma \ref{lemma: equivalent definition of border determinantal complexity}, the assumption $\underline{\operatorname{dc}}(f)=n$ implies $f=\lim_{\epsilon \rightarrow 0} f_{\epsilon}$ for some
+    \begin{equation*}
+        f_{\epsilon}:=\det\left(M_{0,\epsilon}+\sum_{i=1}^N x_iM_{i,\epsilon}\right)
+    \end{equation*}
+    where $M_{0,\epsilon},\ldots,M_{N,\epsilon} \in \mathbb{C}^{n \times n}$. Let $p \in \mathbf{V}(f)$ be arbitrary. We prove that there exists a linear subspace $L_p \subset \mathbb{C}^N$ such that $p+L_p \subset \mathbf{V}(f)$ and $\operatorname{codim} L_p \leq n$. 
+
+    First, we show the existence of a family of points $p_{\epsilon} \in \mathbf{V}(f_{\epsilon})$ parametrized by $\epsilon \neq 0$ such that $\lim_{\epsilon \rightarrow 0}p_{\epsilon}= p$. Since $f$ is not a zero polynomial, there exists a point $a \in \mathbb{C}^N$ such that $f(p+ta)$ is not identically zero in $t$. The univariate polynomial equation $f(p+ta)=0$ in $t$ has a solution $t=0$. Since $\lim_{\epsilon \rightarrow 0}f_{\epsilon}(p+ta)=f(p+ta)$, there exists a family of solutions $p_{\epsilon}:=p+t_{\epsilon}a \in \mathbf{V}(f_{\epsilon})$ of the univariate polynomial equations $f_{\epsilon}(p+ta)=0$ that is parametrized by $\epsilon \neq 0$ and converges to $p=p+0\cdot a$. 
+    
+    We consider the family of solutions $p_{\epsilon}$. For each $\epsilon \neq 0$, there exists a linear subspace $L_{p_{\epsilon}}$ such that $p_{\epsilon}+L_{p_{\epsilon}} \subset \mathbf{V}(f_{\epsilon})$ and $\operatorname{codim} L_{p_{\epsilon}} \leq n$ by the proof above. Without loss of generality, we assume that $\operatorname{codim} L_{p_{\epsilon}}=n$, i.e., $\dim L_{p_{\epsilon}}=N-n$ for each $\epsilon \neq 0$. Since the Grassmannian $\operatorname{Gr}(N-n,\mathbb{C}^N)$ is compact, there exists a point  $L_p \in \operatorname{Gr}(N-n,\mathbb{C}^N)$, i.e., a linear subspace $L_p \subset \mathbb{C}^N$, such that a subsequence $L_{p_{\epsilon'}}$ of $L_{p_{\epsilon}}$ converges to $L_p$ as $\epsilon' \rightarrow 0$.
+
+    Let $u \in L_p$ be arbitrary. We show that there exists a family of $u_{\epsilon'} \in L_{p_{\epsilon'}}$ that is parametrized by $\epsilon' \neq 0$ and converges to $u$ as $\epsilon' \rightarrow 0$. For each $\epsilon' \neq 0$, let $P_{\epsilon'}:\mathbb{C}^N \rightarrow L_{p_{\epsilon'}}$ be the orthogonal projection onto $L_{p_{\epsilon'}}$. Then the orthogonal projection maps $P_{\epsilon'}$ converge to the orthogonal projection map $P:\mathbb{C}^N \rightarrow L_p$. Hence, the family $\{u_{\epsilon'}:=P_{\epsilon'}(u)\}_{\epsilon'}$ is the desired family. Since $f_{\epsilon'}(p_{\epsilon'}+u_{\epsilon'})=0$ for all $\epsilon' \neq 0$, we obtain $f(p+u)=0$, and so $p+u \in \mathbf{V}(f)$. Since $u \in L_p$ was arbitrary, we have $p+L_p \subset \mathbf{V}(f)$.
+
+    For the chosen $p \in \mathbf{V}(f)$, we proved that there exists a linear subspace $L_p \subset \mathbb{C}^N$ such that $p+L_p \subset \mathbf{V}(f)$ and $\operatorname{codim} L_p \leq n=\underline{\operatorname{dc}}(f)$. Hence, we have 
+    \begin{equation*}
+        \underline{\operatorname{dc}}(f) \geq \min_{\substack{{L_p\subset\mathbb{C}^N\text{linear}}\\{p+L_p \subseteq \mathbf{V}(f)}}}\operatorname{codim} L_p.
+    \end{equation*}
+    Since $p$ was arbitrary, the last assertion of Theorem \ref{theorem: general theorem using affine linear subspaces} also holds.
+\end{proof}
+
+\subsection{Application to the permanent}\label{subsection: Application to the permanent}
+
+As noted in Section \ref{subsubsection:Introduction Lower bound via affine linear subspaces}, Theorem \ref{theorem: general theorem using affine linear subspaces} was also motivated by the method of Mignon--Ressayre \cite{mignon2004quadratic}. We can obtain their result, more precisely, the Landsberg--Manivel--Ressayre bound in \cite{landsberg2013hypersurfaces} as a corollary of Theorem \ref{theorem: general theorem using affine linear subspaces}.
+
+\begin{corollary}\label{corollary:Mignon-Ressayre and Landsberg-Manivel-Ressayre bound}
+    Let $f \in \mathbb{C}[x_1,\ldots,x_N]_d$. Then 
+    \begin{equation*}
+        \underline{\operatorname{dc}}(f) \geq \max_{p \in \mathbf{V}(f)} \left\lceil \frac{\operatorname{rank}(H_f(p))}{2} \right\rceil.
+    \end{equation*}
+    In particular, for every positive integer $m$, we have 
+    \begin{equation*}
+        \underline{\operatorname{dc}}(\operatorname{Perm}_m) \geq \left\lceil \frac{m^2}{2} \right\rceil.
+    \end{equation*}
+\end{corollary}
+\begin{proof}
+    Let $p \in \mathbf{V}(f)$ be arbitrary. Let $L_p \subset \mathbb{C}^N$ be a linear subspace such that $p+L_p \subset \mathbf{V}(f)$. Let $\dim L_p=a$, and let $\{v_1,\ldots,v_a\}$ be an ordered basis of $L_p$. Then we may extend it to an ordered basis $\{v_1,\ldots,v_a,w_1,\ldots,w_{N-a}\}$ of $\mathbb{C}^N$. With respect to this ordered basis, the Hessian matrix  $H_f(p)$ has the block form
+    \begin{equation*}
+        H_f(p)=\left[\begin{array}{c|c}
+            \mathbf{0}_{a \times a} & A \\ \hline \rule{0pt}{2.5ex}
+            A^T & B
+        \end{array}\right].
+    \end{equation*}
+    The rank of this matrix has the upper bound
+    \begin{equation*}
+        \operatorname{rank}(H_f(p)) \leq 2(N-a)=2\operatorname{codim} L_p.
+    \end{equation*}
+    Thus, by Theorem \ref{theorem: general theorem using affine linear subspaces}, the first assertion holds.
+
+    Now we prove the second assertion. If $m=1$, then it is obvious by the degree lower bound. For $m \geq 2$, choose the point 
+    \begin{equation}\label{eq: Mignon-Ressayre point}
+        A:=\begin{bmatrix}
+            1-m  & 1 & \cdots & 1\\
+            1 & 1 & \cdots & 1\\
+            \vdots & \vdots & \ddots & \vdots\\
+            1 & 1  & \cdots & 1
+        \end{bmatrix}_{m \times m}
+    \end{equation}
+    as in \cite{mignon2004quadratic}. Then $\operatorname{rank}(H_{\operatorname{Perm}_m}(A))=m^2$ by \cite[Lemmas 3.6 and 3.7]{mignon2004quadratic}. Thus, the second assertion also holds.
+\end{proof}
+
+We also prove Theorem \ref{main theorem 1: improved quadratic lower bound} using Theorem \ref{theorem: general theorem using affine linear subspaces}. For this, we first prove the following key lemma. 
+
+\begin{lemma}\label{lemma:key lemma}
+    Let $W \subset \mathbb{C}^N$ be a linear subspace. Assume that, for every $(w_1,\ldots,w_N) \in W$,
+    \begin{equation*}
+        \sum_{i=1}^N w_i=\sum_{i=1}^N w_i^2=\sum_{i=1}^N w_i^3=0.
+    \end{equation*}
+    Then
+    \begin{equation*}
+        \dim W \leq \left\lfloor  \frac{N-1}{3} \right\rfloor.
+    \end{equation*}
+\end{lemma}
+
+We prove this lemma using the following lemma, which has been used primarily in coding theory. For two vectors $v$ and $w$ in $\mathbb{C}^N$, let $v \circ w$ denote the Hadamard product (i.e., entry-wise product) of $v$ and $w$. For two linear subspaces $U,V \subseteq \mathbb{C}^N$, we let
+\begin{equation*}
+    U \circ V:=\operatorname{span}\langle u \circ v~|~u \in U,v \in V \rangle,
+\end{equation*}
+denote the linear span of all vectors of the form $u \circ v$ for $u \in U$ and $v \in V$, and we define the \emph{stabilizer} of $U$ under the Hadamard product, denoted by $\operatorname{St}(U)$, by
+\begin{equation*}
+    \operatorname{St}(U)=\{z \in \mathbb{C}^N~|~\mathbb{C}\langle z \rangle \circ U \subset U\}.
+\end{equation*}
+Obviously, $\operatorname{St}(U)$ is a $\mathbb{C}$-algebra containing a unit $\mathbf{1}$ under Hadamard product.
+
+\begin{lemma}[see {\cite[Theorem 3.3]{mirandola2015critical}}]\label{lemma:Kneser-type theorem for the Hadamard product}
+    Let $U,V \subseteq \mathbb{C}^N$ be linear subspaces. Then 
+    \begin{equation*}
+        \dim (U \circ V) \geq \dim U+\dim V-\dim \operatorname{St}(U \circ V).
+    \end{equation*}
+\end{lemma}
+
+\begin{proof}[Proof of Lemma \ref{lemma:key lemma}]
+    Consider the standard symmetric bilinear form $\langle~,~\rangle$ on $\mathbb{C}^N$ defined by $\langle v,w \rangle=\sum_{i=1}^N v_iw_i$. All orthogonal complements in this proof are taken with respect to this bilinear form. By the assumption, we have that $\langle \mathbf{1}, w\rangle=\langle w,w \rangle = \langle w \circ w, w \rangle=0$ for every $w \in W$. By the equalities $\langle v+w,v+w \rangle=0$ and $\langle (au+bv+cw)\circ (au+bv+cw), au+bv+cw \rangle=0$ for arbitrary $a,b,c \in \mathbb{C}$, we obtain that
+    \begin{equation}\label{eq:equalities from the assumption}
+        \langle \mathbf{1},w \rangle=\langle v, w \rangle=\langle u \circ v,w \rangle=0
+    \end{equation}
+    for each $u,v,w \in W$. Consider the following linear subspaces of $\mathbb{C}^N$:
+    \begin{equation*}
+        A:=\mathbb{C}\langle \mathbf{1} \rangle+W,~ B:=A \circ A,~C:=\operatorname{St}(B) \circ W,~\text{and}~D:=\operatorname{St}(B) \circ A.
+    \end{equation*}
+    We prove the following properties:
+    \begin{itemize}
+        \item [(\romannumeral1)] The bilinear form $\langle~,~\rangle$ is nondegenerate on any subalgebra containing $\mathbf{1}$;
+        \item [(\romannumeral2)] $W \subseteq C \subseteq B^{\perp}$;
+        \item [(\romannumeral3)] $D=\operatorname{St}(B) \oplus C$, in particular, $\dim D=\dim \operatorname{St}(B) + \dim C$;
+        \item [(\romannumeral4)] $D \circ D=B$.
+    \end{itemize}
+    Then, by Lemma \ref{lemma:Kneser-type theorem for the Hadamard product} and (\romannumeral3)-(\romannumeral4), we obtain that
+    \begin{equation*}
+        \dim B= \dim (D \circ D) \geq 2 \dim D-\dim \operatorname{St}(D \circ D)=\dim \operatorname{St}(B)+2 \dim C.
+    \end{equation*}
+    Thus, by this inequality and (\romannumeral1)-(\romannumeral2), we have that
+    \begin{equation*}
+        N \geq \dim B + \dim C \geq \dim \operatorname{St}(B) +3\dim C \geq 1 + 3 \dim W,
+    \end{equation*}
+    as desired. Now, it suffices to show (\romannumeral1)-(\romannumeral4).
+
+    (\romannumeral1) Let $V$ be a subalgebra of $\mathbb{C}^N$ containing $\mathbf{1} \in \mathbb{C}^N$. Since $\mathbf{1} \in V$, there is no coordinate on $\mathbb{C}^N$ which is identically zero on $V$. In this case, we say $V$ has \emph{full support}. Then $V=\mathbb{C}\langle \mathbf{1}_{I_1},\ldots,\mathbf{1}_{I_r}\rangle$ for a partition $[N]=I_1 \cup \cdots \cup I_r$; see \cite[Lemma 2.6]{mirandola2015critical}. In particular, $\dim V=r$ in this case. Thus, the bilinear form restricted to $V$ is represented by the diagonal matrix 
+    \begin{equation*}
+        \begin{bmatrix}
+            |I_1| & &\\
+            & \ddots & \\
+            & & |I_r|
+        \end{bmatrix}_{r \times r}
+    \end{equation*}
+    of full rank, and so it is nondegenerate.
+
+    (\romannumeral2) Since $\mathbf{1} \in \operatorname{St}(B)$, obviously $W \subseteq C$. Since $B=A \circ A=\mathbb{C} \langle \mathbf{1} \rangle+W+(W \circ W)$, we obtain $W \subseteq B^{\perp}$ by the equalities (\ref{eq:equalities from the assumption}). Hence, for all $s \in \operatorname{St}(B), w \in W$ and $b \in B$, we have $\langle s \circ w, b \rangle=\langle w, s \circ b \rangle=0$. Thus, $C \subseteq B^{\perp}$.
+
+    (\romannumeral3) Since $\mathbf{1} \in B$, we have $\operatorname{St}(B) \subseteq B$. Since $\operatorname{St}(B) \subseteq B$ and $C \subseteq B^{\perp}$, we have $C \subseteq \operatorname{St}(B)^{\perp}$. Hence, $\operatorname{St}(B) \cap C=0$ by (\romannumeral1). Since $D=\operatorname{St}(B) \circ A=\operatorname{St}(B)+C$, we have $D=\operatorname{St}(B) \oplus C$.
+
+    (\romannumeral4) $D \circ D=(\operatorname{St}(B) \circ \operatorname{St}(B)) \circ (A \circ A)$. Since $\mathbf{1} \in \operatorname{St}(B)$, we have $\operatorname{St}(B) \circ \operatorname{St}(B)=\operatorname{St}(B)$. Moreover, $A \circ A=B$ by the definition of $B$. Thus, we obtain $D \circ D=\operatorname{St}(B) \circ B=B$, since $\mathbf{1} \in \operatorname{St}(B)$ again.
+\end{proof}
+
+Now, we prove Theorem \ref{main theorem 1: improved quadratic lower bound} using Theorem \ref{theorem: general theorem using affine linear subspaces} and Lemma \ref{lemma:key lemma}. For a given $(m-1) \times (m-1)$ matrix $B$, let $\widetilde{B}$ denote the $m \times m$ matrix 
+\begin{equation*}
+    \widetilde{B}=\left[\begin{array}{c|c}
+            0 & \mathbf{0} \\ \hline
+            \mathbf{0} & B
+        \end{array}\right],
+\end{equation*}
+and let $B_{I,J}$ denote the submatrix of $B$ consisting of the rows indexed by $I$ and columns indexed by $J$ for given subsets $I,J \subseteq [m-1]$.
+
+\begin{proof}[Proof of Theorem \ref{main theorem 1: improved quadratic lower bound}]
+    Let $A$ be the point defined in (\ref{eq: Mignon-Ressayre point}). By \cite[Lemma 3.5]{mignon2004quadratic}, $A$ is a smooth point in $\mathbf{V}(\operatorname{Perm}_m)$. Write $T_A \operatorname{Perm}_m:=\ker((d\operatorname{Perm}_m)_A)\subseteq \mathbb{C}^{m^2}$ for the vector space of tangent directions, where $(d\operatorname{Perm}_m)_A$ denotes the differential of $\operatorname{Perm}_m$ at $A$. Since $A$ is a smooth point in the hypersurface $\mathbf{V}(\operatorname{Perm}_m) \subseteq \mathbb{C}^{m^2}$, we have that $\dim T_A \operatorname{Perm}_m=m^2-1$.
+    Let 
+    \begin{equation}\label{eq:K}
+        K=\left\{\widetilde{B} \in \mathbb{C}^{m \times m}~\middle|~B \in \mathbb{C}^{(m-1)\times (m-1)},~B \cdot \mathbf{1}_{(m-1)\times 1}=\mathbf{0}_{(m-1) \times 1},~\mathbf{1}_{1 \times (m-1)}\cdot B=\mathbf{0}_{1 \times (m-1)}\right\}.
+    \end{equation}
+    Then $\dim K=(m-2)^2$. Since $\frac{\partial \operatorname{Perm}_m}{\partial x_{ij}}(A)=-(m-2)!$ for all $2 \leq i,j \leq m$ by \cite[Lemma 3.5]{mignon2004quadratic}, we obtain that 
+    \begin{equation*}
+        d(\operatorname{Perm}_m)_A(\tilde{B})=-(m-2)! \cdot \sum_{i,j=1}^{m-1}b_{ij}=0,
+    \end{equation*}
+    for each $B=[b_{ij}]_{1 \leq i,j \leq m-1}$ such that $\widetilde{B} \in K$. Hence, $K \subseteq T_A \operatorname{Perm}_m$.
+
+    Assume that $\underline{\operatorname{dc}}(\operatorname{Perm}_m)=n$. By Theorem \ref{theorem: general theorem using affine linear subspaces}, there exists a linear subspace $L_A$ such that $A+L_A \subset \mathbf{V}(\operatorname{Perm}_m)$ and $\operatorname{codim} L_A \leq n$. Since $A+L_A \subset \mathbf{V}(\operatorname{Perm}_m)$, we have $L_A \subseteq T_A\operatorname{Perm}_m$. Let $W_A=L_A \cap K$. Since $L_A \cup K \subseteq T_A\operatorname{Perm}_m$, we have that 
+    \begin{equation*}
+    \begin{aligned}
+        \dim W_A &\geq \dim L_A + \dim K - \dim T_A\operatorname{Perm}_m \\
+        &\geq (m^2-n)+(m-2)^2-(m^2-1)\\
+        &=(m-2)^2+1-n.
+    \end{aligned}
+    \end{equation*}
+    Now, it suffices to show
+    \begin{equation*}
+        \dim W_A \leq \left\lfloor \frac{m(m-2)}{3} \right\rfloor,
+    \end{equation*}
+    since this upper bound implies
+    \begin{equation*}
+        \underline{\operatorname{dc}}(\operatorname{Perm}_m)=n \geq (m-2)^2+1-\left\lfloor \frac{m(m-2)}{3} \right\rfloor=\left\lceil \frac{2(m-2)(m-3)}{3} \right\rceil+1.
+    \end{equation*}
+
+    Let $\widetilde{B} \in W_A=L_A \cap K$, where $B=[b_{ij}]_{1 \leq i,j \leq m-1}$. For any $t \in \mathbb{C}$, since $A+t\widetilde{B} \in A+L_A \subset \mathbf{V}(\operatorname{Perm}_m)$, we have that
+    \begin{equation*}
+        \begin{aligned}
+            0&=\operatorname{perm}(A+t\widetilde{B})\\
+            &=-\sum_{k=1}^{m-1}k \cdot (m-1-k)!\left(\sum_{\substack{{I,J \subseteq [m-1]}\\{|I|=|J|=k}}}\operatorname{perm}(B_{I,J})\right)t^k\\
+            &=-(m-2)!\left(\sum_{1 \leq i,j \leq m-1}b_{ij}\right)t\\
+            &\quad-2(m-3)!\cdot\frac{1}{2}\left(\sum_{\substack{{1 \leq i \neq k \leq m-1}\\ {1 \leq j \neq l \leq m-1}}}b_{ij}b_{kl}\right)t^2\\
+            &\quad-3(m-4)!\cdot\frac{1}{6}\left(\sum_{\mathcal{I}_3}b_{i_1j_1}b_{i_2j_2}b_{i_3j_3}\right)t^3+O(t^4),
+        \end{aligned}
+    \end{equation*}
+    where $\mathcal{I}_3:=\{(i_1,i_2,i_3,j_1,j_2,j_3)~|~1 \leq i_1,i_2,i_3 \leq m-1~\text{are pairwise distinct},~1\leq j_1,j_2,j_3\leq m-1~\text{are pairwise distinct}\}$. The second equality is obtained as follows: we may obtain $t^k$ only by picking $tb_{ij}$ on each entry of $(A+t\widetilde{B})_{I',J'}$ where $I',J' \subseteq \{2,3,\ldots,m\}$, and picking the constant on each entry of $(A+t\widetilde{B})_{[m] \setminus I',[m] \setminus J'}$. For example, if $I'=J'=\{2,\ldots,k+1\}$, i.e., $I=J=[k]$, then we have a $t^k$ term
+    \begin{equation*}
+    \begin{aligned}
+        &\operatorname{perm}\left(\begin{bmatrix}
+            tb_{11} & \cdots & tb_{1k}\\
+            \vdots & \ddots & \vdots\\
+            tb_{k1} & \cdots & tb_{kk}
+        \end{bmatrix}\right) \cdot \operatorname{perm}\left(\begin{bmatrix}
+            1-m & 1 & \cdots & 1\\
+            1 & 1 & \cdots & 1\\
+            \vdots & \vdots & \ddots & \vdots\\
+            1 & 1& \cdots & 1
+        \end{bmatrix}_{(m-k)\times (m-k)}\right)\\
+        &=-k\cdot (m-1-k)! \operatorname{perm}(B_{[k],[k]})t^k.
+    \end{aligned}
+    \end{equation*}
+    
+    Here, 
+    \begin{equation*}
+        \begin{aligned}
+            \sum_{\substack{{1 \leq i \neq k \leq m-1}\\ {1 \leq j \neq l \leq m-1}}}b_{ij}b_{kl}&=\sum_{1 \leq i,j \leq m-1}b_{ij}\left(\sum_{\substack{{k \in [m-1] \setminus \{i\}}\\{l \in [m-1] \setminus \{j\}}}}b_{kl}\right)\\
+            &=\sum_{1 \leq i,j \leq m-1}b_{ij}\left(\sum_{1 \leq k,l \leq m-1}b_{kl}-\sum_{1 \leq l \leq m-1}b_{il}-\sum_{1 \leq k \leq m-1} b_{kj}~+b_{ij}\right)\\
+            &=\sum_{1 \leq i,j \leq m-1} b_{ij}^2
+        \end{aligned}
+    \end{equation*}
+    and 
+    \begin{equation*}
+        \begin{aligned}
+            \sum_{\mathcal{I}_3}b_{i_1j_1}b_{i_2j_2}b_{i_3j_3}&=\sum_{\substack{{1 \leq i_1,i_2,i_3 \leq m-1} \\ {\text{pairwise distinct}}}} \left(\sum_{1 \leq j_1,j_2,j_3 \leq m-1} b_{i_1j_1}b_{i_2j_2}b_{i_3j_3} - \sum_{1 \leq j,l \leq m-1} b_{i_1j}b_{i_2j}b_{i_3l}\right.\\
+            &\qquad\qquad\qquad\qquad-\sum_{1 \leq j,l \leq m-1}b_{i_1j}b_{i_2l}b_{i_3j}-\sum_{1 \leq j,l \leq m-1}b_{i_1l}b_{i_2j}b_{i_3j}\\
+            &\left.\qquad\qquad\qquad\qquad+2\sum_{1 \leq j \leq m-1}b_{i_1j}b_{i_2j}b_{i_3j}\right)\\
+            &=2\sum_{1 \leq j \leq m-1}\sum_{\substack{{1 \leq i_1,i_2,i_3 \leq m-1} \\ {\text{pairwise distinct}}}}b_{i_1j}b_{i_2j}b_{i_3j}\\
+            &=2\sum_{1 \leq j \leq m-1}\left(\sum_{1 \leq i_1,i_2,i_3 \leq m-1}b_{i_1j}b_{i_2j}b_{i_3j}-\sum_{1 \leq i,l \leq m-1} b_{ij}b_{ij}b_{lj}\right.\\
+            &\qquad\qquad\qquad\qquad-\sum_{1 \leq i,l \leq m-1}b_{ij}b_{lj}b_{ij}-\sum_{1 \leq i,l \leq m-1}b_{lj}b_{ij}b_{ij}\\
+            &\left.\qquad\qquad\qquad\qquad+2\sum_{1 \leq i \leq m-1}b_{ij}b_{ij}b_{ij}\right)\\
+            &=4\sum_{1 \leq i,j \leq m-1} b_{ij}^3.
+        \end{aligned}
+    \end{equation*}
+    Therefore, every $B=[b_{ij}]_{1 \leq i,j \leq m-1}$ such that $\widetilde{B} \in W_A$ satisfies 
+    \begin{equation*}
+        \sum_{1\leq i,j \leq m-1} b_{ij}=\sum_{1\leq i,j \leq m-1} b_{ij}^2=\sum_{1\leq i,j \leq m-1} b_{ij}^3=0.
+    \end{equation*}
+    By Lemma \ref{lemma:key lemma}, we have $\dim W_A \leq \left\lfloor \frac{(m-1)^2-1}{3} \right\rfloor= \left\lfloor \frac{m(m-2)}{3} \right\rfloor$.
+\end{proof}
+
+\subsection{Barrier result}
+
+The lower bound on $\underline{\operatorname{dc}}(\operatorname{Perm}_m)$ obtainable by Theorem \ref{theorem: general theorem using affine linear subspaces} is obviously at most $m^2$, which is the dimension of the ambient affine space. The lower bound $\underline{\operatorname{dc}}(\operatorname{Perm}_m) \geq m^2$ may be obtained only if we find a point $p \in \mathbf{V}(\operatorname{Perm}_m)$ such that there is no nonzero subspace $L_p \subset \mathbb{C}^{m^2}$ satisfying $p+L_p \subset \mathbf{V}(\operatorname{Perm}_m)$. Since $\underline{\operatorname{dc}}(\operatorname{Perm}_m)\leq 2^{m}-1$ (see Section \ref{subsubsection: Permanent}), this does not happen for $2 \leq m \leq 4$.
+
+We prove a barrier result in a more restricted setting. Let $n=\underline{\operatorname{dc}}(\operatorname{Perm}_m)$. Let $A$ be the point defined in (\ref{eq: Mignon-Ressayre point}). For each positive integer $k$, define a function $T_k:\mathbb{C}^{m \times m} \rightarrow \mathbb{C}$ by
+\begin{equation*}
+    T_k(X) = [t^k](\operatorname{perm}(A+tX))
+\end{equation*}
+for each $X \in \mathbb{C}^{m \times m}$, where $[t^k](f(t))$ denotes the coefficient of $t^k$ in a univariate polynomial $f(t)$. By Theorem \ref{theorem: general theorem using affine linear subspaces}, there exists a linear subspace $L_A$ such that $A+L_A \subset \mathbf{V}(\operatorname{Perm}_m)$ and $\operatorname{codim} L_A \leq n$. The condition $A+L_A \subset \mathbf{V}(\operatorname{Perm}_m)$ implies that
+\begin{equation*}
+    T_k|_{L_A} \equiv 0~\text{for every positive integer}~k.
+\end{equation*}
+In the proof of Theorem \ref{main theorem 1: improved quadratic lower bound}, we only used $T_1,T_2$ and $T_3$. In other words, we only used the $3$-jet condition. Let 
+\begin{equation*}
+    D_3(m)=\max\{\dim H~|~H \subseteq \mathbb{C}^{m^2}~\text{is a linear subspace such that}~T_1|_H = T_2|_H = T_3|_H \equiv 0\}.
+\end{equation*}
+Then we have 
+\begin{equation*}
+    B_3(m):=m^2-D_3(m) \leq n
+\end{equation*}
+by Theorem \ref{theorem: general theorem using affine linear subspaces}. The value $B_3(m)$ is the best lower bound obtainable by using Theorem \ref{theorem: general theorem using affine linear subspaces} together with the point $p=A$ and the $3$-jet condition. The following proposition shows that the leading coefficient $\frac{2}{3}$ in Theorem \ref{main theorem 1: improved quadratic lower bound} is optimal for the method based on the $3$-jet condition at the chosen point $A$.
+
+\begin{proposition}[Barrier]\label{proposition: barrier of linear subspaces method}
+    With the notation as above,
+    \begin{equation*}
+        B_3(m) \leq \frac{2}{3}m^2+O(m).
+    \end{equation*}
+\end{proposition}
+\begin{proof}
+    It suffices to consider $m \geq 4$. We construct a linear subspace $W \subseteq \mathbb{C}^{m^2}$ such that $T_1|_{W}=T_2|_{W}=T_3|_{W} \equiv 0$ and $\dim W \geq \left\lfloor \frac{(m-1)^2-1}{3} \right\rfloor-2m+4$. Then $D_3(m) \geq \left\lfloor \frac{(m-1)^2-1}{3} \right\rfloor-2m+4$, and so the assertion holds. 
+
+    Let $K$ be the linear subspace in $\mathbb{C}^{m \times m}$ defined by (\ref{eq:K}) in the proof of Theorem \ref{main theorem 1: improved quadratic lower bound}. Let $B=[b_{ij}]_{1 \leq i,j \leq m-1} \in \mathbb{C}^{(m-1) \times (m-1)}$ such that $\widetilde{B} \in K$. By the proof of Theorem \ref{main theorem 1: improved quadratic lower bound}, for 
+    \begin{equation*}
+        S(B):=\sum_{1 \leq i,j \leq m-1}b_{ij},~~Q(B):=\sum_{1 \leq i,j \leq m-1}b_{ij}^2,~~\text{and}~~C(B):=\sum_{1 \leq i,j \leq m-1}b_{ij}^3,
+    \end{equation*}
+    the conditions $T_1(\widetilde{B})=T_2(\widetilde{B})=T_3(\widetilde{B})=0$ are equivalent to $S(B)=Q(B)=C(B)=0$.
+
+    Fix an order on the coordinates on $\mathbb{C}^{(m-1) \times (m-1)}$. For $1 \leq l \leq (m-1)^2-3$, assume that $L$ is a linear subspace in $\mathbb{C}^{(m-1)^2}$ such that the last $(m-1)^2-l$ entries of a vector in $L$ are zero and $S|_L=Q|_L=C|_L \equiv 0$. We claim that there exists $z \in \mathbb{C}^{(m-1)^2} \setminus L$ such that the linear subspace $L':=L \oplus \mathbb{C}\langle z \rangle \subseteq \mathbb{C}^{(m-1)^2}$ with dimension $\dim L+1$ satisfies $S|_{L'}=Q|_{L'}=C|_{L'} \equiv 0$. Let $p=(b_1,\ldots,b_l,0,\ldots,0) \in L$. For $(s,u,v,w) \in \mathbb{C}^4$, let
+    \begin{equation*}
+        p'_{(s,u,v,w)}=(b_1+s,\ldots,b_l+s,u,v,w,0,\ldots,0) \in \mathbb{C}^{(m-1)^2}.
+    \end{equation*}
+    Then $S\left(p'_{(s,u,v,w)}\right)=Q\left(p'_{(s,u,v,w)}\right)=C\left(p'_{(s,u,v,w)}\right)=0$ if and only if 
+    \begin{equation}\label{eq:equivalent system}
+        \begin{cases}
+            ls+u+v+w=0\\
+            ls^2+u^2+v^2+w^2=0\\
+            ls^3+u^3+v^3+w^3=0.
+        \end{cases}
+    \end{equation}
+    The first equation of the system (\ref{eq:equivalent system}) is linear, and so there exists a solution of this system if and only if there exists a solution in $\mathbb{P}^2$ of a system consisting of the second and third polynomial equations. Thus, by B\'ezout's theorem, the system (\ref{eq:equivalent system}) always has a solution in $\mathbb{P}^3$, and hence has a nonzero solution in $\mathbb{C}^4$, say $(s_0,u_0,v_0,w_0)$. Then the point
+    \begin{equation*}
+        z:=(\underbrace{s_0,\ldots,s_0}_l,u_0,v_0,w_0,0,\ldots,0) \in \mathbb{C}^{(m-1)^2}
+    \end{equation*}
+    is not in $L$, and $L'=L \oplus \mathbb{C}\langle z \rangle$ satisfies $S|_{L'}=Q|_{L'}=C|_{L'} \equiv 0$. Thus, the claim is true.
+
+    Let $d=\left\lfloor \frac{(m-1)^2-1}{3} \right\rfloor$. Using the claim $d$ times starting from $L_0:=\{0\}$, we obtain a linear subspace $L_d \subset \mathbb{C}^{(m-1)^2}$ such that $\dim L_d=d$ and $S|_{L_d}=Q|_{L_d}=C|_{L_d} \equiv 0$. Let $\widetilde{L}_d:=\{\widetilde{M}~|~M \in L_d\}$. Then $W:=\widetilde{L}_d \cap K \subseteq \mathbb{C}^{m^2}$ is a linear subspace with the required properties, because the intersection with $K$ gives $2(m-2)$ linear conditions.
+\end{proof}
+
+\section{Lower bound via Hessian rank loci}\label{section: Lower bound via Hessian rank loci}
+
+In this section, we prove Theorems \ref{theorem: general theorem using Hessian rank loci} and \ref{main theorem 2: universal polynomial for chow decompositions}. Moreover, we discuss the determinantal complexity of a general cubic using $\operatorname{dc}(F_{r,d})$ and the Chow rank of a general cubic. This approach improves the known upper bound on the determinantal complexity of a general cubic for some number of variables. Furthermore, we discuss a barrier result of the Hessian rank loci approach.
+
+\subsection{Proof of Theorem \ref{theorem: general theorem using Hessian rank loci}}\label{subsection: proof of the general theorem using Hessian rank loci}
+
+As noted in Section \ref{subsubsection: Introduction Lower bound via Hessian rank loci}, Theorem \ref{theorem: general theorem using Hessian rank loci} was motivated by the following well-known theorem.
+
+\begin{theorem}[see {\cite[Theorem 1]{alper2017lower}}]\label{theorem:lower bound via singular locus}
+    Let $f \in \mathbb{C}[x_1,\ldots,x_N]_d$ with $d \geq 3$. If $\operatorname{codim} \operatorname{Sing}(f)>4$, then
+    \begin{equation*}
+        \operatorname{dc}(f) \geq \operatorname{codim}(\operatorname{Sing}(f)) +1.
+    \end{equation*}
+\end{theorem}
+
+When we prove Theorem \ref{theorem: general theorem using Hessian rank loci}, we follow the proof of this theorem up to a certain point. In addition, we also use this theorem when we prove the part (\romannumeral3) of Theorem \ref{main theorem 2: universal polynomial for chow decompositions}.
+
+We introduce some lemmas needed to prove Theorem \ref{theorem: general theorem using Hessian rank loci}.
+
+\begin{lemma}[see {\cite[Proposition 1]{alper2017lower}}]\label{lemma:rank of constant part}
+    Let $f \in \mathbb{C}[x_1,\ldots,x_N]_d$ with $d \geq 2$. Assume that $\operatorname{codim}\operatorname{Sing}(f)>4$. If $M$ is an $n \times n$ determinantal representation for $f$, then $\operatorname{Im}(M) \cap \operatorname{Sing}(\operatorname{Det}_n)=\emptyset$. In particular, $\operatorname{rank}(M(\mathbf{0}))=n-1$.
+\end{lemma}
+
+\begin{lemma}[see the proof of {\cite[Theorem 3.1]{chatterjee2024determinants}}]\label{lemma:ABP theorem} 
+Let $f \in \mathbb{C}[x_1,\ldots,x_N]_d$ with $d \geq 2$. Assume that
+\begin{equation*}
+    M:=\left[\begin{array}{c|c}
+        a & b \\ \hline
+        c & I_{n-1}-D
+    \end{array}\right]
+\end{equation*}
+is an $n \times n$ determinantal representation of $f$, where the entries of $a,b,c$ and $D$ are homogeneous linear forms. Then $bD^jc=0$ for all $0 \leq j\leq d-3$, and $f=-bD^{d-2}c$.
+\end{lemma}
+
+Now, we prove Theorem \ref{theorem: general theorem using Hessian rank loci}.
+
+\begin{proof}[Proof of Theorem \ref{theorem: general theorem using Hessian rank loci}]
+    Assume that $\operatorname{dc}(f)=n$ and $M$ is an $n \times n$ determinantal representation for $f$. By Lemma \ref{lemma:rank of constant part}, we have $\operatorname{rank}(M(\mathbf{0}))=n-1$. By multiplying $M$ by invertible matrices, we may assume that
+    \begin{equation*}
+        M(\mathbf{0})=\left[\begin{array}{c|c}
+            0 & \mathbf{0}  \\ \hline
+            \mathbf{0} & I_{n-1}
+        \end{array}\right].
+    \end{equation*}
+     Then $M=M(\mathbf{0})+Z$ for some matrix $Z=[Z_{ij}]_{1 \leq i,j \leq n}$ of homogeneous linear forms. Since $f=\det(M(\mathbf{0})+Z)$ is a homogeneous polynomial of degree $d \geq 4$, we have
+    \begin{equation*}
+        Z_{11}= 0~\text{and}~\sum_{j=2}^n Z_{1j}Z_{j1}=0.
+    \end{equation*}
+    Hence, we may write 
+    \begin{equation*}
+        M=\left[\begin{array}{c|c}
+             0 & b  \\ \hline
+             c& I_{n-1}-D
+        \end{array}\right]
+    \end{equation*}
+    where the entries of $b,c$ and $D$ are homogeneous linear forms, and $b\cdot c=0$. 
+    
+    Let $\mathcal{I} \subset \mathbb{C}[x_1,\ldots,x_N]$ be the ideal generated by entries of $b$ and $c$. Since $Z_{11}=0$, every summand of $f=\det(M(\mathbf{0})+Z)$ is divisible by a product of two elements of $\mathcal{I}$. That is, $f \in \mathcal{I}^2$. This implies $\frac{\partial f}{\partial x_i} \in \mathcal{I}$ for each $i \in [N]$. Hence, $\mathbf{V}(\mathcal{I}) \subseteq \operatorname{Sing}(f)$. Let
+    \begin{equation*}
+        k:=n-1-\operatorname{codim}\mathbf{V}(\mathcal{I}).
+    \end{equation*}
+    We show that $k \geq 0$. Consider the linear map 
+    \begin{equation*}
+        \varphi:\mathbb{C}^N \rightarrow \mathbb{C}^{2(n-1)},~\mathbf{x} \mapsto (Z_{12}(\mathbf{x}),\ldots,Z_{1n}(\mathbf{x}),Z_{21}(\mathbf{x}),\ldots,Z_{n1}(\mathbf{x}))
+    \end{equation*}
+    so that $\mathbf{V}(\mathcal{I})=\ker \varphi$. Then $\operatorname{codim} \mathbf{V}(\mathcal{I})=\operatorname{rank}(\varphi)$. Since $\operatorname{Im}(\varphi)$ is a linear subspace contained in the nondegenerate quadric $\mathbf{V}(\sum_{j=2}^nw_{1j}w_{j1}) \subset \mathbb{C}^{2(n-1)}$ where $w_{1j},w_{j1}$ (for $j=2,\ldots,n$) are the coordinates on $\mathbb{C}^{2(n-1)}$, we obtain $\operatorname{rank}(\varphi)=\dim \operatorname{Im}(\varphi) \leq n-1$; see \cite[Lecture 22]{harris2013algebraic}. Hence, $k \geq 0$.
+    
+    We will prove that 
+    \begin{equation}\label{eq:tentative goal}
+        \mathbf{V}(\mathcal{I}) \subseteq \{p \in \mathbb{C}^N~|~\operatorname{rank}(H_f(p)) \leq 2k\}.
+    \end{equation}
+    Since $\mathbf{V}(\mathcal{I}) \subseteq \operatorname{Sing}(f)$, we obtain $\mathbf{V}(\mathcal{I}) \subseteq \mathcal{H}_{2k}(f)$, and so
+    \begin{equation*}
+        \operatorname{codim}\mathbf{V}(\mathcal{I}) \geq \operatorname{codim} \mathcal{H}_{2k}(f).
+    \end{equation*}
+    Therefore, we have
+    \begin{equation*}
+    \begin{aligned}
+        \operatorname{dc}(f)=n&=1+k+\operatorname{codim}\mathbf{V}(\mathcal{I}) \\
+        &\geq 1+k+\operatorname{codim}\mathcal{H}_{2k}(f)\\
+        &\geq 1+\min_{k \geq 0} \{k+\operatorname{codim}\mathcal{H}_{2k}(f)\}.
+    \end{aligned} 
+    \end{equation*}
+    It suffices to show the inclusion (\ref{eq:tentative goal}).
+
+    Let $p \in \mathbf{V}(\mathcal{I})$. Then 
+    \begin{equation*}
+        \begin{aligned}
+            f(p+t\mathbf{x})&=\det\left[\begin{array}{c|c}
+             0 & b(p+t\mathbf{x})  \\ \hline
+             c(p+t\mathbf{x})& I_{n-1}-D(p+t\mathbf{x})
+        \end{array}\right]\\
+        &=-t^2b(\mathbf{x})\operatorname{adj}(I_{n-1}-D(p)-tD(\mathbf{x}))c(\mathbf{x})\\
+        &=-t^2b(\mathbf{x})(\operatorname{adj}(J)+O(t))c(\mathbf{x}),
+        \end{aligned}
+    \end{equation*}
+    where $J:=I_{n-1}-D(p)$. The second equality follows from the Schur complement formula. Comparing the coefficients of $t^2$ on both sides gives
+    \begin{equation*}
+        \frac{1}{2}H_f(p)(\mathbf{x},\mathbf{x})=-b(\mathbf{x})\operatorname{adj}(J)c(\mathbf{x}),
+    \end{equation*}
+    where $H_f(p)(\mathbf{x},\mathbf{x})$ denotes the quadratic form defined by the Hessian matrix $H_f(p)$. By Lemma \ref{lemma:rank of constant part}, the matrix $J \in \mathbb{C}^{(n-1)\times (n-1)}$ is invertible, and so $\operatorname{adj}(J)=\det(J)\cdot J^{-1}$. Choose matrices $B \in \mathbb{C}^{N \times (n-1)}$ and $C \in \mathbb{C}^{(n-1) \times N}$ such that $b(\mathbf{x})=[x_1~\cdots~x_N]\cdot B$ and $c(\mathbf{x})=C\cdot [x_1~\cdots~x_N]^T$, and set $R:=BJ^{-1}C$. Then
+    \begin{equation*}
+        \operatorname{rank}(H_f(p))=\operatorname{rank}(R+R^T).
+    \end{equation*}
+
+    Let $Q:\mathbb{C}^{1 \times (n-1)} \times \mathbb{C}^{(n-1) \times 1} \times \mathbb{C}^N \rightarrow \mathbb{C}$ be a quadratic form defined by
+    \begin{equation}\label{eq:desired quadratic form}
+        Q(\mathbf{u},\mathbf{v},\mathbf{x})=\mathbf{u}\cdot J\cdot \mathbf{v}+b(\mathbf{x})\cdot \mathbf{v}+\mathbf{u}\cdot c(\mathbf{x}).
+    \end{equation}
+    Let $L:=\operatorname{Im}(\varphi) \times \mathbb{C}^N \subseteq \mathbb{C}^{2(n-1)} \times \mathbb{C}^N$ so that $\dim L=\dim (\operatorname{Im}(\varphi))+N$. We prove
+    \begin{equation}\label{eq:vanishing of Q}
+        Q|_L \equiv 0.
+    \end{equation}
+    A general element of $L$ has the form $(b(\mathbf{y}),c(\mathbf{y}),\mathbf{x})$. Polarizing the identity $b(\mathbf{x})c(\mathbf{x})=0$ gives $b(\mathbf{x})c(\mathbf{y})+b(\mathbf{y})c(\mathbf{x})=0$. Since $d \geq 4$, Lemma \ref{lemma:ABP theorem} also gives $b(\mathbf{y})D(\mathbf{y})c(\mathbf{y})=0$. Applying this identity to $\mathbf{y}+p$, we obtain $b(\mathbf{y})D(p)c(\mathbf{y})=0$. Hence, $b(\mathbf{y})\cdot J\cdot c(\mathbf{y})=0$. Thus,
+    \begin{equation*}
+        Q(b(\mathbf{y}),c(\mathbf{y}),\mathbf{x})=b(\mathbf{y})\cdot J \cdot c(\mathbf{y})+b(\mathbf{x})\cdot c(\mathbf{y})+b(\mathbf{y}) \cdot c(\mathbf{x})=0.
+    \end{equation*}
+    That is, (\ref{eq:vanishing of Q}) holds.
+    
+    By (\ref{eq:vanishing of Q}), the symmetric matrix representing $Q$, in a basis extending a basis of $L$, has a zero principal block of size $\dim L$. Therefore,
+    \begin{equation}\label{eq:rank of Q(1)}
+        \operatorname{rank}(Q) \leq 2 \cdot \operatorname{codim} L= 4(n-1)-2\cdot\dim(\operatorname{Im}(\varphi)).
+    \end{equation}
+    On the other hand, the invertible linear change of coordinates 
+    \begin{equation*}
+        \begin{cases}
+            \mathbf{u}':=\mathbf{u}+b(\mathbf{x})\cdot J^{-1},\\
+            \mathbf{v}':=\mathbf{v}+J^{-1}\cdot c(\mathbf{x}),\\
+            \mathbf{x}':=\mathbf{x}
+        \end{cases}
+    \end{equation*} 
+    implies
+    \begin{equation*}
+    \begin{aligned}
+        Q(\mathbf{u},\mathbf{v},\mathbf{x})&=(\mathbf{u}+b(\mathbf{x})\cdot J^{-1})\cdot J\cdot (\mathbf{v}+J^{-1}\cdot c(\mathbf{x}))-b(\mathbf{x})\cdot J^{-1} \cdot c(\mathbf{x})\\
+        &=\mathbf{u}'J\mathbf{v}'-b(\mathbf{x}')\cdot J^{-1} \cdot c(\mathbf{x}'). 
+    \end{aligned}
+    \end{equation*}
+    Hence, $Q$ has the following block matrix representation
+    \begin{equation*}
+        \begin{bmatrix}
+           \mathbf{0} & \frac{1}{2}J & \mathbf{0}\\
+            \frac{1}{2}J^T & \mathbf{0} & \mathbf{0}\\
+            \mathbf{0} & \mathbf{0} & -\frac{1}{2}(R+R^T)
+        \end{bmatrix}.
+    \end{equation*}
+    Therefore, we have
+    \begin{equation}\label{eq:rank of Q(2)}
+        \operatorname{rank}(Q)=2\cdot \operatorname{rank}(J)+\operatorname{rank}(R+R^T)=2(n-1)+\operatorname{rank}(H_f(p)).
+    \end{equation}
+    Combining (\ref{eq:rank of Q(1)}) and (\ref{eq:rank of Q(2)}), we obtain
+    \begin{equation*}
+        \operatorname{rank}(H_f(p)) \leq 2(n-1-\operatorname{codim} \mathbf{V}(\mathcal{I}))=2k.
+    \end{equation*}
+    Since $p \in \mathbf{V}(\mathcal{I})$ was arbitrary, the inclusion (\ref{eq:tentative goal}) holds.
+\end{proof}
+
+\begin{remark}
+    From the part (\ref{eq:tentative goal}) in proof above, we also obtain 
+    \begin{equation*}
+        \operatorname{dc}(f) \geq 1+\min_{k \geq 0} \{k+\operatorname{codim}\{p \in \mathbb{C}^N~|~\operatorname{rank}(H_f(p)) \leq 2k\}\},
+    \end{equation*}
+    but this lower bound is always smaller than equal to the lower bound in Theorem \ref{theorem: general theorem using Hessian rank loci}.
+\end{remark}
+
+\subsection{Application to the universal polynomials for Chow decompositions}\label{subsection: Application to the universal polynomials for Chow decompositions}
+
+We discuss the determinantal complexity of the universal polynomials $F_{r,d}$ for Chow decompositions, which is described in (\ref{eq:universal polynomials for Chow decompositions}).
+
+\begin{lemma}\label{lemma:determinantal representation of Chow decomposition}
+    For all $r \geq 1$ and $d \geq 2$, $\operatorname{dc}(F_{r,d}) \leq (d-1)r+1$.
+\end{lemma}
+\begin{proof}
+    Let $r \geq 1$.  For each $i \in [r]$, set $D_i:=\mathbf{0}_{1 \times 1}$ if $d=2$, and let $D_i$ be the $(d-1) \times (d-1)$ matrix
+    \begin{equation*}
+        D_i=\begin{bmatrix}
+            0 & x_{i2} & & & \\
+             & 0 & x_{i3} & & \\
+              & & \ddots & \ddots \\
+              & & & \ddots & x_{i(d-1)}\\
+              & & & & 0
+        \end{bmatrix},
+    \end{equation*}
+    if $d \geq 3$. In addition, for each $i \in [r]$, let $b_i:=[x_{i1}]_{1 \times 1}$ and $c_i:=[x_{id}]_{1 \times 1}$ if $d=2$, and let $b_i:=[x_{i1}~0~\cdots~0]_{1 \times (d-1)}$ and $c_i:=[0~\cdots~0~x_{id}]_{1 \times (d-1)}$ if $d \geq 3$. Let $D$ be the block diagonal matrix
+    \begin{equation*}
+        D=\begin{bmatrix}
+            D_1 & & & \\
+            & D_2 & & \\
+            & & \ddots & \\
+            & & & D_r
+        \end{bmatrix},
+    \end{equation*}
+    and set $b:=[~b_1~|~b_2~|~\cdots~|~b_r~]$ and $c:=[~c_1~|~c_2~|~\cdots~|~c_r~]$. 
+    Consider the square matrix
+    \begin{equation*}
+        M:=\left[\begin{array}{c|c}
+            0 & -b  \\ \hline \rule{0pt}{2.5ex}
+            c^T & I_{(d-1)r}-D
+        \end{array}\right]
+    \end{equation*}
+    of size $(d-1)r+1$. Since $\det(I_{(d-1)r}-D)=1$, the matrix $I_{(d-1)r}-D$ is invertible. By the Schur complement formula, we have 
+    \begin{equation*}
+        \det M=b\cdot (I_{(d-1)r}-D)^{-1}\cdot c^T.
+    \end{equation*}
+    If $d=2$, then we obtain $\det M=b\cdot c^T=F_{r,2}$. Assume that $d \geq 3$. We note that $(I_{(d-1)r}-D)^{-1}=I_{(d-1)r}+D+D^2+D^3+\cdots$ over the formal power series ring $\mathbb{C}[[\mathbf{x}]]$. Since $D^{d-1}=\mathbf{0}$, we have 
+    \begin{equation*}
+        (I_{(d-1)r}-D)^{-1}=I_{(d-1)r}+D+\cdots+D^{d-2}.
+    \end{equation*}
+    Moreover, $bD^jc^T=0$ for all $0 \leq j <d-2$. Therefore, we have
+    \begin{equation*}
+        \det M=bD^{d-2}c^T=F_{r,d}.
+    \end{equation*}
+    Since the size of $M$ is $(d-1)r+1$, we have $\operatorname{dc}(F_{r,d}) \leq (d-1)r+1$.
+\end{proof}
+
+\begin{lemma}\label{lemma:partial derivatives and Hessians of the universal polynomials}
+    Let $r \geq 1$ and $d \geq 2$. Then
+    \begin{equation*}
+        \frac{\partial}{\partial x_{ij}}F_{r,d}=\prod_{s \in [d] \setminus \{j\}}x_{is}
+    \end{equation*}
+    and
+    \begin{equation*}
+        \frac{\partial}{\partial x_{ij}}\frac{\partial}{\partial x_{kl}}F_{r,d}=\begin{cases}
+            0 & \text{if}~i \neq k,\\
+            0 & \text{if}~i=k~\text{and}~j=l,\\
+            \prod_{s \in [d] \setminus \{j,l\}} x_{is} & \text{if}~i=k~\text{and}~j \neq l,
+        \end{cases}
+    \end{equation*}
+    for each $i,k \in [r]$ and $j,l \in [d]$.
+\end{lemma}
+\begin{proof}
+    Any pair of monomials of $F_{r,d}$ does not share any variable, and so the assertions follow from straightforward computations.
+\end{proof}
+
+We also obtain that $F_{r,d}$ is concise by this lemma.
+
+\begin{proposition}\label{proposition: efficient asymptotic lower bound for chow}
+For all $r \geq 1$ and $d \geq 2$,
+\begin{equation*}
+    \left\lceil \frac{rd}{2} \right\rceil \leq \underline{\operatorname{dc}}(F_{r,d}) \leq \operatorname{dc}(F_{r,d}) \leq (d-1)r+1.
+\end{equation*}
+\end{proposition}
+\begin{proof}
+    If $r=1$, then $\underline{\operatorname{dc}}(F_{r,d})=\operatorname{dc}(F_{r,d})=d$ by the degree lower bound. We may therefore assume that $r \geq 2$. The upper bound holds by Lemma \ref{lemma:determinantal representation of Chow decomposition}. We use Corollary \ref{corollary:Mignon-Ressayre and Landsberg-Manivel-Ressayre bound} to prove the lower bound. Let
+    \begin{equation*}
+        \varphi_{jl}^i:=\begin{cases}
+            0 & \text{if}~j=l,\\
+            \prod_{s \in [d] \setminus \{j,l\}} x_{is} & \text{if}~j \neq l
+        \end{cases}
+    \end{equation*}
+    for each $i \in [r]$ and $j,l \in [d]$, and $D_i:=[\varphi_{jl}^i]_{1 \leq j,l \leq d}$ for each $i \in [r]$. Then, by Lemma \ref{lemma:partial derivatives and Hessians of the universal polynomials}, we have
+    \begin{equation}\label{eq:Hessian of the universal polynomial}
+        H_{F_{r,d}}(\mathbf{x})=\begin{bmatrix}
+            D_1(\mathbf{x}) &  & \\
+            & \ddots & \\
+             & & D_r(\mathbf{x})
+        \end{bmatrix}.
+    \end{equation}
+    For $i \in [r]$, if $a_{i1},\ldots,a_{id} \in \mathbb{C}$ are nonzero, then $D_i(a_{i1},\ldots,a_{id})$ has the factorization
+    \begin{equation*}
+        \prod_{j=1}^d a_{ij}\begin{bmatrix}
+            a_{i1}^{-1} & & \\
+            & \ddots & \\
+            & & a_{id}^{-1}
+        \end{bmatrix}(\mathbf{1}_{d\times d}-I_d)\begin{bmatrix}
+             a_{i1}^{-1} & & \\
+            & \ddots & \\
+            & & a_{id}^{-1}
+        \end{bmatrix},
+    \end{equation*}
+    and so it is invertible. Let $p \in \mathbb{C}^{rd}$ be the point where the value of the first coordinate $x_{11}$ is $1-r$ and the others are $1$. Then $F_{r,d}(p)=0$, and $\operatorname{rank}(H_{F_{r,d}}(p))=rd$ because all entries of $p$ are nonzero. Thus, by Corollary \ref{corollary:Mignon-Ressayre and Landsberg-Manivel-Ressayre bound}, we obtain
+    \begin{equation*}
+        \left\lceil \frac{rd}{2} \right\rceil \leq \underline{\operatorname{dc}}(F_{r,d}).
+    \end{equation*}
+\end{proof}
+
+\begin{proof}[Proof of Theorem \ref{main theorem 2: universal polynomial for chow decompositions}]
+    (\romannumeral1) It is trivial that $\operatorname{dc}(F_{1,d})=d$. In addition, $\operatorname{dc}(F_{2,1})=1$ is also trivial. Assume that $d \geq 2$. 
+    Since $\operatorname{deg} F_{2,d}=d$ and
+    \begin{equation*}
+        F_{2,d}=\det\begin{bmatrix}
+            x_{11} & & & & (-1)^{d-1}x_{2d}\\
+            x_{21} & x_{12} & & & 0 \\
+            & x_{22} & \ddots & & \vdots \\
+            &  & \ddots & x_{1(d-1)} & 0 \\
+            & & & ~x_{2(d-1)} & x_{1d}
+        \end{bmatrix},
+    \end{equation*}
+    we have $\operatorname{dc}(F_{2,d})=d$.
+    
+    (\romannumeral2) For $J:=\begin{bmatrix}
+            0 & 1/2\\
+            1/2 & 0
+        \end{bmatrix}$, the symmetric matrix 
+    \begin{equation*}
+    \begin{bmatrix}
+        J &   \\
+        & \ddots & \\
+        & & J
+    \end{bmatrix}
+    \end{equation*}
+    corresponds to the quadratic form $F_{r,2}$. Thus, by (\ref{eq:dc of quadratic forms}), $\operatorname{dc}(F_{r,2})=r+1$ if $r \geq 3$.
+
+    (\romannumeral3) Let $d \geq 3$. By Lemma \ref{lemma:partial derivatives and Hessians of the universal polynomials}, we obtain
+    \begin{equation}\label{eq:singular locus of the universal polynomial}
+    \begin{aligned}
+        \operatorname{Sing}(F_{r,d})&=\{(a_{11},\ldots,a_{rd})~|~\text{for each $i \in [r]$, at least two of $a_{ij}$ are zero}\}\\
+        &=\prod_{i=1}^r\left(\bigcup_{1\leq p<q \leq d} \mathbf{V}(x_{i,p},x_{i,q})\right).
+    \end{aligned}
+    \end{equation}
+    Thus, $\operatorname{codim}(\operatorname{Sing}(F_{r,d}))=rd-r(d-2)=2r$. By Theorem \ref{theorem:lower bound via singular locus}, we have $\operatorname{dc}(F_{r,d}) \geq 2r+1$. By Lemma \ref{lemma:determinantal representation of Chow decomposition}, we have $\operatorname{dc}(F_{r,3})=2r+1$.
+
+    (\romannumeral4) Let $d \geq 4$. Recall the description of $H_{F_{r,d}}$ in (\ref{eq:Hessian of the universal polynomial}). Consider $(a_{11},\ldots,a_{rd}) \in \mathbb{C}^{rd}$. Let $i \in [r]$. If at least three of $a_{ij}$ are zero, then the block $D_i$ in (\ref{eq:Hessian of the universal polynomial}) is a zero matrix. If exactly two of $a_{ij}$ are zero, then the block $D_i$ has rank $2$. Thus, by the description of $\operatorname{Sing}(F_{r,d})$ in (\ref{eq:singular locus of the universal polynomial}), we obtain that if $0 \leq k \leq r$, then
+    \begin{equation*}
+        \dim \mathcal{H}_{2k}(F_{r,d})= k(d-2)+(r-k)(d-3)=r(d-3)+k.
+    \end{equation*}
+    If $k \geq r$, then $\mathcal{H}_{2k}(F_{r,d})=\operatorname{Sing}(F_{r,d})$, and so $\dim (\mathcal{H}_{2k}(F_{r,d}))=\dim (\operatorname{Sing}(F_{r,d}))=r(d-2)$. Therefore, we have
+    \begin{equation*}
+        \operatorname{codim}(\mathcal{H}_{2k}(F_{r,d}))+k=\begin{cases}
+            3r & \text{if}~0 \leq k \leq r,\\
+            2r+k & \text{if}~ k \geq r.
+        \end{cases}
+    \end{equation*}
+    By Theorem \ref{theorem: general theorem using Hessian rank loci}, we have $\operatorname{dc}(F_{r,d}) \geq 3r+1$. In particular, $\operatorname{dc}(F_{r,4}) = 3r+1$ by Lemma \ref{lemma:determinantal representation of Chow decomposition}.
+\end{proof}
+
+On the other hand, the upper bound of $\operatorname{dc}(F_{r,d})$ can be used to improve the upper bound of the determinantal complexity of a general homogeneous polynomial of degree $d$. We discuss the determinantal complexity of a general cubic with $N$ variables. Note that this quantity has not been determined for $N \geq 5$; see Section \ref{subsubsection: Quadratic form and a general form}. For the cases of $N \geq 5$, the previously known upper bound of it is given by $2N+1$ in \cite[Proposition 4.5 and Section 5]{boralevi2017uniform}.\footnote{The cited paper gives the upper bound $2N-1$, which appears to be a misprint in the light of Proposition 4.5 in the paper.} The following corollary gives some improved upper bounds; see Table \ref{table:comparison of the upper bounds of dc of general cubics}.
+
+\begin{corollary}\label{corollary: general cubic}
+    The determinantal complexity of a general cubic with $N$ variables is at most
+    \begin{equation*}
+        2\left\lceil \frac{N(N+1)(N+2)}{6(3N-2)} \right\rceil+1.
+    \end{equation*}
+\end{corollary}
+\begin{proof}
+    By \cite[Corollary 1.3]{torrance2021all}, the Chow rank of a general cubic with $N$ variables is 
+    \begin{equation*}
+        r:=\left\lceil \frac{{N+2 \choose 3}}{3N-2} \right\rceil=\left\lceil \frac{N(N+1)(N+2)}{6(3N-2)} \right\rceil.
+    \end{equation*}
+    That is, a general cubic with $N$ variables can be obtained by a (not necessarily invertible) linear substitution of $F_{r,3}$. In addition, by Lemma \ref{lemma:determinantal representation of Chow decomposition}, we have $\operatorname{dc}(F_{r,3}) \leq 2r+1$. Therefore, the assertion holds.
+\end{proof}
+
+\begin{table}[ht]
+    \centering
+    \begin{tabular}{|c|c|c||c|c|c|}
+        \hline
+        $N$ & Boralevi et al. \cite{boralevi2017uniform} & Corollary \ref{corollary: general cubic} &  $N$ & Boralevi et al. \cite{boralevi2017uniform} & Corollary \ref{corollary: general cubic} \\ \hline
+        $5$ & $11$ & $\mathbf{7}$ & $13$ & $\mathbf{27}$ & $\mathbf{27}$ \\
+        $6$ & $13$ & $\mathbf{9}$ & $14$ & $\mathbf{29}$ & $\mathbf{29}$ \\
+        $7$ & $15$ & $\mathbf{11}$ & $15$ & $\mathbf{31}$ & $33$ \\
+        $8$ & $17$ & $\mathbf{13}$ & $16$ & $\mathbf{33}$ & $37$ \\
+        $9$ & $19$ & $\mathbf{15}$ & $17$ & $\mathbf{35}$ & $41$ \\
+        $10$ & $21$ & $\mathbf{17}$ & $18$ & $\mathbf{37}$ & $45$ \\
+        $11$ & $23$ & $\mathbf{21}$ & $19$ & $\mathbf{39}$ & $51$ \\
+        $12$ & $25$ & $\mathbf{23}$ & $20$ & $\mathbf{41}$ & $55$ \\ \hline
+    \end{tabular}
+    \caption{Comparison of upper bounds on the determinantal complexity of a general cubic with $N$ variables, for $5 \leq N \leq 20$. Boldface indicates either the smaller bound or the same bound.}
+    \label{table:comparison of the upper bounds of dc of general cubics}
+\end{table}
+
+\subsection{Barrier result}
+
+\begin{proposition}[Barrier]\label{proposition: barrier of Hessian rank loci method}
+    Let $f \in \mathbb{C}[x_1,\ldots,x_N]_d$ with $d \geq 4$. Assume that $c:=\operatorname{codim}\operatorname{Sing}(f)>4$. Let 
+    \begin{equation*}
+        B(f):=1+\min_{k \geq 0}\{k+\operatorname{codim}\mathcal{H}_{2k}(f)\}.
+    \end{equation*}
+    Then 
+    \begin{equation*}
+        B(f) \leq \min\left\{N+1,\left\lceil \frac{3c}{2}\right\rceil+1\right\}.
+    \end{equation*}
+\end{proposition}
+\begin{proof}
+    Let $\nabla f:=\left(\frac{\partial f}{\partial x_1},\ldots,\frac{\partial f}{\partial x_N}\right):\mathbb{C}^N \rightarrow \mathbb{C}^N$. Then $H_f(p)=d(\nabla f)_p:\mathbb{C}^N \rightarrow \mathbb{C}^N$. 
+    
+    Since $f$ is homogeneous of degree $d \geq 4$, the first and second partial derivatives are homogeneous of degree $d-1$ and $d-2$, respectively. Hence, $\nabla f(\mathbf{0})=\mathbf{0}$ and so $H_f(\mathbf{0})=\mathbf{0}$. That is, $\mathbf{0} \in \mathcal{H}_{0}(f)$, and so $\operatorname{codim} \mathcal{H}_0(f) \leq N$. Thus, $B(f) \leq N+1$. Let $Z$ be an irreducible component of $\operatorname{Sing}(f)$ such that $\dim Z=\dim \operatorname{Sing}(f)$. Then $\operatorname{codim} Z= \operatorname{codim} \operatorname{Sing}(f)=c$. Let $p \in Z$ be a smooth point of $Z$. Since $\nabla f \equiv 0$ on $Z \subseteq \operatorname{Sing}(f)$, we have $H_f(p)v=\mathbf{0}$ for every $v \in T_pZ$. Hence, $T_pZ \subset \ker H_f(p)$. Thus, 
+    \begin{equation*}
+        \operatorname{rank}(H_f(p))\leq \operatorname{codim} T_pZ \leq N-\dim T_pZ=N-\dim Z=c.
+    \end{equation*}
+    Since the condition that the Hessian rank at $z \in Z$ is at most $c$ is closed, we have that $\operatorname{rank}(H_f(z)) \leq c$ for every $z \in Z$. That is,
+    \begin{equation*}
+        Z \subseteq \mathcal{H}_c(f) \subseteq \mathcal{H}_{2\lceil c/2 \rceil}(f).
+    \end{equation*}
+    Thus, $\operatorname{codim} \mathcal{H}_{2 \lceil c/2 \rceil}(f) \leq \operatorname{codim} Z =c$, and so $B(f) \leq 1+c+\left\lceil\frac{c}{2}\right\rceil=\left\lceil\frac{3c}{2}\right\rceil+1$.
+\end{proof}
+
+\begin{remark}
+    Let $f \in \mathbb{C}[x_1,\ldots,x_N]_d$ with $d \geq 4$, and assume that  $\operatorname{codim} \operatorname{Sing}(f) >4$. The bound of $B(f)$ in Proposition \ref{proposition: barrier of Hessian rank loci method} is sharp by the following cases.
+    \begin{itemize}
+        \item [(\romannumeral1)] If $\operatorname{Sing}(f)=\{0\}$, then $B(f)=N+1$. In this case, Theorem \ref{theorem: general theorem using Hessian rank loci} is not more efficient than Theorem \ref{theorem:lower bound via singular locus}. For example, $f=\sum_{i=1}^N x_i^d$ is in this case.
+        \item [(\romannumeral2)] Let $r \geq 3$. Since $c:=\operatorname{codim}(\operatorname{Sing}(F_{r,d}))=2r$ by (\ref{eq:singular locus of the universal polynomial}), we have $B(F_{r,d})=1+\left\lceil \frac{3c}{2} \right\rceil=3r+1$, which is the lower bound we obtained in Theorem \ref{main theorem 2: universal polynomial for chow decompositions}.
+    \end{itemize}
+\end{remark}
+
+%--------------Acknowledgement-------------
+\section*{Acknowledgements}
+
+This work was supported by the Novo Nordisk Foundation (grant NNF20OC0059939). The author thanks to Yeongrak Kim and Harold Nieuwboer for their helpful comments on the first draft of this paper.
+
+\subsectionnotoc{Declaration of AI use}
+
+The proofs of Lemmas \ref{lemma:key lemma} and \ref{lemma:determinantal representation of Chow decomposition} and Proposition \ref{proposition: barrier of linear subspaces method}, as well as the desired quadratic form (\ref{eq:desired quadratic form}) in the proof of Theorem \ref{theorem: general theorem using Hessian rank loci}, were obtained through interactive discussions with GPT-5.6 Sol. The author takes full responsibility for the content of the manuscript. 
+
+% ---------- References ----------
+\bibliographystyle{abbrvnat}
+\bibliography{bibliography}
+
+\end{document}
