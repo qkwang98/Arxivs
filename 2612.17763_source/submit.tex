@@ -1,0 +1,1461 @@
+% Latest version 11 December 2026 
+\documentclass[a4paper, 11pt]{amsart}
+\usepackage[english]{babel}
+\usepackage{amsmath, amsthm, amssymb, color}
+\usepackage[ruled,vlined]{algorithm2e}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+
+\SetKwFunction{LTwo}{LoewyLength2}
+\SetKwFunction{Proc}{Process}
+\SetKwFunction{DSub}{DenseSubmodules}
+\SetKwFunction{SAdjoin}{$\mathscr{S}$Adjoin}
+\SetKwProg{ProcDef}{procedure}{}{end}
+
+\usepackage{lineno}
+\usepackage{mathrsfs}
+% edit markup (colour now off): \edit{...}, \editcolor, edited environment
+\newcommand{\edit}[1]{#1}
+\newcommand{\editcolor}{}
+\newenvironment{edited}{\par}{\par}
+% current round of changes (shown in colour)
+\newcommand{\nedit}[1]{#1}
+\newcommand{\neditcolor}{}
+\newenvironment{nedited}{\par}{\par}
+\newcommand{\rcolor}{}
+% changes after Charles's comments of 10 December (shown in colour)
+\newcommand{\cedit}[1]{#1}
+\newenvironment{redited}{\par\rcolor\everypar{\rcolor}}{\par}
+
+
+\usepackage{float}
+\usepackage{xcolor}
+
+\usepackage[inline,shortlabels]{enumitem}
+\usepackage
+[pagebackref]
+{hyperref}
+\hypersetup{
+ colorlinks=true,
+ linkcolor=blue,
+ filecolor=blue,
+ urlcolor=blue,
+ citecolor=blue,
+}
+
+\usepackage{amsmath}
+\usepackage{url}
+\usepackage{bm}
+\usepackage{soul}
+\usepackage[a4paper]{geometry}
+\usepackage{booktabs}
+
+\numberwithin{equation}{section}
+
+\newtheorem{theorem}{Theorem}[section] % 1st argument is your name for it
+\newtheorem{lemma}[theorem]{Lemma} % 2nd argument is what is printed
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{prop}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{defn}[theorem]{Definition}
+\theoremstyle{definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Soc}{{\rm Soc}}
+\newcommand{{\BB}}{{black-box}}
+\newcommand{\R}{{\mathbb R}}
+\newcommand{\Z}{{\mathbb Z}}
+\newcommand{\N}{{\mathbb N}}
+\newcommand{\C}{{\mathbb C}}
+\newcommand{\F}{{\mathbb F}}
+\newcommand{\GF}{\mathrm {GF}}
+\newcommand{\GL}{\mathrm{GL}}
+\newcommand{\SL}{\mathrm{SL}}
+\newcommand{\PGL}{\mathrm{PGL}}
+\newcommand{\LL}{\mathrm{PSL}}
+\newcommand{\Prob}{\mathrm{Prob}}
+\newcommand{\Sp}{\mathrm{Sp}}
+\newcommand{\Sym}{\mathrm{Sym}}
+\newcommand{\Aut}{\mathrm{Aut}}
+\newcommand{\SAut}{\mathrm{SAut}}
+\newcommand{\Out}{\mathrm{Out}}
+\newcommand{\Ker}{\mathrm{Ker}}
+\newcommand{\Rad}{\mathrm{Rad}}
+\newcommand{\cC}{\mathcal{C}}
+\newcommand{\cS}{\mathscr{S}}
+\newcommand{\cI}{\mathcal{I}}
+\newcommand{\cO}{\mathcal{O}}
+\newcommand{\true}{\it{true}}
+\newcommand{\false}{\it{false}}
+
+\newcommand{\Magma}{\mbox{Magma}}
+\newcommand{\etalchar}[1]{$^{#1}$}
+\newcommand{\comment}[1]{\marginpar{\begin{center}\scriptsize{#1}\end{center}}}
+\newcommand{\M}{{\mathcal M}}
+\newcommand{\mix}{{\rm mix}}
+\newcommand{\aX}{{\mathcal X}}
+\newcommand{\J}{{\mathrm J}}
+\newcommand{\tr}{{\rm tr}}
+\newcommand{\End}{{\rm End}}
+\newcommand{\Hom}{{\rm Hom}}
+\newcommand{\Ext}{{\rm Ext}}
+\newcommand{\diag}{{\rm diag}}
+\newcommand{\cT}{{\mathcal T}}
+\errorcontextlines=10
+\makeatletter
+\@namedef{subjclassname@2020}{%
+	\textup{2020} Mathematics Subject Classification}
+\date{Last revision \today}
+\makeatother
+
+\begin{document}
+
+%\linenumbers 
+
+\title{
+Constructing a dense set of submodules}
+
+\author{C.R.\ Leedham-Green}
+\address[C.R.\ Leedham-Green]{
+School of Mathematical Sciences,
+Queen Mary,
+University of London,
+London E1 4NS,
+United Kingdom}
+\email{c.r.Leedham-Green@qmul.ac.uk}
+
+\author[E.A.\ O'Brien]{E.A.\ O'Brien}
+\address[E.A.\ O'Brien]{
+Department of Mathematics, 
+University of Auckland,
+Private Bag 92019,
+Auckland, 
+New Zealand
+}
+\email{e.obrien@auckland.ac.nz}
+
+\makeatletter
+\@namedef{subjclassname@2020}{
+ \textup{2020} Mathematics Subject Classification}
+\makeatother
+
+\subjclass[2020]{20C20, 20J06}
+\keywords{linear groups, submodules, Loewy length 2}
+
+\thanks{
+O’Brien was supported by the Marsden Fund of New Zealand Grant 23-UOA-080
+and by a Research Award of the Alexander von Humboldt Foundation.
+We thank Derek Holt for providing additional functions
+to supplement his existing cohomology code in {\sc Magma} and for 
+his generous guidance on how to use the machinery. 
+}
+
+\begin{abstract} 
+We present an algorithm that takes as input a generating set for a 
+subgroup $G$ of $\GL(d,q)$ and returns a set of $G$-submodules
+that is dense in the set of all $G$-submodules of the natural module.
+The algorithm uses cohomology for modules of Loewy length 2, 
+and these provide the base case of a recursion. 
+Our implementation in {\sc Magma} is publicly available.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{intro}
+Throughout the paper, $G$ denotes a given subgroup of $\GL(d,q)$, 
+and $V$ is
+the underlying vector space as $G$-module. \edit{For a $\GF(q)G$-module $U$, let $\J(U)$
+denote its Jacobson radical, and define $\J^0(U)=U$ and $\J^i(U)=\J(\J^{i-1}(U))$ for
+$i>0$.}
+
+If $H\le\GL(V)$, then let ${\mathcal M}_V(H)$ denote the set of $H$-submodules 
+of $V$. If $\cS$ is a set of subspaces of $V$, then 
+let ${\mathcal G}_V(\cS)$ denote the intersection of the
+stabilisers in $\GL(V)$ of the subspaces in $\cS$.  
+Now $H\le{\mathcal G}_V({\mathcal M}_V(H))$,
+and $\cS\subseteq {\mathcal M}_V({\mathcal G}_V(\cS))$.  
+The \emph{closure} of a set $\cS$ of submodules of $V$ is ${\mathcal M}_V({\mathcal G}_V(\cS))$, and
+$\cS$ is \emph {closed} if it is equal to its closure.  If its closure is ${\mathcal M}_V(G)$, then $\cS$ is \emph{dense}.
+Similarly, if $K \le \GL(V)$, then the \emph{closure} of $K$ is ${\mathcal G}_V({\mathcal M}_V(K))$, and $K$ is \emph{closed} if
+it is equal to its closure.
+If $W$ is a $G$-submodule of $V$, then a set of $G$-submodules of $W$ is
+\emph{dense in $W$} if it is dense when $W$ replaces $V$, and we
+write ``dense in $V$'' for ``dense in the set of $G$-submodules of $V$''.
+
+We present an algorithm that takes as input a subgroup $G$ of 
+$\GL(V)$ and returns
+a dense subset $\cS$ of the set of all $G$-submodules of $V$, together with the closure of $G$.
+
+The number of elements in an irredundant dense set of submodules of 
+$V$ is bounded above by the maximal length of a proper chain of subgroups 
+of $\GL(V)$, and hence is bounded by a polynomial in $d$ and $\log q$.
+Clearly, a generating set for the lattice of $G$-submodules of $V$ is
+dense in $V$, but a dense set of submodules of $V$ may be much smaller. 
+For example, if $V$ is the direct sum of two isomorphic
+absolutely irreducible submodules of $V$, then every minimal generating 
+set for the lattice of $G$-submodules has cardinality $q+1$, 
+but we construct a dense set of submodules of $V$ of cardinality $3$. 
+For related results, see \cite{Czedli}.
+
+The problem of finding explicitly a dense set of $G$-submodules 
+of $V$ appears to be hard. 
+Recall that the {\it Loewy length} of $V$ is the 
+smallest integer  
+$\ell$ such that $\J^{\ell}(V)= \langle0\rangle$.
+Our principal contribution is to the case of Loewy length at most 2.
+Our algorithm is very effective when $V$ is semi-simple. 
+If the Loewy length of $V$ is 2, then \edit{cohomology allows us to visit only the
+$G$-submodules that correspond to solutions of a system of
+bilinear equations
+over $\GF(q)$. These solutions} can be found by linear algebra, 
+at a cost polynomial in $d$,
+$\log q$ and the number of points of a certain projective space
+(see Section~\ref{homogeneous}), but this number, and the number of 
+solutions, may be exponential in $d$.  
+
+We see no way of extending these techniques to the case when $V$ has
+Loewy length greater than 2, for example by using higher cohomology
+groups, except by basing a recursion on submodules of Loewy
+length at most 2.
+The algorithm faces an exponential
+bottleneck if the recursion encounters a submodule $U$ of $V$ such that 
+$U/\J(U)$ has a homogeneous component that is reducible.
+In our experiments this bottleneck was rarely a problem, 
+and the recursion was
+effective for modules of larger Loewy length; see Section~\ref{implement}.
+
+The algorithm presented here may be regarded as the reverse of
+one presented by Schwingel in her PhD thesis~\cite{Sch}.
+There she describes a polynomial-time algorithm that 
+takes as input a set of subspaces of $V$ and returns a
+generating set for the subgroup of $\GL(V)$ consisting of those
+elements that preserve each of these subspaces. 
+The subgroup is obtained as the group of units of
+the matrix algebra stabilising each subspace.
+
+Our study is motivated by its potential contribution to solving the difficult problem
+of constructing the intersection of two subgroups of $\GL(V)$. 
+Existing general-purpose algorithms employ variations of ``backtrack", 
+their complexity is exponential, and they have very limited range;
+see \cite[\S 4.6]{Handbook} for a general discussion.
+If $G$ and $H$ are closed subgroups of $\GL(V)$, then given dense subsets
+$\cS(G)$ and $\cS(H)$ of the set of $G$-submodules, respectively
+$H$-submodules, of $V$ one can, using \cite{Sch},
+construct $G\cap H$ as the
+subgroup of $\GL(V)$ that preserves every element of
+$\cS(G)\cup\cS(H)$. More generally, if $G$ is a reducible subgroup of
+$\GL(V)$, then finding a dense set of $G$-submodules of $V$ is a
+first step in computing the intersection of $G$ with any other
+subgroup of $\GL(V)$.
+
+In Section \ref{semi-simple} we study the case where $V$ is semi-simple and 
+in Section \ref{Loewylength2} the case where $V$ has Loewy length 2. 
+In Section \ref{general} we consider the case of Loewy length greater than 2, 
+and in Section \ref{implement}
+we report on our publicly available implementation~\cite{GITPAGE}
+of the algorithm in {\sc Magma}~\cite{Magma}.
+
+\section{$V$ is semi-simple} \label{semi-simple}
+
+Let $A$ be an irreducible $\GF(q)G$-module and $V=\oplus_{i=1}^mA_i$
+and let $\phi_i$ be a $\GF(q)G$-isomorphism from $A$ to $A_i$.
+
+Recall that the endomorphism ring $\End_G(A)$ is a finite field, 
+the \emph{centralising field}
+of $A$; let $\End_G(A)\cong\GF(q^e)$. So $A$ is absolutely irreducible if and only if
+$e=1$. Assume that $e>1$, and take a $\GF(q)$-isomorphism of $\GF(q^e)$ onto $\End_G(A)$;
+so there are $e$ possible choices of isomorphism.
+This gives rise to an action of
+$\GF(q^e)$ on $A$. Conjugation by $\phi_i$ now gives rise to an
+action of $\GF(q^e)$ on $A_i$ and hence on $V$, and every
+$\GF(q)G$-submodule of $V$ is also a $\GF(q^e)G$-submodule, so we
+may refer to $G$-submodules of $V$ without specifying the ground field.
+
+\begin{definition} \label{lambda}
+With the above assumptions, but allowing $e=1$, let
+$\lambda=(\lambda_1,\ldots,\lambda_m)\in\GF(q^e)^m$. Then
+$[\lambda]=[\lambda_1,\ldots,\lambda_m]  =
+\{\lambda_1a\phi_1+\cdots+\lambda_ma\phi_m: a\in A\}$.
+\end{definition}
+
+Clearly, if $\lambda \ne 0$, so $\lambda_i\ne 0 $ for some
+$i$, then $[\lambda]$ is a minimal $G$-submodule of $V$, and every
+minimal $G$-submodule of $V$ is of this form, and
+$[\lambda_1,\ldots,\lambda_m]=[\mu_1,\ldots,\mu_m]$ if and only if
+ $\mu_i=\nu\lambda_i$ for some non-zero $\nu$ in $\GF(q^e)$ and every $i$.
+
+\begin{definition}
+The subspaces $A_0,\ldots,A_m$ of $V$ are in \emph{general position}
+if $V=\oplus_{i\ne j}A_i$ for all $j\in\{0,\ldots,m\}$.
+\end{definition}
+
+\noindent So, if $A_0= [\lambda]$, then
+$\{A_0,\ldots,A_m\}$
+are in general position if and only if $\lambda_i\ne 0$ for all $i$.
+ 
+ \begin{lemma}\label{abs}
+ Let $A$ be absolutely irreducible. With the above notation, if $A_0,
+ \ldots,A_m$ are in general position, then $\{A_0,\ldots,A_m\}$ is
+ dense in the set of all $G$-submodules of $V$. 
+Moreover, if $K$ is the closure of $G$,
+then $K$ acts faithfully as $\GL(A_i)$ on each of the modules $A_i$.
+\end{lemma}
+
+\begin{proof}
+Let $A_0=[\lambda]$. Replacing each $\phi_i$ by $\lambda_i\phi_i$, we may assume that
+$A_0=[1,\ldots,1]$.
+Take a basis for $A_0$ and use the isomorphisms $\phi_i$ to construct
+a basis for $V$. Since $K$ preserves $A_i$ for $i>0$, its elements are
+block diagonal matrices of the form 
+$(C_1,\ldots,C_m)$ for $C_i\in\GL(d/m,q)$. Since
+$K$ preserves $A_0$, it follows that $C_1 = C_2 = \cdots = C_m$. 
+Hence $K$ is isomorphic to a single copy
+of $\GL(d/m,q)$ acting diagonally on $V$, as this group preserves every 
+minimal $G$-submodule $[\lambda]$
+of $V$ and so preserves every $G$-submodule of $V$, as required. 
+\end{proof}
+
+\begin{lemma}\label{nonabs}
+Let $A$ be irreducible, but not absolutely irreducible, with
+$\End_G(A)\cong\GF(q^e)$, where $e>1$. Let $A_0=[1,\ldots,1]$ and
+$A_{m+1}=[1,\ldots,1,\omega]$ where $\omega$ is a primitive element of $\GF(q^e)$.
+Now $\{A_0,\ldots,A_{m+1}\}$ is dense in the set of all $G$-submodules of $V$.
+\end{lemma}
+
+\begin{proof}
+\edit{If $m=1$, then $V$ is irreducible and there is nothing to prove; so let $m\ge2$.}
+As in the absolutely irreducible case, the group $K$ of all elements of
+$\GL(V)$ that preserve $A_i$ for all $i \in \{0,\ldots, m\}$ is 
+naturally isomorphic
+to $\GL(d/m,q)$ acting as a block diagonal matrix. The condition that
+such a matrix $\diag(C,\ldots,C)$ should preserve $A_{m+1}$ is the
+condition that $C$ should commute with $\omega$. So $K$ is a copy of
+$\GL(d/(me),q^e)$ acting diagonally. Thus $K$ preserves all
+$G$-submodules of the form $[\lambda]$ for $\lambda\in\GF(q^e)^{m}$
+and hence all $G$-submodules of $V$, as required.
+\end{proof}
+
+\begin{lemma}\label{notabs}
+With the notation of Lemma~$\ref{nonabs}$ and its proof\edit{, and $m\ge2$}, the $G$-modules
+$A_i$ are isomorphic as $K$-modules, and $\End_K(A_i)\cong\GF(q^e)$.
+\end{lemma}
+
+\begin{proof}
+This follows from the given structure of $K$.
+\end{proof}
+
+\begin{remark}\label{rem:dense}
+Let $W$ be a $G$-submodule of $V$, and let $\cS$ be a dense set of submodules of $W$. If
+$W/\J(W)$ is reducible, then $W$ is the sum of the elements of $\cS$. For, otherwise, these all
+lie in a maximal submodule $M$ of $W$. Let $X\ne M$ be a maximal submodule of $W$; then
+$X\not\le M$, and some element of $\GL(W)$ fixes $M$ pointwise but does not preserve $X$,
+so $\cS$ is not dense. If $W/\J(W)$ is irreducible, then every proper submodule of $W$ lies
+in $\J(W)$, so the set consisting of $\J(W)$ and a dense set of submodules of $\J(W)$ is
+dense in $W$, but its elements do not sum to $W$. In this case we adopt the convention that a dense set of
+submodules of $W$ contains $W$. Thus, in either case, every element of $\GL(V)$ that
+preserves each element of $\cS$ also preserves $W$. This matters when a dense set of
+submodules of $W$ is used as part of a set of submodules of $V$; in
+Lemma~\ref{semisimple}, for example, the homogeneous components $H_i$ must themselves be
+preserved.
+\end{remark}
+
+We now turn to the general case with $V$ semi-simple.
+
+\begin{lemma}\label{semisimple}
+Let $V$ be a semi-simple $G$-module, and let $H_1,\ldots,H_t$ be its homogeneous
+components. For each $i$ let $\cS_i$ be dense in $H_i$,
+with $\cS_i=\{H_i\}$ if $H_i$ is irreducible.
+Then $\cS :=\cup_i\cS_i$ is dense in the
+set of $G$-submodules of $V$.
+\end{lemma}
+
+\begin{proof}
+Let $K$ be a subgroup of $\GL(d,q)$ that preserves every element of
+$\cS$. 
+\edit{By Remark~\ref{rem:dense}}, the
+homogeneous components $H_i$ are all $K$-invariant. But every
+$G$-submodule of $V$ is of the form $\oplus_iB_i$, where $B_i\le H_i$.
+The result follows.
+\end{proof}
+
+A \emph{section} of a $G$-module $V$ is a quotient
+$N_1/N_2$, where $N_2\le N_1$ are $G$-submodules of $V$.
+We use the following observation several times in Section~\ref{Loewylength2}.
+
+\begin{lemma}\label{sections}\editcolor Let $V$ be a homogeneous semi-simple $G$-module, with
+irreducible constituent $A$, and let $L$ be a subgroup of $\GL(V)$
+that preserves every $G$-submodule of $V$. If $V$ is 
+reducible or $A$ is
+absolutely irreducible, then every $G$-homomorphism from one
+section of $V$ to another is an $L$-homomorphism.
+\end{lemma}
+
+\begin{proof}\edit{If $V$ is irreducible, then $A$ is absolutely irreducible, so
+$\End_G(V)$ consists of scalars, and $L$ centralises it. Otherwise\edit{,} $L$ centralises
+$\End_G(V)$ by the proofs of Lemmas~\ref{abs} and~\ref{nonabs}, since $V$ has at least two
+irreducible summands.}
+Let $N_1/N_2$ and $N_3/N_4$ be sections of $V$, and let $f$ be a $G$-homomorphism
+from $N_1/N_2$ to $N_3/N_4$. Choose $G$-complements $P$
+to $N_2$ in $N_1$, $R$ to $N_4$ in $N_3$, and $P'$ to $P$ in $V$. The natural maps
+from $P$ to $N_1/N_2$ and from $R$ to $N_3/N_4$ are isomorphisms of $L$-modules, since
+all the modules involved are $L$-invariant. Let $\phi\in\End_G(V)$ vanish on $P'$ and
+agree on $P$ with the map $P\to R$ corresponding to $f$. Since $L$ commutes with
+$\phi$ and preserves $P$ and $R$, it follows that $f$ is an $L$-homomorphism.
+\end{proof}
+
+\section{$V$ has Loewy length 2}\label{Loewylength2}
+Suppose that $V$ has Loewy length $2$, so $\J(V)$ is semi-simple.
+We first state the following lemma, which is used 
+several times in this section, and then consider various cases.
+
+\begin{lemma} \label{3.3}
+Let $\cS$ be a set of $G$-submodules of $V$ whose closure contains
+every $G$-submodule of $\J(V)$, and every $G$-submodule of $V$ that
+contains $\J(V)$, and every $G$-submodule $W$ of $V$ such that
+$(W+\J(V))/\J(V)$ is irreducible and $W\cap\J(V)$ is a maximal
+submodule of $\J(V)$. Then $\cS$ is dense in $V$.
+\end{lemma}
+
+\begin{proof}Let $K$ be the subgroup of $\GL(V)$ consisting of those elements that
+preserve every element of $\cS$, and write $J=\J(V)$. It suffices to prove that $K$
+preserves every $G$-submodule $W$ of $V$ that neither contains nor is contained in $J$.
+
+First, $W/(W\cap J)\cong(W+J)/J$ is semi-simple, so it is a direct sum of irreducible
+submodules $A_k$. Let $W_k$ be the inverse image of $A_k$ in $W$. Then $(W_k+J)/J$ is
+irreducible, and $W=\sum_k W_k$, since each $W_k$ contains $W\cap J$. So we may assume
+that $(W+J)/J$ is irreducible.
+
+Secondly, let $X$ be a maximal submodule of $J$ that contains $W\cap J$. Then
+$(W+X+J)/J=(W+J)/J$ is irreducible, and $(W+X)\cap J=X+(W\cap J)=X$ is a maximal
+submodule of $J$. Let $W'$ be the intersection of the modules $W+X$ for all such $X$.
+Then $W\le W'$, and $W'$ and $W$ have the same image modulo $J$. Since $J$ is
+semi-simple, $W\cap J$ is the intersection of the maximal submodules of $J$ that contain
+it, so $W'\cap J=W\cap J$. Hence $W'=W$. \edit{Each $W+X$ is $K$-invariant by hypothesis, since
+$(W+X+J)/J$ is irreducible and $(W+X)\cap J=X$ is a maximal submodule of $J$; so $W$ is
+$K$-invariant.}
+\end{proof}
+
+\subsection{$V/\Soc(V)$ is irreducible}\hfill
+
+Throughout this subsection, $V/\Soc(V)$ is irreducible; so
+$V=X\oplus W$ where $X$ is indecomposable and reducible and $W$ is semi-simple\edit{, possibly zero}.
+These properties determine $X$ and $W$ up to isomorphism; we fix one such decomposition.
+Also $\cS$ denotes a dense set of
+submodules of $\Soc(V)$.  
+
+\begin{lemma}\label{lemma-a}
+If no submodule of $\Soc(V)/\J(V)$ is isomorphic to $V/\Soc(V)$, 
+then $\cS\cup \{X\}$ is dense in $V$.
+\end{lemma}
+
+\begin{proof}
+Let $K$ be the intersection of the stabilisers in $\GL(V)$ of every element of $\cS\cup\{X\}$.
+Let $U$ be a $G$-submodule of $V$.  We prove that $K$ preserves $U$.
+It may be assumed that $U$ is not contained in $\Soc(V)$, so $U+\Soc(V)=V$.
+Since $X$ is indecomposable of Loewy length 2, $\Soc(X)=\J(X)$: a simple submodule $S$ of $X$
+not contained in $\J(X)$ would satisfy $X=S\oplus M$ for a maximal submodule $M$ of $X$
+containing $\J(X)$ but not $S$. Also $\J(V)=\J(X)$ and $\Soc(V)=\J(X)\oplus W$, so
+$\Soc(V)/\J(V)\cong W$ and $V/\Soc(V)\cong X/\J(X)$.
+Let $\rho_X$ and $\rho_W$ be the projections of $V=X\oplus W$ onto $X$ and $W$.
+Since $U+\Soc(V)=V$ and $\rho_X(\Soc(V))=\J(X)$, it follows that $\rho_X(U)+\J(X)=X$.
+If $\rho_X(U)$ were a proper submodule of $X$, then it would lie in a maximal
+submodule $M$ of $X$; but $\J(X)\le M$, so $\rho_X(U)+\J(X)\le M<X$, a contradiction.
+Hence $\rho_X(U)=X$, and so $\rho_X(\J(U))=\J(\rho_X(U))=\J(X)$. But $U/(U\cap X)\cong \rho_W(U)$ is semi-simple, so $\J(U)\le X$,
+and hence $\J(X)=\J(U)\le U$. Now $(U\cap X)/\J(X)$ is a submodule of the irreducible
+module $X/\J(X)$. If $U\cap X=\J(X)$, then $U/\J(X)$ is the graph of a non-zero
+$G$-homomorphism from $X/\J(X)$ to $W/(U\cap W)$, so $V/\Soc(V)$ is isomorphic to a submodule of
+$\Soc(V)/\J(V)$, contrary to hypothesis. So $X\le U$, and $U=X\oplus(U\cap W)$.
+Now $X$ is $K$-invariant, and so is $U\cap W$, since it is a $G$-submodule of $\Soc(V)$ and $\cS$ is dense in $\Soc(V)$\edit{; see Remark~\ref{rem:dense}}.
+So $U$ is $K$-invariant.
+\end{proof}
+
+Now suppose that some $G$-submodule $B$ of $\Soc(V)$ that is not contained in $\J(V)$ is isomorphic to $V/\Soc(V)$.  
+
+Let $\theta\in\Hom_G(V/\Soc(V),B)$
+be non-zero, and let $X_0=\{x+x\pi\theta:x\in X\}$ where $\pi$ is the projection of $V$ onto $V/\Soc(V)$.
+\edit{Let $\omega$ be a primitive element of the centralising field $\End_G(B)$, and let
+$X_1=\{x+x\pi\theta\omega:x\in X\}$.}
+
+\begin{lemma}
+With the above assumptions and notation, 
+$\cS\cup\{X,X_0\}$ is dense in $V$ \edit{if $B$ is absolutely irreducible, and
+$\cS\cup\{X,X_0,X_1\}$ is dense in $V$ otherwise}.
+\end{lemma}
+
+\begin{proof}Let $K$ be the intersection of the stabilisers in $\GL(V)$ of the elements of
+$\cS\cup\{X,X_0\}$\edit{, or of $\cS\cup\{X,X_0,X_1\}$ if $B$ is not absolutely irreducible},
+and for a submodule $Y\ge\J(V)$ of $V$ write $\overline Y=Y/\J(V)$.
+Since $\cS$ is dense in $\Soc(V)$, every $G$-submodule of $\Soc(V)$, in particular $\J(V)$,
+is $K$-invariant\edit{, by Remark~\ref{rem:dense}}. So $K$ acts on $V/\J(V)=\overline X\oplus\overline{\Soc(V)}$, and every
+$G$-submodule of $\overline{\Soc(V)}$ is $K$-invariant. Recall from the 
+proof of Lemma \ref{lemma-a}
+that $\J(V)=\J(X)$ and $\overline X\cong V/\Soc(V)\cong B$. Let $S_B$ be the
+homogeneous component of $\overline{\Soc(V)}$ of type $B$; it contains $\overline{B+\J(V)}\cong B$.
+The modules $\overline X$, $\overline{B+\J(V)}$ and $\overline{X_0+\J(V)}$ are
+$K$-invariant, and the last is the graph of the $G$-isomorphism $\overline\theta$ from
+$\overline X$ to $\overline{B+\J(V)}$ induced by $\theta$; so $\overline\theta$ is a
+$K$-isomorphism. \edit{If $B$ is not absolutely irreducible, then similarly
+$\overline{X_1+\J(V)}$ is the graph of $\overline\theta\omega$, so $\overline\theta\omega$ is a
+$K$-homomorphism, and hence so is $\omega=\overline\theta^{-1}\overline\theta\omega$; thus $K$
+centralises $\End_G(\overline{B+\J(V)})$.}
+
+Let $U$ be a $G$-submodule of $V$ that is not contained in $\Soc(V)$. As in the proof of Lemma \ref{lemma-a},
+$\J(V)=\J(X)\le U$, and $\overline U$ projects onto $\overline X$.
+Since $V/\J(V)$ is semi-simple, $\overline U=\Gamma\oplus(\overline U\cap\overline{\Soc(V)})$,
+where $\Gamma$ is the graph of a $G$-homomorphism $\phi$ from $\overline X$ to
+$\overline{\Soc(V)}$, whose image lies in $S_B$. \edit{Now $\overline\theta^{-1}\phi$ is a $G$-homomorphism between submodules of $S_B$.
+We show that it is a $K$-homomorphism.
+If $S_B$ is reducible or $B$ is absolutely irreducible, then this follows from
+Lemma~\ref{sections}.
+Otherwise\edit{,} $S_B=\overline{B+\J(V)}$ is irreducible, so $\overline\theta^{-1}\phi$ lies in
+$\End_G(\overline{B+\J(V)})$, which $K$ centralises, as shown above.
+Since $\overline\theta$ is a $K$-isomorphism, $\phi$ is a $K$-homomorphism, and so $\Gamma$
+is $K$-invariant.
+Since $\overline U\cap\overline{\Soc(V)}$ is also $K$-invariant, so is $U$.}
+\end{proof}
+
+\subsection {$\J(V)$ is irreducible} \hfill
+
+In this subsection we assume that $\J(V)$ is irreducible and $V/\J(V)$ is reducible.
+For if $V/\J(V)$ is irreducible, then $\J(V)=\Soc(V)$.
+
+\begin{lemma}
+Set $\cS$ to be the union of \edit{a dense set of submodules of $\Soc(V)$}
+with the set of inverse images under the projection of $V$ 
+onto $V/\J(V)$ of a dense set of
+submodules of $V/\J(V)$.
+Then $\cS$ is dense in the set of $G$-submodules of $V$.
+\end{lemma}
+\begin{proof}
+\edit{Let $K$ be the subgroup of $\GL(V)$ that preserves every element of $\cS$, and let $U$
+be a $G$-submodule of $V$. Since $\J(V)\le\Soc(V)$, every $G$-submodule of $\Soc(V)$, in
+particular $\J(V)$, is $K$-invariant by Remark~\ref{rem:dense}; so $K$ acts on $V/\J(V)$ and preserves every
+$G$-submodule of $V/\J(V)$. Hence if $U$ contains $\J(V)$, then $U$ is $K$-invariant. Otherwise\edit{,} $\J(U)\le\J(V)$, and $\J(U)\le U$ does not
+contain $\J(V)$. Since $\J(V)$ is irreducible, $\J(U)=0$, so $U$ is semi-simple, and hence
+$U\le\Soc(V)$. So again $U$ is $K$-invariant.}
+\end{proof}
+
+\subsection{$V/\J(V)$ and $\J(V)$ are homogeneous}\label{homogeneous}\hfill
+
+Let $V/\J(V) =
+\bigoplus_{i=1}^m A_i$ and $\J(V) = \bigoplus_{j=1}^n B_j$, where
+$\varphi_i \colon A \to A_i$ and $\psi_j \colon B \to B_j$ are
+$G$-module isomorphisms for irreducible $G$-modules $A$ and $B$.
+We may assume from the previous two subsections that $m>1$ and $n>1$:
+if $m=1$, then $\Soc(V)=\J(V)$ is a maximal submodule of $V$.
+
+A dense set $\cS(V)$ of $G$-submodules of $V$ is built up as follows.
+\edit{Since $\J(V)$ and $V/\J(V)$ are homogeneous, Lemmas~\ref{abs} and~\ref{nonabs} give
+dense sets of their submodules. Let $\cS(\J(V))$ be such a dense set for $\J(V)$. Let
+${\mathcal T}$ be the one for $V/\J(V)$ with respect to} the decomposition $V/\J(V)=A_1\oplus\cdots\oplus A_m$ and the isomorphisms $\varphi_i$
+fixed above: it consists of the summands $A_1,\ldots,A_m$, the module
+$A_0=[1,\ldots,1]$, and, if $A$ is not absolutely irreducible, the module
+$A_{m+1}=[1,\ldots,1,\omega]$. Let $\pi$ be the projection of $V$ onto $V/\J(V)$, and let
+$\pi^{-1}({\mathcal T})=\{\pi^{-1}(X):X\in{\mathcal T}\}$ be the set of inverse images of
+the elements of ${\mathcal T}$. Initially, $\cS(V)=\cS(\J(V))\cup\pi^{-1}({\mathcal T})$.
+
+Since Ext is an additive bifunctor\edit{,} we deduce the following lemma, where
+if $X$ and $Y$ are $\GF(q)G$-modules, then 
+we write $\Ext(X,Y)$ or $\Ext_G(X,Y)$ for $\Ext_{\GF(q)G}^1(X,Y)$.
+
+\begin{lemma}\label{extsum}
+With the running notation, let $F_1=\End_G(A)$ and $F_2=\End_G(B)$ be the
+centralising fields of $A$ and $B$, where we allow the possibility that these
+fields are simply $\GF(q)$, 
+and write $F_1=\GF(q^{e_1})$ and $F_2=\GF(q^{e_2})$. 
+The action of these fields induces the
+structure of an $F_1\otimes_{\GF(q)} F_2$-module on $\Ext(A,B)$ and on
+$\Ext(V/\J(V), \J(V))$. The natural inclusion maps of $A_i$ into
+$V/\J(V)$ and of $B_j$ into $\J(V)$, and the natural projection maps
+of $V/\J(V)$ onto $A_i$ and of $\J(V)$ onto $B_j$, give rise to an
+explicit isomorphism of $\Ext(V/\J(V), \J(V))$ onto
+$\oplus_{i=1,j=1}^{m,n}\Ext(A_i,B_j)$, this isomorphism preserving the
+actions of $F_1$ and $F_2$.
+\end{lemma}
+
+Now $V$, as an extension of $\J(V)$ by $V/\J(V)$, gives rise to
+$\alpha \in \Ext(V/\J(V), \J(V))$, so $\alpha$ may be written
+as an $m\times n$ array $(\alpha_{ij})$ of elements of
+$\Ext(A_i,B_j)$.
+
+In the following we use the notation  $[\lambda]$ and $[\mu]$ as 
+in Definition~\ref{lambda}, applied to $V/\J(V) = \bigoplus_{i=1}^m A_i$ 
+and $\J(V) = \bigoplus_{j=1}^n B_j$ respectively. \nedit{We regard $\lambda$ and $\mu$
+as row vectors, and write $x^\tr$ for the transpose of a matrix $x$.}
+
+For non-zero $\lambda\in F_1^m$ and $\mu\in F_2^n$, let $W_\lambda$ be the inverse image of
+$[\lambda]$ under the projection of $V$ onto $V/\J(V)$, and let $[\mu]^\perp$ be the
+kernel of the $G$-homomorphism from $\J(V)$ onto $B$ given by
+$$b_1\psi_1+\cdots+b_n\psi_n\mapsto\sum_j\mu_jb_j;$$ 
+equivalently, $[\mu]^\perp$ is the sum
+of the modules $[\nu]$ with $\sum_j\mu_j\nu_j=0$. So $[\mu]^\perp$ is a maximal submodule
+of $\J(V)$, and $\J(V)/[\mu]^\perp\cong B$. Every irreducible submodule of $V/\J(V)$ is
+$[\lambda]$ for some $\lambda$, and every maximal submodule of $\J(V)$ is $[\mu]^\perp$ for
+some $\mu$. \edit{Define a \emph{$(\lambda,\mu)$-module} to be a $G$-submodule $U$ of $V$
+with $(U+\J(V))/\J(V)=[\lambda]$ and $U\cap\J(V)=[\mu]^\perp$.}
+
+\begin{lemma}\label{split}Let $\lambda\in F_1^m$ and $\mu\in F_2^n$ be non-zero. The module $W_\lambda/[\mu]^\perp$ is
+an extension of $\J(V)/[\mu]^\perp\cong B$ by $[\lambda]\cong A$\edit{. Its class} in
+$\Ext_G(A,B)$ is $\lambda(\alpha_{ij})\mu^\tr$. The $(\lambda,\mu)$-modules are the inverse
+images in $W_\lambda$ of the $G$-complements to $\J(V)/[\mu]^\perp$ in $W_\lambda/[\mu]^\perp$.
+\edit{There} is a $(\lambda,\mu)$-module if and only if $\lambda(\alpha_{ij})\mu^\tr=0$; if so,
+then the $(\lambda,\mu)$-modules form a single orbit under $\Hom_G(A,B)$, acting regularly.
+\end{lemma}
+
+\begin{proof}The extension $W_\lambda/[\mu]^\perp$ is obtained from $V$ by restricting to $[\lambda]$ and
+passing to the quotient of $\J(V)$ by $[\mu]^\perp$, so its class is
+$\lambda(\alpha_{ij})\mu^\tr$ by \edit{Lemma~\ref{extsum}}. A $G$-submodule $U$ with
+$[\mu]^\perp\le U\le W_\lambda$ is a $(\lambda,\mu)$-module if and only if
+$U/[\mu]^\perp$ is a complement to $\J(V)/[\mu]^\perp$ in $W_\lambda/[\mu]^\perp$. A complement
+exists if and only if the extension splits, and the complements form a single orbit
+under $\Hom_G(A,B)$, acting regularly.
+\end{proof}
+
+In particular, if $A\not\cong B$, then there is at most one $(\lambda,\mu)$-module;
+if $A\cong B$, then there are none or $q^e$ of them, where $\End_G(A)\cong\GF(q^e)$.
+
+\begin{edited}
+Throughout, \cedit{$K$ denotes the stabiliser in $\GL(V)$ of the current $\cS(V)$, that is,
+the subgroup of $\GL(V)$ that preserves each element of $\cS(V)$}; so $G\le K$, and $K$ decreases as $\cS(V)$ grows.
+If $A\cong B$ as $G$-modules, then we choose one solution $(\lambda,\mu)$ of
+$\lambda(\alpha_{ij})\mu^\tr=0$ with $\lambda\ne0\ne\mu$, and add to $\cS(V)$ two distinct
+$(\lambda,\mu)$-modules $U_1$ and $U_2$. If there is no such solution, then, by
+Lemmas~\ref{3.3} and~\ref{split}, $\cS(V)$ is already dense.
+The proof of Lemma~\ref{homKG} shows that $U_1$ and $U_2$ force $A$ and $B$ to be
+isomorphic as $K$-modules; since $U_1$ and $U_2$ remain in $\cS(V)$, this holds for every
+later value of $K$. It would suffice to add $U_1$ and $U_2$ only if $A$ and $B$ are not
+already isomorphic as $K$-modules; adding them unconditionally costs at most two
+elements of $\cS(V)$, and avoids a test for $K$-isomorphism.
+
+If $K=G$, then $\cS(V)$ is already dense, $K$ is the closure of $G$, and the
+procedure terminates without computing $\Ext_K(A,B)$.
+\end{edited}
+
+
+Now assume that $K>G$.
+We look for $G$-submodules $U$ of $V$
+that are not $K$-submodules, and such that $(U+\J(V))/\J(V)$ is
+irreducible and $U\cap\J(V)$ is a maximal submodule of $\J(V)$.
+
+To this end, \edit{apply the construction of $(\alpha_{ij})$ to $V$ as a $K$-module, to}
+obtain an $m\times n$ array $(\beta_{ij})$ of elements of
+$\Ext_K(A,B)$. The inclusion of $G$ into $K$ induces the restriction
+map from $\Ext_K(A,B)$ to $\Ext_G(A,B)$, taking $\beta_{ij}$ to
+$\alpha_{ij}$.
+The array $(\beta_{ij})$ is computed from the same data as $(\alpha_{ij})$: the same
+modules $A$, $A_i$, $B$ and $B_j$, and the same isomorphisms $\varphi_i\colon A\to A_i$ and
+$\psi_j\colon B\to B_j$; we may take $A=A_1$ and $B=B_1$, with $\varphi_1$ and $\psi_1$ the
+identity. This makes sense, since $K$ preserves every $G$-submodule of $V/\J(V)$ and of
+$\J(V)$, so Lemma~\ref{sections} shows that the $\varphi_i$ and $\psi_j$ are
+$K$-isomorphisms, and every $G$-endomorphism of $A$ or of $B$ is a $K$-endomorphism.
+Since $G\le K$, it follows that $\End_K(A)=\End_G(A)=F_1$ and $\End_K(B)=\End_G(B)=F_2$.
+So $\Ext_K(A,B)$ is also an $F_1\otimes_{\GF(q)}F_2$-module, and the restriction map from
+$\Ext_K(A,B)$ to $\Ext_G(A,B)$ is $F_1\otimes_{\GF(q)}F_2$-linear.
+
+\begin{lemma}\label{homKG}$\Hom_K(A,B)=\Hom_G(A,B)$.
+\end{lemma}
+
+\begin{proof}\editcolor
+Since $G\le K$, $\Hom_K(A,B)\le\Hom_G(A,B)$, and $\Hom_G(A,B)=0$ if $A\not\cong B$ as
+$G$-modules. Otherwise, write $\overline{X}=X/[\mu]^\perp$ for $[\mu]^\perp\le X\le V$, where
+$(\lambda,\mu)$ is the solution chosen above. The $G$-complements to $\overline{\J(V)}\cong B$
+in $\overline{W_\lambda}$ form a single orbit under $\Hom_G(A,B)$, acting regularly, and the
+$K$-complements, if any, form a single orbit under $\Hom_K(A,B)$. Since $\overline{U_1}$ and
+$\overline{U_2}$ are distinct $K$-complements, $\Hom_K(A,B)\ne0$, so $A\cong B$ as
+$K$-modules. Hence $|\Hom_K(A,B)|=|\End_K(A)|=|\End_G(A)|=|\Hom_G(A,B)|$, and so
+$\Hom_K(A,B)=\Hom_G(A,B)$.
+\end{proof}
+
+\begin{lemma}\label{extcrit}Let $\lambda\in F_1^m$ and $\mu\in F_2^n$ be non-zero, with $\lambda(\alpha_{ij})\mu^\tr=0$.
+\edit{Every} $(\lambda,\mu)$-module is $K$-invariant if $\lambda(\beta_{ij})\mu^\tr=0$, and none
+is $K$-invariant otherwise.
+In particular, every $G$-submodule $U$ of $V$ such that $(U+\J(V))/\J(V)$ is irreducible and
+$U\cap\J(V)$ is a maximal submodule of $\J(V)$ is $K$-invariant if and only if
+$\lambda(\beta_{ij})\mu^\tr=0$ for all $\lambda$ and $\mu$ with $\lambda(\alpha_{ij})\mu^\tr=0$.
+\end{lemma}
+
+\begin{proof}As in Lemma~\ref{split}, the class of $W_\lambda/[\mu]^\perp$ as a $K$-module is
+$\lambda(\beta_{ij})\mu^\tr$, and a $(\lambda,\mu)$-module is $K$-invariant if and only if
+the corresponding complement is a $K$-complement. If $\lambda(\beta_{ij})\mu^\tr\ne0$, then
+there is no $K$-complement, so no $(\lambda,\mu)$-module is $K$-invariant. If
+$\lambda(\beta_{ij})\mu^\tr=0$, then there is a $K$-complement. The $G$-complements form a
+single orbit under $\Hom_G(A,B)$, and the $K$-complements a single orbit under
+$\Hom_K(A,B)$; these groups are equal by Lemma~\ref{homKG}, so every $G$-complement is a
+$K$-complement, and every $(\lambda,\mu)$-module is $K$-invariant.
+The final assertion follows, since every such $U$ is a $(\lambda,\mu)$-module for some
+$\lambda$ and $\mu$.
+\end{proof}
+
+Note that these are vector equations and inequations, so if $d_G$ and
+$d_K$ are the dimensions over $\GF(q)$ of 
+$\Ext_G(A,B)$ and $\Ext_K(A,B)$ respectively,
+then  there are $d_G$
+simultaneous scalar equations that must all be satisfied and $d_K$
+equations in the same variables of which at least one must fail to be
+satisfied.  These (in-)equations are tackled as follows.
+
+We write each $\lambda_i\in F_1$ and each $\mu_j\in F_2$ in coordinates with
+respect to $\GF(q)$-bases of $F_1$ and $F_2$; note that $F_1\otimes_{\GF(q)}F_2$ need not
+be a field, but its action on $\Ext_G(A,B)$ is $\GF(q)$-linear. So each coordinate of
+$\lambda(\alpha_{ij})\mu^\tr$ with respect to a $\GF(q)$-basis of $\Ext_G(A,B)$ is a
+bilinear polynomial over $\GF(q)$ in the $me_1+ne_2$ coordinates of $\lambda$ and $\mu$.
+Let ${\mathcal I}_G$ be the ideal generated by these polynomials, let ${\mathcal I}_K$
+be the ideal obtained in the same way from $(\beta_{ij})$ and $\Ext_K(A,B)$, and let
+$V_G$ and $V_K$ be their sets of zeros in $\GF(q)^{me_1+ne_2}$. 
+Since restriction
+takes $\beta_{ij}$ to $\alpha_{ij}$, we deduce that $V_K\subseteq V_G$, so by
+Lemmas~\ref{3.3} and~\ref{extcrit}, $K$ is the closure of $G$ if 
+and only if $|V_G|=|V_K|$. Thus the
+test is a comparison of numbers of $\GF(q)$-rational points\edit{: we need not decide
+whether ${\mathcal I}_G$ and ${\mathcal I}_K$ have the same radical, which would require
+Gr\"obner basis computations that are much too slow in practice}. The points of $V_G$ may be normalised as described below, and the
+comparison is then between the numbers of normalised points.
+
+\edit{Suppose that $|V_K|<|V_G|$, so $K$ is not the closure of $G$. Lemma~\ref{completion}
+shows that adding one $(\lambda,\mu)$-module for each point of $V_G\setminus V_K$ completes
+$\cS(V)$.}
+
+\begin{lemma}\label{completion}With the above notation, let $K'$ be the
+subgroup of $K$ that also preserves, 
+for each point $(\lambda,\mu)$ of $V_G\setminus V_K$,
+one $(\lambda,\mu)$-module. 
+Then $V_{K'}=V_G$, and $K'$ is the closure of $G$.
+\end{lemma}
+
+\begin{proof}Define $\beta'_{ij}$ and $V_{K'}$ for $K'$ as $\beta_{ij}$ and $V_K$ were defined for $K$.
+Since $K'\le K$, restriction from $K$ to $K'$ takes $\beta_{ij}$ to $\beta'_{ij}$, so
+$V_K\subseteq V_{K'}$. If $(\lambda,\mu)\in V_G\setminus V_K$, then the \edit{chosen}
+$(\lambda,\mu)$-module $U$\edit{, which exists by Lemma~\ref{split},} is $K'$-invariant, so $U/[\mu]^\perp$ is a $K'$-complement to
+$\J(V)/[\mu]^\perp$ in $W_\lambda/[\mu]^\perp$; hence this extension splits as a $K'$-module, and
+$(\lambda,\mu)\in V_{K'}$. So $V_G\subseteq V_{K'}\subseteq V_G$. Finally,
+$\Hom_K(A,B)\le\Hom_{K'}(A,B)\le\Hom_G(A,B)$, so $\Hom_{K'}(A,B)=\Hom_G(A,B)$ by
+Lemma~\ref{homKG}, and $K'$ is the closure of $G$ by Lemmas~\ref{3.3} and~\ref{extcrit},
+applied with $K'$ in place of $K$.
+\end{proof}
+
+\begin{edited}
+To process a point
+$(\lambda,\mu)$ of $V_G$, we add one $(\lambda,\mu)$-module to $\cS(V)$. By
+Lemma~\ref{split}, it is unique if $A\not\cong B$; if $A\cong B$, then there are $q^e$ of
+them, but by Lemma~\ref{extcrit} either all are $K$-invariant or none is. Processing every
+point of $V_G$ gives a dense set, but $V_G$ may be large, and computing $\Ext_K(A,B)$ is
+expensive when $K$ is large. \nedit{Section~\ref{homalg} describes how we reduce both costs.}
+\end{edited}
+
+To facilitate the calculation, the
+condition that the first non-zero values of $\lambda_i$ and $\mu_j$
+should be 1 is enforced.   So we compute,
+for all integers $x$ and $y$ with $1\le x \le m$ and $1\le y \le n$, the solutions of
+the equations
+with $\lambda_i=0$ for $i<x$, and $\lambda_x=1$, and $\mu_j=0$ for $j<y$, and $\mu_y=1$.
+From now on, $V_G$ and $V_K$ denote the sets of these normalised solutions. Each pair
+$([\lambda],[\mu])$ with $\lambda\ne0\ne\mu$ is represented exactly once, and since the
+equations are bilinear, $|V_G|=|V_K|$ for the normalised sets if and only if it holds
+for the original ones.
+
+The normalised solutions are found by linear algebra: for a fixed normalised $\mu$ the equations are linear in $\lambda$; their
+solutions form a subspace of $\GF(q)^{me_1}$, and for each $x$ the normalised solutions
+$\lambda$ with $\lambda_i=0$ for $i<x$ and $\lambda_x=1$ form an affine subspace of
+it. The same holds with the roles of $\lambda$ and $\mu$ interchanged. So $V_G$ is
+found by solving $\min(N_1,N_2)$ systems of linear equations, where \edit{$N_1$ and $N_2$
+are the numbers of normalised $\lambda$ and $\mu$ respectively. These are the numbers of
+points of the projective spaces of dimensions $m-1$ over $F_1$ and $n-1$ over $F_2$.
+The same applies to
+$V_K$.}
+
+\begin{redited}
+Not every point of $V_G$ need be processed. For a point $p=(\lambda,\mu)$, written in
+coordinates as above, let $o(p)=\lambda^\tr\mu$, an $me_1\times ne_2$ matrix over $\GF(q)$,
+and for a set $P$ of points let $O(P)$ be the span of the $o(p)$ for $p\in P$.
+Each generator of ${\mathcal I}_G$ is bilinear in $\lambda$ and $\mu$, so its value at $p$ is
+$\langle C,o(p)\rangle$ for some matrix $C$, where $\langle\ ,\ \rangle$ is the standard inner
+product on matrices. Let $C_G$ and $C_K$ be the spaces spanned by these matrices for
+${\mathcal I}_G$ and ${\mathcal I}_K$. So $p\in V_G$ if and only if $o(p)\in C_G^\perp$, and
+similarly for $V_K$. In particular, $O(V_G)\le C_G^\perp$, so
+$\dim O(V_G)\le me_1ne_2-\dim C_G$.
+\end{redited}
+
+\begin{lemma}\label{span}\rcolor
+Let $P\subseteq V_K$ with $O(P)=O(V_G)$. Then $V_K=V_G$, and $K$ is the closure of $G$.
+\end{lemma}
+
+\begin{proof}\rcolor
+Since $C_K$ is orthogonal to $O(P)=O(V_G)$, every point of $V_G$ lies in $V_K$, and $K$ is
+the closure of $G$ by Lemmas~\ref{3.3} and~\ref{extcrit}.
+\end{proof}
+
+\begin{redited}
+By Lemma~\ref{extcrit}, if one $(\lambda,\mu)$-module for a point $p=(\lambda,\mu)$ of $V_G$
+has been added to $\cS(V)$, then $p\in V_K$. So if $P$ is a set of such points and
+$\dim O(P)=me_1ne_2-\dim C_G$, then $O(P)=O(V_G)$, and Lemma~\ref{span} applies. This test does not
+require $O(V_G)$, whose computation requires listing $V_G$.
+\end{redited}
+
+\subsection{The algorithm for the homogeneous case}\label{homalg}\hfill
+
+\begin{redited}
+We summarise the construction of $\cS(V)$ when $V/\J(V)$ and $\J(V)$ are homogeneous and
+reducible, as in Section~\ref{homogeneous}; Section~\ref{gencase} reduces the general case
+to this one. By Lemma~\ref{span}, it suffices to find points of $V_K$ whose $o(p)$ span $O(V_G)$.
+Steps~\ref{h2} and~\ref{h3} of the algorithm try to do this cheaply; if they fail, then
+Step~\ref{h4} attempts to verify directly that $V_K=V_G$, and Step~\ref{h5} completes the construction.
+
+We say that $V_G$ is \emph{listed} if the $\min(N_1,N_2)$ systems of linear equations of
+Section~\ref{homogeneous} have been solved, so $V_G$ is known as a union of affine
+subspaces; this is practical only if $\min(N_1,N_2)$ is not too large.
+The positive integers $M$, $N$ and $c$ are parameters; see Section~\ref{implement}.
+Throughout, $P$ denotes the set of points processed so far: to \emph{process}
+a point $p$, we add
+a $(\lambda,\mu)$-module for $p$ to $\cS(V)$ and add $p$ to $P$. If $A\cong B$, then
+processing the first point adds the two modules $U_1$ and $U_2$ of Section~\ref{homogeneous},
+rather than one. After Step~\ref{h1}, the set $\cS(V)$ changes only when a point is processed,
+or if modules are removed at the end of Step~\ref{h3}. \cedit{Whether a point is
+processed depends only on $o(p)$, on $P$ and, in Step~\ref{h5}, on $V_{K_0}$; in particular, we do not test whether its
+$(\lambda,\mu)$-modules are $K$-invariant, so a processed point need not reduce $K$.} As in
+Section~\ref{homogeneous}, \cedit{$K$ denotes the stabiliser in $\GL(V)$ of the current $\cS(V)$}; so $P\subseteq V_K$. The algorithm computes $K$ only in Step~\ref{h3}.
+\begin{enumerate}
+\item\label{h1} Initialise $\cS(V)$ to $\cS(\J(V))\cup\pi^{-1}({\mathcal T})$. Compute $\Ext_G(A,B)$, the
+$\alpha_{ij}$ and $C_G$, and list $V_G$ if $\min(N_1,N_2)$ is not too large (see
+Section~\ref{implement}).
+\item\label{h2} If $V_G$ is listed and $\dim O(V_G)\le M$, then run through the points of
+$V_G$, processing a point $p$ only if $o(p)\notin O(P)$, and return $\cS(V)$ (see
+Lemma~\ref{span}).
+\item\label{h3} \cedit{Repeat the following until it stops.
+\begin{itemize}
+\item Choose at random at most $N$ points of $V_G$ that lie in no earlier sample, and process
+each point $p$ of this sample with $o(p)\notin O(P)$.
+\item If $V_G$ is listed and every point of $V_G$ has now been sampled, or $\dim O(P)=me_1ne_2-\dim C_G$, then
+return $\cS(V)$ (see Lemma~\ref{span}).
+\item If a point of the sample was processed, or $K$ has not yet been computed, then compute $K$; if $K=G$, then return $\cS(V)$.
+\item If $K$ is unchanged by $c$ successive samples, then remove the points of these $c$ samples from $P$ and their modules from $\cS(V)$, and stop.
+\end{itemize}
+Observe that this loop stops after finitely many samples: each sample either leaves $K$ unchanged or
+replaces it by a proper subgroup; since $K$ is finite, it changes only finitely often.}
+\item\label{h4} Compute $\Ext_K(A,B)$, the $\beta_{ij}$ and $C_K$. If $C_K=C_G$, then
+return $\cS(V)$ (see Lemmas~\ref{3.3} and~\ref{extcrit}).
+\item\label{h5} Let $K_0$ be the current value of $K$. \cedit{
+\begin{itemize}
+\item List $V_G$, if it is not already listed, and $V_{K_0}$.
+\item Run through the points of $V_G\setminus V_{K_0}$, processing a point $p$ only if
+$o(p)\notin O(V_{K_0}\cup P)$, and stopping as soon as $\dim O(V_{K_0}\cup P)=me_1ne_2-\dim C_G$.
+\item Return $\cS(V)$ (see below).
+\end{itemize}
+Observe that each point processed in this step is added to $P$, so $O(V_{K_0}\cup P)$ grows as the step
+proceeds, although $V_{K_0}$ is fixed.}
+\end{enumerate}
+
+If $o(p)\in O(P)$, then $p\in V_K$, since $P\subseteq V_K$ and $C_K$ is orthogonal to
+$O(P)$. So a point that is not processed in Step~\ref{h3} has $K$-invariant
+$(\lambda,\mu)$-modules, and if no point of a sample is processed, then $K$ is unchanged and
+is not recomputed. Also, $K$ is computed in the first pass
+through the loop of Step~\ref{h3}, unless the algorithm has already returned $\cS(V)$. The modules removed at the end of Step~\ref{h3} \cedit{were added for points of samples that did not
+change $K$, so removing them} leaves $K$ unchanged for Step~\ref{h4}.
+
+Only Step~\ref{h4} computes $\Ext_K(A,B)$, so it is computed at most once. \cedit{The exit $K=G$ in Step~\ref{h3} is sufficient for density, but not
+necessary: if $\cS(V)$ is dense, then $K$ is the closure of $G$, which may be larger than $G$.
+So the exits that use $O(P)$ or $\Ext_K(A,B)$ are needed.}
+Steps~\ref{h2} and~\ref{h3} are not needed for correctness, provided that $K$ is computed before Step~\ref{h4}. They reduce the number of points
+processed and often avoid computing $K$ or $\Ext_K(A,B)$; also Step~\ref{h3} does not
+require $V_G$ to be listed.
+
+\cedit{Let $K_1$ be the stabiliser in $\GL(V)$ of the set returned in
+Step~\ref{h5}. Since $K_1\le K_0$, we deduce that $V_{K_0}\subseteq V_{K_1}$, as
+in the proof of Lemma~\ref{completion}; also $P\subseteq V_{K_1}$. If Step~\ref{h5} stops early, then
+$O(V_{K_0}\cup P)=O(V_G)$, since $O(V_{K_0}\cup P)\le O(V_G)\le C_G^\perp$ and $\dim O(V_{K_0}\cup P)=me_1ne_2-\dim C_G=\dim C_G^\perp$.
+Otherwise, every point
+of $V_G\setminus V_{K_0}$ either lies in $P$ or satisfies $o(p)\in O(V_{K_0}\cup P)$, so again
+$O(V_{K_0}\cup P)=O(V_G)$. Hence $K_1$ is the closure of $G$, by Lemma~\ref{span} applied to $K_1$ and
+$V_{K_0}\cup P$.}
+
+In general, the set $\cS(V)$ returned by the algorithm is redundant.
+\end{redited}
+
+\subsection{The general case}\label{gencase} \hfill
+
+The assumption that  $V/\J(V)$ and $\J(V)$ are homogeneous is now
+dropped. We write $V/\J(V)=\oplus_{i=1}^sH_i$ and
+$\J(V)=\oplus_{j=1}^t L_j$ for the decompositions of $V/\J(V)$ and
+$\J(V)$ into the direct sums of their homogeneous components.
+
+\subsubsection{$\J(V)$ is homogeneous}\hfill
+
+\edit{Let} $t=1$, and let the irreducible submodules of $\J(V)$ be isomorphic to $B$.
+For $1\le i\le s$ let the irreducible submodules of $H_i$ be isomorphic to $A_i$, and
+let $W_i$ be the inverse image of $H_i$ under the projection $\pi$ of $V$ onto
+$V/\J(V)$.
+By the Krull--Schmidt theorem, $W_i=T_i\oplus S_i$ where $T_i$ is a direct sum of
+reducible indecomposable modules and $S_i$ is semi-simple. The modules $T_i$ and $S_i$
+are determined up to isomorphism, but not in general as submodules of $W_i$; we fix such
+a decomposition for each $i$.
+
+\begin{lemma}\label{Ti}With the above notation,
+\begin{enumerate}[(i)]\item $T_i\cap\J(V)=\J(T_i)$, so $T_i/\J(T_i)$ is isomorphic to a submodule of $H_i$;
+in particular, $T_i/\J(T_i)$ and $\J(T_i)$ are homogeneous;
+\item if $A_i\not\cong B$, then $S_i\cap\J(V)$ is the 
+sum of the submodules of $S_i$ that are isomorphic to $B$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}(i) Let $X$ be a reducible indecomposable direct summand of $T_i$. Then
+$\Soc(X)=\J(X)$, since a simple submodule $S$ of $X$ not contained in $\J(X)$ would
+satisfy $X=S\oplus M$ for a maximal submodule $M$ of $X$ that contains $\J(X)$ but not $S$.
+So $\Soc(T_i)=\J(T_i)$. Now $T_i\cap\J(V)$ is semi-simple, so
+$T_i\cap\J(V)\le\Soc(T_i)=\J(T_i)\le T_i\cap\J(V)$. Hence $T_i/\J(T_i)\cong
+(T_i+\J(V))/\J(V)\le H_i$.
+
+(ii) The image under $\pi$ of a submodule of $S_i$ isomorphic to $B$ is either zero or
+isomorphic to $B$; since it lies in $H_i$ and $A_i\not\cong B$, it is zero. Conversely,
+$S_i\cap\J(V)$ is a submodule of $\J(V)$\edit{, and so} is a sum of copies of $B$.
+\end{proof}
+
+By Lemma~\ref{Ti}(i), a dense set of submodules of $T_i$ can be constructed as in the
+previous subsections. If $A_i\cong B$\edit{, which holds for at most one value of $i$,} then $\J(W_i)=\J(T_i)$ and
+$W_i/\J(W_i)\cong T_i/\J(T_i)\oplus S_i$, and both of these are homogeneous of the
+same type; so the same \edit{construction} applies to $W_i$.
+For each $i$ let $\cS_i$ be a dense set of submodules of $T_i$ if $A_i\not\cong B$,
+and of $W_i$ if $A_i\cong B$. Let ${\mathcal T}_1$ be a dense set of submodules of
+$\Soc(V)$, and let ${\mathcal T}_2$ be the set of inverse images under $\pi$ of the
+elements of a dense set of submodules of $V/\J(V)$.
+
+\begin{proposition}\label{T1prop}With the above notation, 
+$\cS:=\bigcup_i\cS_i\cup{\mathcal T}_1\cup{\mathcal T}_2$ is
+a dense set of $G$-submodules of $V$.
+\end{proposition}
+
+\begin{proof}Let $K$ be the intersection of the stabilisers in $\GL(V)$ of the elements of $\cS$,
+and let $U$ be a $G$-submodule of $V$. We prove that $U$ is $K$-invariant.
+We note the following.
+\begin{enumerate}[(a)]\item Since ${\mathcal T}_1$ is dense in $\Soc(V)$, every $G$-submodule of $\Soc(V)$\edit{,
+including $\Soc(V)$ itself by Remark~\ref{rem:dense},} is $K$-invariant; in
+particular, so are $\J(V)$, its $G$-submodules, and $S_i$ for every $i$.
+\item Hence $K$ acts on $V/\J(V)$, and since $\cS$ contains ${\mathcal T}_2$, every
+$G$-submodule of $V/\J(V)$ is $K$-invariant; in particular, so is $W_i$ for every $i$.
+\item If $A_i\not\cong B$, then \edit{$\cS_i$ is dense in $T_i$, so $T_i$ is $K$-invariant by
+Remark~\ref{rem:dense}, and so are all of its $G$-submodules.} If $A_i\cong B$, then all $G$-submodules of $W_i$ are $K$-invariant.
+\end{enumerate}
+Now $\pi(U)=\bigoplus_i(\pi(U)\cap H_i)$, and $\pi(U\cap W_i)=\pi(U)\cap H_i$. So
+$\sum_i(U\cap W_i)$ contains $U\cap\J(V)$ and maps onto $\pi(U)$, and hence is equal to
+$U$. So we may assume that $U\le W_i$ for some $i$, which we now fix.
+If $A_i\cong B$, then $U$ is $K$-invariant by~(c). So suppose that $A_i\not\cong B$.
+
+Let $\rho_T$ and $\rho_S$ be the projections of $W_i=T_i\oplus S_i$ onto $T_i$ and $S_i$. These
+are $K$-homomorphisms, since $W_i$, $T_i$ and $S_i$ are $K$-invariant. Let
+$U_T=\rho_T(U)$, $N_T=U\cap T_i$, $U_S=\rho_S(U)$ and $N_S=U\cap S_i$; these are $G$-submodules
+of $T_i$ or of $S_i$, so \edit{they} are $K$-invariant by~(a) and~(c). By Goursat's lemma, 
+there is a
+$G$-isomorphism $\theta$ from $U_T/N_T$ to $U_S/N_S$ such that
+\[
+U=\{x+y : x\in U_T,\ y\in U_S,\ \theta(x+N_T)=y+N_S\},
+\]
+so it suffices to prove that $\theta$ is a $K$-homomorphism.
+
+Write $J=\J(V)$. The module $U_S/N_S$ is semi-simple, and hence so is $U_T/N_T$.
+By Lemma~\ref{Ti}(i), the image $(U_T\cap J+N_T)/N_T$ of $U_T\cap J$ in $U_T/N_T$ is
+a sum of copies of $B$, and the corresponding quotient $U_T/(U_T\cap J+N_T)$ is
+isomorphic to a section of $H_i$, so \edit{it} is a sum of copies of $A_i$. So
+$(U_T\cap J+N_T)/N_T$ is the homogeneous component of $U_T/N_T$ of type $B$, and
+similarly, by Lemma~\ref{Ti}(ii), $(U_S\cap J+N_S)/N_S$ is the homogeneous component
+of $U_S/N_S$ of type $B$. Since $\theta$ preserves homogeneous components, it induces
+$G$-isomorphisms
+\begin{align*}
+\theta_B &: (U_T\cap J+N_T)/N_T\to(U_S\cap J+N_S)/N_S \quad\mbox{and}\\
+\theta_A &: U_T/(U_T\cap J+N_T)\to U_S/(U_S\cap J+N_S),
+\end{align*}
+and it suffices to prove that these are $K$-homomorphisms.
+The natural isomorphisms
+\begin{align*}
+(U_T\cap J+N_T)/N_T&\cong(U_T\cap J)/(N_T\cap J) \quad\mbox{and}\\
+(U_S\cap J+N_S)/N_S&\cong(U_S\cap J)/(N_S\cap J)
+\end{align*}
+are $K$-isomorphisms onto sections of $J$. By~(a) and Lemma~\ref{sections}
+applied to $J$, $\theta_B$ is a $K$-homomorphism\edit{, unless $J$ is irreducible and $B$ is not
+absolutely irreducible}. Similarly, $\pi$ induces $K$-isomorphisms
+\begin{align*}
+U_T/(U_T\cap J+N_T)&\cong(U_T+J)/(N_T+J) \quad\mbox{and}\\
+U_S/(U_S\cap J+N_S)&\cong(U_S+J)/(N_S+J)
+\end{align*}
+onto sections of $H_i$. By~(b) and Lemma~\ref{sections} applied to $H_i$,
+$\theta_A$ is a $K$-homomorphism\edit{, unless $H_i$ is irreducible and $A_i$ is not absolutely
+irreducible}.
+
+\editcolor In the two exceptional cases, the map in question is zero. We may assume that
+$T_i\ne0$; otherwise, $U\le S_i\le\Soc(V)$ is $K$-invariant by~(a). So $\J(T_i)\ne0$.
+If $J$ is irreducible, then $\J(T_i)=J$, so $S_i\cap J=0$, the codomain of $\theta_B$ is
+zero, and so $\theta_B=0$. If $H_i$ is irreducible, then $(T_i+J)/J\cong T_i/\J(T_i)$ is
+non-zero, so equals $H_i$, and $\dim J=\dim W_i-\dim H_i=\dim\J(T_i)+\dim S_i$. Since
+$\J(T_i)\le J\le\Soc(W_i)=\J(T_i)\oplus S_i$, it follows that $J=\J(T_i)\oplus(J\cap S_i)$; so
+$\dim(J\cap S_i)=\dim S_i$, and $S_i\le J$. Hence $U_S\le J$, the codomain of $\theta_A$ is
+zero, and so $\theta_A=0$.
+\end{proof}
+
+We comment on two features of this construction.
+First, ${\mathcal T}_1$ must be dense in $\Soc(V)$, not merely in $\J(V)$. Let
+$V=X\oplus X\oplus A'$, where $X$ is indecomposable with $X/\J(X)\cong A\not\cong B$
+and $A'\cong A$. An element of $\GL(V)$ that fixes $X\oplus X$ pointwise and maps $a'$ to
+$a'+f(a')$, for a non-zero linear map $f:A'\to\J(V)$, preserves every element of
+$\bigcup_i\cS_i$, of a dense set of submodules of $\J(V)$, and of ${\mathcal T}_2$,
+but does not preserve $A'$.
+Secondly, if $A_i\cong B$, then $\cS_i$ must be dense in $W_i$, not merely in $T_i$.
+Let $V=X\oplus Y$, where $X$ and $Y$ are indecomposable, $X/\J(X)\cong A\cong B$,
+$Y/\J(Y)\cong A'\not\cong A$, and $\J(X)$ and $\J(Y)$ are sums of copies of $B$. Let
+$f$ be a non-zero $G$-homomorphism from $X$ to $\J(Y)$ with kernel $\J(X)$. Then
+$W_1=X\oplus\J(Y)$, and $U=\{x+f(x):x\in X\}$ is a $G$-submodule of $W_1$. If
+$T_1=X$, then an element of $\GL(V)$ that fixes $\J(V)$ and $Y$ pointwise, preserves
+$X$, and acts non-trivially on $X/\J(X)$ preserves every element of $\cS_1$, $\cS_2$,
+${\mathcal T}_1$ and ${\mathcal T}_2$, but need not preserve $U$.
+
+\subsubsection{$\J(V)$ is not homogeneous}\hfill
+
+Now let $t>1$. For $1\le j\le t$ let $M_j=\bigoplus_{k\ne j} L_k$,
+and let $V_j=V/M_j$.  Construct recursively a dense set ${\mathcal T}_j$ of
+submodules of $V_j$, and let $\cS_j$ be
+the set of inverse images of ${\mathcal T}_j$  under
+the projection of $V$ onto $V_j$.  The recursion is founded on the
+case when $\J(V_j)$ is homogeneous.
+\begin{lemma}
+With the above notation, and ${\mathcal T}_0$ a 
+dense set of submodules of $\J(V)$,
+$\cS := {\mathcal T}_0\cup\edit{(\cup_j\cS_j)}$ is 
+a dense set of submodules of $V$.
+\end{lemma}
+
+
+\begin{proof}Let $K$ be the subgroup of $\GL(V)$ that preserves every element of $\cS$, and let $U$ be a
+$G$-submodule of $V$. We prove that $K$ preserves $U$.
+Since $\cS$ contains ${\mathcal T}_0$, every $G$-submodule of $\J(V)$, and in particular
+every $M_j$, is $K$-invariant\edit{, by Remark~\ref{rem:dense}}; so $K$ acts on each $V_j$. Since $K$ preserves every element of
+$\cS_j$, its action on $V_j$ preserves every element of ${\mathcal T}_j$, and hence, since
+${\mathcal T}_j$ is dense in $V_j$, every $G$-submodule of $V_j$. So every $G$-submodule of
+$V$ that contains $M_j$ for some $j$ is $K$-invariant. In particular, every $G$-submodule
+of $V$ that contains $\J(V)$ is $K$-invariant, and by Lemma~\ref{3.3} we may assume that
+$U\cap\J(V)$ is a maximal submodule of $\J(V)$. Then $\J(V)/(U\cap\J(V))$ is irreducible \edit{and} of
+the same type as the irreducible submodules of $L_j$ for some $j$. For $k\ne j$, the image of
+$L_k$ in $\J(V)/(U\cap\J(V))$ is zero, so $L_k\le U\cap\J(V)$. Hence $M_j\le U$, \edit{so} $U$ is
+$K$-invariant.
+\end{proof}
+
+The set ${\mathcal T}_0$ cannot be omitted. \edit{For example, let $A$ and $A'$ be non-isomorphic irreducible $G$-modules. Let $W_1$
+and $W_2$ be $G$-modules with $W_1/\J(W_1)\cong W_2/\J(W_2)\cong A\oplus A'$, whose socles
+$B_1$ and $B_2$ are irreducible and non-isomorphic. Let $V$ be the fibre product of $W_1$
+and $W_2$ over $A\oplus A'$.} Then $\J(V)=B_1\oplus B_2$, $V/B_2\cong W_1$ and $V/B_1\cong W_2$,
+and every element of $\cS_1\cup\cS_2$ contains $\J(V)$; so every element of $\GL(V)$
+that fixes a complement of $\J(V)$ pointwise preserves $\cS_1\cup\cS_2$, but such an element
+need not preserve $B_1$.
+
+\section{$V$ has Loewy length at least 3}\label{general}
+
+In outline, the algorithm \DSub
+for the general case could not be simpler.  
+A set $\cS$ of submodules of $V$ is built up, and the intersection 
+$K$ of the stabilisers
+in $\GL(V)$ of the elements of $\cS$ is maintained.
+First, a dense set of submodules of $\J(V)$ is constructed recursively and fed
+into $\cS$. Then, for each irreducible submodule $A$ of $V/\J(V)$, a dense set of
+submodules of the inverse image of $A$ under the projection of $V$ onto $V/\J(V)$ is
+constructed recursively and fed into $\cS$. 
+The recursion is founded on the case of
+Loewy length at most 2. If $V/\J(V)$ is irreducible, then the inverse image of $A$ is
+$V$, and instead $V$ is added to $\cS$.
+
+There are two objections to this algorithm:  $V/\J(V)$ may have many 
+irreducible submodules if it has repeated composition factors, and there
+will be duplication arising from the recursive calls.  
+The first of these difficulties we do not attempt to evade, but 
+steps are taken to avoid duplication.
+
+\begin{algorithm}[htb]
+\DontPrintSemicolon
+\caption{\protect\DSub{$V$}}\label{alg:process}
+\ProcDef{\DSub{$V$}}{
+  $\cS \leftarrow \emptyset$;\quad $K \leftarrow \GL(V)$;\quad $D \leftarrow \langle0\rangle$\;
+  \Proc{$V$, {\tt false}}\;
+  \KwRet{$\cS$, $K$}\;
+}
+\smallskip
+\ProcDef{\Proc{$U$, {\tt flag}}}{
+  \If{the Loewy length of $U$ is at most $2$}{
+    \LTwo{$U$}\;
+    \lIf{{\tt flag} is {\tt false}}{$D \leftarrow U$}
+    \KwRet\;
+  }
+  \lIf{{\tt flag} is {\tt false}}{\Proc{$\J(U)$, {\tt false}}}
+  \If{$U/\J(U)$ is irreducible}{
+    \SAdjoin{$U$}\;
+    \lIf{{\tt flag} is {\tt false}}{$D \leftarrow U$}
+    \KwRet\;
+  }
+  \ForEach{irreducible $G$-submodule $A$ of $U/\J(U)$ that is not 
+contained in $(U\cap D)/\J(U)$}{
+    $X \leftarrow$ the inverse image of $A$ under the projection 
+of $U$ onto $U/\J(U)$\;
+    \Proc{$X$, {\tt true}}\;
+  }
+  \lIf{{\tt flag} is {\tt false}}{$D \leftarrow U$}
+}
+\end{algorithm}
+
+The algorithm \DSub maintains three global variables:
+$\cS$ and $K$ as above, and $D$, the largest term of the Jacobson 
+series of $V$ all of
+whose $G$-submodules are known to be $K$-invariant. It initialises these as
+$\cS=\emptyset$, $K=\GL(V)$ and $D=\langle0\rangle$, and then calls the recursive
+procedure $\Proc(U,\,{\tt flag})$ with $U=V$ and ${\tt flag}={\tt false}$; here $U$ is a
+$G$-submodule of $V$ and {\tt flag} is a boolean. On return, $\cS$ is a dense set of
+submodules of $V$, $K$ is the closure of $G$, and $D=V$; see Proposition~\ref{prop:process}.
+
+In a call $\Proc(U,{\tt flag})$, the value of {\tt flag} is {\tt true} if it is known
+that every $G$-submodule of $\J(U)$ is $K$-invariant, and it is otherwise {\tt false}.
+When the call is completed, every $G$-submodule of $U$ is $K$-invariant, and $D$ is set
+equal to $U$ if {\tt flag} is {\tt false}. Note that $D<U$ before this update of $D$.
+
+The procedure \Proc\ calls two subsidiary procedures:  
+\begin{itemize}
+\item 
+\SAdjoin{$U$}, 
+where $U$ is a $G$-submodule of $V$,
+does nothing if $U$ is $K$-invariant\edit{; otherwise,} it adds $U$ into $\cS$ and 
+updates $K$ accordingly;  
+\item  $\LTwo(U)$, where $U$
+is a $G$-submodule of $V$ of Loewy length at most 2, constructs 
+a dense set of submodules of $U$, as in Sections
+\ref{semi-simple} and \ref{Loewylength2},
+and applies \SAdjoin to each element of this set in turn.
+\end{itemize}
+The test in \SAdjoin\ serves only to keep $\cS$ small: adding a $G$-submodule
+that is already $K$-invariant does not change $K$, so \DSub\ remains correct if
+\SAdjoin\ adds $U$ unconditionally.
+
+The condition on $A$ in the loop of \Proc\ is where duplication is avoided. 
+It will be shown
+that $\J(U)\le D$, so $(U\cap D)/\J(U)$ is a submodule of $U/\J(U)$; 
+note that $D$ need
+not be contained in $U$. Every $G$-submodule of $U\cap D$ is already 
+$K$-invariant, so
+no irreducible submodule $A$ of $(U\cap D)/\J(U)$ need be considered. 
+In particular, if
+a homogeneous component of $U/\J(U)$ lies in $(U\cap D)/\J(U)$, then none of its
+irreducible submodules is considered.
+
+ \begin{proposition}\label{prop:process}
+ \DSub{$V$} returns a dense set $\cS$ of $G$-submodules of $V$, and the closure $K$ of $G$ in $\GL(V)$.
+ \end{proposition}
+ \begin{proof}
+ The recursive procedure \Proc terminates.  The recursion is founded on the 
+case of Loewy length at most 2, and the two recursive calls of \Proc take 
+proper submodules of $U$
+ as the first parameter.  This is clear for the first recursive call.  
+The second recursive call is only made when $U/\J(U)$ is reducible, so 
+ $X$ is a proper submodule of $U$.
+ 
+Let $\ell$ be the Loewy length of $V$.
+A call $\Proc(U, {\tt false})$ occurs only when $U$ is a term of the
+Jacobson series of $V$.
+So $\Proc(U, {\tt flag})$ is called precisely
+ $\ell-1$ times with {\tt flag} = {\tt false}, $U$ taking successively 
+the values $V,\J(V),\ldots,\J^{\ell-2}(V)$, these calls being completed
+ in the opposite order, so that $D$ takes the successive values 
+$\J^{\ell-2}(V),\J^{\ell-3}(V),\ldots, V$ as these calls
+ are completed.
+ 
+ Now consider a call to $\Proc (U, {\tt flag})$ with $U=W$ and 
+{\tt flag} = {\tt true}.  
+ We prove that $\J(W)\le D$.
+ The above call arises from a recursive sequence of calls, with $U$
+ taking successive values $W_0 = V > W_1 > \cdots  > W_k = W$, and corresponding flags ${\tt flag}_0,\ldots, {\tt flag}_k$,
+where, for some $j$, ${\tt flag}_i = {\tt false}$ and $W_i=\J^i(V)$ for $i\le j$ and ${\tt flag}_i = {\tt true}$ for $i>j$.  
+So a call to $\Proc(U,{\tt flag})$ with $U=\J^{j+1}(V)$ has been completed,
+and $D$ has been set to $\J^{j+1}(V)$.  \edit{Hence} $W<\J^j(V)$, \edit{so} $\J(W) \le \J^{j+1}(V) = D$.
+ 
+ We now prove that when a call to $\Proc(U, {\tt flag})$ is completed every $G$-submodule of $U$ is $K$-invariant.
+ The inductive hypothesis is that every \edit{completed call to \Proc\ performed correctly}.  Namely, 
+ if the first parameter is $W$, 
+then every $G$-submodule of $W$ is $K$-invariant.
+ 
+If $U$ has Loewy length at most 2, then this holds whatever the 
+value of {\tt flag},
+since \LTwo{$U$} constructs a dense set of submodules of $U$, as in
+Sections~\ref{semi-simple} and \ref{Loewylength2}, 
+and applies \SAdjoin\ to each of its elements\edit{; by Remark~\ref{rem:dense}, $U$ is then $K$-invariant}.
+
+Assume $U$ has Loewy length at least 3.
+ Suppose first that {\tt flag} is {\tt true}.  By the induction hypothesis, 
+every $G$-submodule of $D$, and hence of $\J(U)$, is $K$-invariant.
+ If $U/\J(U)$ is irreducible, then every $G$-submodule of $U$ is $K$-invariant with the possible exception of $U$ itself, which is added to $\cS$ with the consequent
+ reduction of $K$ if $U$ is not already $K$-invariant.  
+If $U/\J(U)$ is reducible, then let ${\mathcal A}$ be the set of irreducible 
+$G$-submodules of $U/\J(U)$ that are not contained in $(U\cap D)/\J(U)$, and
+ for all $A\in{\mathcal A}$ let $X_A$ be the inverse image of $A$ under the projection of $U$ onto $U/\J(U)$.
+Every $G$-submodule $Y$ of $U$ is the sum of $Y\cap\J(U)$ and of submodules $Y_A$ with
+$(Y_A+\J(U))/\J(U)=A$ irreducible. Now $Y\cap\J(U)\le D$. If $A\le(U\cap D)/\J(U)$, then
+$Y_A\le U\cap D$; in both cases, these modules are $K$-invariant by the induction hypothesis.
+Otherwise, $A\in{\mathcal A}$ and $Y_A\le X_A$. So it suffices to ensure that $K$ preserves every 
+ $G$-submodule of $X_A$ for $A\in{\mathcal A}$.  This is enforced by the call $\Proc(X_A, {\tt true})$, which
+ performs correctly by the induction hypothesis.  
+ 
+ Now suppose that {\tt flag} is {\tt false}. Again, every $G$-submodule 
+of $\J(U)$ is $K$-invariant since the earlier call to $\Proc(\J(U), {\tt false})$ has terminated correctly by the inductive hypothesis.
+That call sets $D$ to $\J(U)$, so $U\cap D=\J(U)$. The rest of the call is the same as
+when {\tt flag} is {\tt true}, and the argument above applies verbatim: here every
+irreducible submodule of $U/\J(U)$ lies in ${\mathcal A}$. Finally, $D$ is set to $U$.
+ \end{proof}
+
+\section{Implementation and performance}\label{implement}
+Our implementation in {\sc Magma} of these results is available at 
+\cite{GITPAGE}.  Its principal function, {\tt DenseSubmodules}, implements
+the algorithm of Section~\ref{general}: it constructs
+a dense set of submodules of a $\GF(q)G$-module $V$ of arbitrary Loewy length
+and, if required, the closure of $G$.
+
+\begin{edited}
+Let $E$ be the algebra of matrices that preserve every element of $\cS$; 
+it is maintained
+by solving linear equations. Its group of units is $K$, the stabiliser 
+of $\cS$ in
+$\GL(V)$. We construct $K$ using our existing implementations of the 
+algorithms of \cite{BO, Sch}; this requires the Jacobson radical of $E$. 
+Constructing $K$ can be expensive, so the test in \SAdjoin\ uses $E$ instead: 
+since $K$ is the group of units of
+$E$, an $E$-invariant subspace is $K$-invariant.
+So the test in \SAdjoin\ does not require $K$; it is constructed only when 
+needed in
+Step~\ref{h3} of the algorithm of Section~\ref{homalg}, or once $\cS$ is
+complete if the closure of $G$ is required.
+Since maintaining $E$ requires solving
+linear equations in up to $d^2$ unknowns, the test becomes expensive as 
+$d$ grows; for large $d$ it is omitted, and every candidate is added to $\cS$.
+This gives a larger dense set, at lower cost.
+\end{edited}
+
+We compute $V_G$ and $V_K$ by linear algebra, as described in
+Section~\ref{homogeneous}; this is much faster in practice than 
+\edit{constructing a
+Gr\"obner basis of ${\cI}_G$ or ${\cI}_K$ and finding their points from it}.
+We implemented the algorithm of Section~\ref{homalg} with $N=50$, $c=2$ and
+$M=(c+1)N=150$. 
+The choice of $M$ is heuristic: for $\dim O(V_G)\le M$, Step~\ref{h2} is
+usually preferable to proceeding to the more expensive Step~\ref{h4}.
+If $V_G$ is listed, then the sample size is the smaller of $N$
+and $\lceil|V_G|/20\rceil$. The variety $V_G$ is listed only if the smaller projective space
+of Section~\ref{homogeneous} has at most a supplied number of points. Otherwise, each point
+in Step~\ref{h3} is found by choosing a random normalised $\mu$, solving the linear
+equations for $\lambda$, and choosing a random normalised solution (or similarly with
+$\lambda$ and $\mu$ interchanged); if Step~\ref{h5} is still needed, 
+then the implementation reports failure.
+
+We use extensively the standard machinery 
+to construct extensions of modules developed by Derek Holt.  
+He also provided additional functions to 
+give access to the full functoriality of Ext, and to construct 
+the cohomology class corresponding to a given extension. 
+For details of these algorithms, see \cite[\S 7.6]{Handbook}.
+The current {\sc Magma} implementation of {\tt Ext} requires a finite presentation on strong
+generators for the input group\nedit{, $G$ or $K$}. If the largest basic orbit \nedit{of that
+group} is ``large", then this may be prohibitively expensive to construct. 
+\nedit{For $G$
+there is no alternative, since $\Ext_G(A,B)$ defines $V_G$: 
+if its largest basic orbit
+exceeds a bound, then the implementation reports failure. 
+If either $|K|$, which is known from
+Step~\ref{h3}, or the length of the largest basic orbit of $K$ 
+exceeds a bound, then we do not attempt to
+construct a presentation of $K$. If none is available} and $V_G$ is listed, then we process the points of $V_G$ as in
+Step~\ref{h2}; otherwise, the implementation reports failure. 
+%Hence every set $\cS(V)$ that it returns is dense.
+
+The algebra $E$ can also be used to
+verify that $\cS$ is dense: if $E$ preserves
+every $G$-submodule of $V$, then so does $K$. It suffices that $E$
+preserves every $G$-submodule of $V$ that has a unique maximal submodule: a submodule
+with two distinct maximal submodules is their sum, so, by induction on dimension, every
+submodule is a sum of submodules that have a unique maximal submodule. If {\sc Magma}
+can construct the lattice of submodules of $V$, then this check can be performed
+directly, although it may cost much more than the construction of $\cS$. 
+Otherwise, as a consistency check, one can choose random submodules of $V$, 
+each generated by a few random elements, and check
+that each is invariant under random elements of $E$.
+
+\subsection{Some examples}
+Using {\sc Magma} 2.29-10 on a laptop with an 
+Intel Core Ultra 7 155U processor, we constructed Table~\ref{results}. 
+The relevant inputs are available at \cite{GITPAGE}.
+For each $\GF(q)G$-module $V$, we record its dimension $d$, its
+Loewy length $\ell$, the number of its submodules, the size of the dense set $\cS$
+constructed by {\tt DenseSubmodules}, and the CPU time $t$ in seconds to construct $\cS$.
+\edit{Since our implementation is randomised, $|\cS|$ and $t$ may vary between runs.}
+%Each $V$ has far too many submodules to be listed by {\tt SubmoduleLattice}.
+A count marked $\ge$ is a lower bound to the number of submodules of $V$; 
+it is obtained as follows. If $X>Y$ are submodules of
+$V$, then every submodule of $X/Y$ gives a submodule of $V$ between $Y$ and $X$.
+As in Section~\ref{semi-simple}, the number of submodules of a semi-simple module is readily
+computed: it is the product, over its homogeneous components $S^m$ with
+$\End_G(S)\cong\GF(q^e)$, of $\sum_{k=0}^m\binom{m}{k}_{q^e}$. 
+Applying this to the
+layers of the radical series of $V$ shows that $V$ has at least
+$$\sum_{i=0}^{\ell-1}\#\{\mbox{submodules of }\J^i(V)/\J^{i+1}(V)\}-(\ell-1)$$
+submodules; we record the larger of this bound and the corresponding bound for 
+the socle series. % The true numbers are much larger.
+
+\begin{table}[htbp]
+\centering
+\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|l|l|r|r|r|r|r|r|r|r|}
+\hline
+$G$ & $V$ & $q$ & $d$ & $\ell$ & \#submodules & $|\cS|$ & $t$ & $|\cS|$ & $t$ \\
+ & & & & & & & & \multicolumn{2}{c|}{with test} \\
+\hline
+$\LL_2(11)$ & $S^{10}$, $\dim S=10$             & 7 & 100 & 1 & $1.9\cdot 10^{42}$     & \nedit{12} & \nedit{0.02} & -- & -- \\
+\hline
+$A_8$       & $\bigoplus_i P_i/\J^2(P_i)$        & 2 & 293 & 2 & $\ge 2.8\cdot 10^{8}$  & \nedit{124} & \nedit{0.62} & -- & -- \\
+$3.A_6$     & $\bigoplus_i (P_i/\J^2(P_i))^{i+1}$ & 3 & 224 & 2 & $\ge 4.4\cdot 10^{37}$ & \nedit{386} & \nedit{4.99} & -- & -- \\
+$\LL_3(4)$  & $\bigoplus_i P_i/\J^2(P_i)$        & 2 & 207 & 2 & $\ge 4.2\cdot 10^{6}$  & \nedit{75} & \nedit{0.26} & -- & -- \\
+$\LL_2(16)$ & $\bigoplus_i P_i/\J^2(P_i)$        & 2 & 189 & 2 & $\ge 1.9\cdot 10^{7}$  & \nedit{92} & \nedit{0.30} & -- & -- \\
+$\LL_2(16)$ & $(\J^2(P_1)/\J^4(P_1))^2$          & 2 & 168 & 2 & $\ge 1.5\cdot 10^{12}$ & \nedit{161} & \nedit{6.75} & -- & -- \\
+$\LL_2(16)$ & $\J^2(P_1)/\J^4(P_1)$              & 4 & 84  & 2 & $\ge 1.2\cdot 10^{6}$  & \nedit{106} & \nedit{0.54} & -- & -- \\
+\hline
+$\LL_2(16)$ & $\J(P_4)/\J^6(P_4)$                & 2 & 148 & 5 & $\ge 8.3\cdot 10^{5}$  & \nedit{1582} & \nedit{5.83} & \nedit{69} & \nedit{356} \\
+$\LL_2(16)$ & $\J^3(P_4)/\J^8(P_4)$              & 2 & 148 & 5 & $\ge 8.3\cdot 10^{5}$  & \nedit{2025} & \nedit{27.7} & \nedit{101} & \nedit{502} \\
+\hline
+$\LL_2(16)$ & $P_1$                              & 2 & 240 & 9 & $\ge 3.7\cdot 10^{5}$  & \nedit{1331} & \nedit{21.0} & \nedit{142} & \nedit{5480} \\
+\hline
+\end{tabular}
+\medskip
+\caption{Dense sets constructed by our implementation} \label{results}
+\end{table}
+
+Let $S_1,\dots,S_r$ be the irreducible $\GF(q)G$-modules 
+\edit{up to isomorphism}, with projective covers
+$P_1,\dots,P_r$. The module $P_i/\J^2(P_i)$ has Loewy length at most 2, and
+$$\J(P_i/\J^2(P_i))\cong\bigoplus_{j=1}^r S_j^{\,\dim\Ext^1_G(S_i,S_j)}.$$
+In the second to fifth rows of Table~\ref{results}, $V$ is built from the modules
+$P_i/\J^2(P_i)$, whose dimensions are listed in Table~\ref{dims}: in the second, fourth and
+fifth rows, $V=\bigoplus_{i=1}^r P_i/\J^2(P_i)$; in the third, $G=3.A_6\le\SL_3(4)$ and
+$V=\bigoplus_{i=1}^4 (P_i/\J^2(P_i))^{i+1}$ over $\GF(3)$.
+
+\begin{table}[htbp]
+\centering
+\small\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|l|r|r|l|}
+\hline
+$G$ & $q$ & $r$ & dimensions of $P_1/\J^2(P_1),\ldots,P_r/\J^2(P_r)$ \\
+\hline
+$A_8$       & 2 & 8 & $61, 34, 34, 29, 21, 25, 25, 64$ \\
+$3.A_6$     & 3 & 4 & $9, 12, 20, 18$ \\
+$\LL_3(4)$  & 2 & 5 & $37, 27, 27, 52, 64$ \\
+$\LL_2(16)$ & 2 & 6 & $9, 44, 16, 56, 16, 48$ \\
+\hline
+\end{tabular}
+\medskip
+\caption{The modules $P_i/\J^2(P_i)$ for the second to fifth rows of Table~\ref{results}} \label{dims}
+\end{table}
+
+In the remaining rows, $G=\LL_2(16)$, and $P_1$ and
+$P_4$ are the projective covers over $\GF(2)$ of the trivial module and of a
+16-dimensional irreducible module that is not projective; these have dimensions 240
+and 256 and Loewy length 9. The module $\J^2(P_1)/\J^4(P_1)$ has dimension 84; we take
+two copies of it over $\GF(2)$, and one copy over $\GF(4)$. The last row 
+is $P_1$.
+
+The variety $V_G$ of Section~\ref{homogeneous} may be large: in the sixth row of
+Table~\ref{results}, it has $17825775$ points. Our implementation samples \edit{150}
+points, and then finds that $V_K=V_G$, so no \edit{additional points} need be processed.
+Similarly, if $G=C_2^4{:}C_5$ and $V$ is a 37-dimensional $\GF(16)G$-module of
+Loewy length 2, then in three sections the smaller projective space has more than
+$10^6$ points, so $V_G$ is not listed. Instead, 
+our implementation samples \nedit{50 points of $V_G$ directly;
+the matrices $o(p)$ for these points span a space of dimension 
+$me_1ne_2-\dim C_G$, so $V_K=V_G$, and
+$\Ext_K(A,B)$ is not computed; and we obtain a dense set of 
+288 submodules in 0.7 seconds.}
+In the third row, $V$ has six sections of the kind considered in
+Section~\ref{homogeneous}. \nedit{Their varieties $V_G$ have 520, 16, 298480, 130, 54472600
+and 4840 points, of which only 16, 6, 54, 13, 89 and 24 are processed;
+neither $K$ nor $\Ext_K(A,B)$ is computed.}
+By default, our implementation omits the test in \SAdjoin\ for large $d$.
+For the last three rows, 
+we also record $|\cS|$ and $t$ when the test is applied: $\cS$ is
+smaller, but its construction is slower.
+
+The procedure \Proc\ considers every irreducible submodule 
+of $U/\J(U)$ that is not contained in $(U\cap D)/\J(U)$; there may be
+exponentially many of these. Our implementation reports failure if 
+their number
+exceeds a limit, by default $10^4$. 
+We applied {\tt DenseSubmodules} to the 144 pairwise
+non-isomorphic indecomposable modules $\J^a(P)/\J^b(P)$ of dimension 
+at most 150, where $P$
+runs over the projective indecomposable modules for 
+$\LL_2(16)$ over $\GF(p)$ for
+$p=2,3,5$. In 143 cases, it constructed a dense set in 
+less than 30 seconds. In the remaining case,
+some $U/\J(U)$ has $69906$ irreducible submodules.
+With the limit raised to $10^5$, our implementation constructs a dense set for
+this module in \nedit{18} minutes, but it has 69917 elements; 
+if the test in \SAdjoin\ is
+applied, then it constructs a dense set of \nedit{41} elements in \nedit{72} minutes.
+
+The modules in Table~\ref{results} have too many submodules for the 
+lattice to be
+constructed, so we \edit{performed the following consistency check by 
+random sampling}: for each module of
+Loewy length at least 2, we chose 200 random submodules, each 
+generated by one or two
+random elements of $V$, and checked that each is invariant 
+under 20 random elements of the algebra $E$.
+
+\subsection{Application to intersection}
+As we discussed in the introduction, one motivation for our work
+is its potential contribution to 
+constructing the intersection of two subgroups of $\GL(V)$.
+We conclude with one illustrative example.
+Here $V$ is a 56-dimensional space defined over $\GF(3)$,
+and $G \leq \GL(V)$ has composition factors $2^{12}\, 3^{24}\, \LL_3(9)$.
+The module $V$ has Loewy length 2 and 
+175927969 submodules.
+We construct a dense set $\cS_1$ of 65 $G$-submodules of $V$.
+The closure of $G$ has composition factors 
+$2^{5}\, 3^{24}\, \LL_3(9)\, \LL_4(3)$,
+and has $G$ as a subgroup of index $47385$.
+We take $H$ to be a random conjugate of $G$, and 
+construct a dense set $\cS_2$ of 65
+$H$-submodules of $V$. The stabiliser $S$ in $\GL(V)$ of $\cS_1\cup\cS_2$
+has order 2 and contains $G \cap H$. Its non-trivial element lies in both
+$G$ and $H$, so $S = G \cap H$. \edit{Our computations take about two minutes.
+The intersection could not be computed directly using {\sc Magma}.}
+
+\begin{thebibliography}{99}
+
+\bibitem{BO} Peter A. Brooksbank and E.A. O'Brien.
+Constructing the group preserving a system of forms,
+{\it Internat. J. Algebra Comput.}, {\bf 18},
+227--241, 2008.
+
+\bibitem{Magma} W. Bosma, J. Cannon and C. Playoust.
+The {\sc Magma} algebra system I:
+The user language. {\it J. Symbolic Comput.} 24 (1997)
+235--265.
+
+\bibitem{Sch} Ruth Schwingel. Two matrix group algorithms with applications
+to computing
+the automorphism group of a finite $p$-group.
+PhD thesis, Queen Mary, University of London, 2000.
+
+\bibitem{Handbook} Derek F.\ Holt, Bettina Eick and Eamonn A.\ O'Brien.
+Handbook of Computational Group Theory.
+CRC Press, 515 pages, 2005.
+
+\bibitem{GITPAGE}
+C.R.\ Leedham-Green and E.A.\ O'Brien.
+Constructing dense sets of submodules.
+\url{https://github.com/eamonnaobrien/dense-submodules}.
+
+\bibitem{Czedli}
+G\'abor Cz\'edli.
+Generating subspace lattices, their direct products, and their 
+direct powers.
+{\it Acta Sci. Math. $($Szeged$)$} 91 (2025), 23--55.
+
+\end{thebibliography}
+
+\end{document}

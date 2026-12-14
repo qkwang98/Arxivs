@@ -1,0 +1,740 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{mlmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amsthm,amssymb}
+
+\usepackage{longtable}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usepackage{hyperref}
+
+\emergencystretch=3em
+\hbadness=10000
+\vbadness=10000
+\hfuzz=0pt
+\vfuzz=0pt
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\FF}{\mathbb{F}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\ideal}[1]{\langle #1 \rangle}
+\newcommand{\V}{\mathbf{V}}
+\DeclareMathOperator{\mult}{mult}
+\DeclareMathOperator{\ord}{ord}
+\DeclareMathOperator{\LM}{LM}
+\DeclareMathOperator{\LT}{LT}
+\DeclareMathOperator{\LC}{LC}
+\DeclareMathOperator{\trdeg}{trdeg}
+
+\title{Elementary Proof of Nagata's Inequality for Plane Curves in Arbitrary Characteristic}
+\author{Ryutaroh Matsumoto\\
+  Department of Information and Communications Engineering,\\
+  Institute of Science Tokyo, Japan.\\
+Email: ryutaroh@ict.e.titech.ac.jp}
+\date{11 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+For any field \(k\) with prime field \(k_0\) and any integer \(r \ge 10\), at the geometric generic \(r\)-tuple \(P_i = (X_i:Y_i:1)\) of \(\PP^2\) over \(k\), every nonzero form \(f \in S_d(\overline{F})\) (\(d \ge 1\), \(F = k(X_1,Y_1,\ldots,X_r,Y_r)\)) satisfies \(\sum_{i=1}^r \mult_{P_i}(f) < d\sqrt{r}\), covering square \(r\), unequal multiplicities, and all characteristics (including \(2\) and \(3\)); \(r=10\) is sharp. Over \(\overline{k}\), the bound holds at very general \(k\)-rational tuples for uncountable \(k\) and at some \(k\)-rational tuple when \(\trdeg_{k_0} k \ge 2r\), giving unattained Seshadri constant \(1/\sqrt{r}\). We make no novel mathematical claim over Ito (arXiv:2612.12634), who proves this bound in arbitrary characteristic via Newton--Okounkov bodies. Comparing recent characteristic-zero and positive-characteristic proofs, our methodological contribution centers on Propositions~\ref{prop:triangle}(ii) and~\ref{prop:plane}: combining characteristic-free collinear division with exponent-triangle slice estimates, retaining the nodal cubic as a formal reduction, and replacing normal-cone degeneration with a transverse perturbation in truncated polynomial rings via a \(\binom{d+2}{2} \times \binom{d+2}{2}\) minor (for \(3 \mid d\)), yielding a scheme-free proof verified in Lean~4 (Section~\ref{sec:lean}).
+\end{abstract}
+
+\begin{quote}\small
+\noindent\textbf{2020 Mathematics Subject Classification:} 14C20, 14H50, 14G17, 13P10.\\
+\textbf{Keywords:} Nagata's conjecture, plane curves, positive characteristic, multipoint Seshadri constants.
+\end{quote}
+
+\section{Introduction, Historical Context, and Main Result}\label{sec:intro}
+
+\subsection{Historical development and significance}\label{subsec:history}
+Nagata's square-root degree bound for plane curves with prescribed multiplicities at general points arose from his counterexample to Hilbert's fourteenth problem \cite{nagata} (with the key \(r=16\) lemma announced in \cite{nagataicm}). In his companion paper \cite[\S4, pp.~285--287]{nagataii}, Nagata showed that no abnormal curve (satisfying \(d/\sum_i m_i < 1/\sqrt{r}\)) exists at \(r = s^2\) independent generic points of \(\PP^2\), yielding the non-strict bound \(\sum_{i=1}^r m_i \le d\sqrt{r}\). In his Tata lectures \cite[Ch.~III, Prop.~1(1), pp.~18--22]{tata}, he established the \emph{strict} inequality
+\begin{equation}\label{eq:nagata-hist}
+  \sum_{i=1}^r m_i < d\sqrt{r}
+\end{equation}
+at \(r = s^2 \ge 16\) independent generic points over the prime field, noted that \eqref{eq:nagata-hist} fails for every \(r\)-tuple with \(1 \le r \le 9\), and posed the problem beyond nine points; the modern strict statement that \eqref{eq:nagata-hist} holds for every integer \(r \ge 10\) is known as \emph{Nagata's conjecture} (cf.\ \cite[\S1, Thm.~A]{tevelev} for the equal-multiplicity formulation).
+
+Over the following decades, Nagata's conjecture became a central problem in algebraic geometry and commutative algebra. Demailly \cite[\S6, eq.~(6.1)]{demailly} introduced the one-point Seshadri constant. K\"uchle \cite[p.~64]{kuchle} defined the multipoint Seshadri constant via integral curves, and Bauer et al.\ \cite[Def.~1.9]{primer} surveyed its formulation for a reduced subscheme of \(r\) points; for \(\mathcal{O}_{\PP^2}(1)\) at distinct points \(P_1,\ldots,P_r\) over an algebraically closed field \(L\), it is
+\[
+  \varepsilon\bigl(\mathcal{O}_{\PP^2}(1); P_1,\ldots,P_r\bigr)
+  = \inf_{C} \frac{\deg C}{\sum_{i=1}^r \mult_{P_i}(C)},
+\]
+taken over all integral plane curves \(C\) meeting \(\{P_1,\ldots,P_r\}\). For any nonzero form \(f \in S_d(L)\) of degree \(d > 0\) factored into irreducibles as \(f = c\prod_j h_j^{e_j}\) with \(d_j = \deg h_j\) and \(M(h) = \sum_{i=1}^r \mult_{P_i}(h)\), additivity of multiplicities under products gives
+\[
+  \frac{M(f)}{\deg f} = \sum_j \frac{e_j d_j}{\deg f}\,\frac{M(h_j)}{d_j}
+\]
+(cf.\ \cite[\S4, Lem.~4.1]{nagataii}), so the infimum over integral curves controls all nonzero forms of positive degree. Taking \(d_m = \lfloor \sqrt{rm(m+1)} \rfloor + 1\) gives \(\binom{d_m+2}{2} > r\binom{m+1}{2}\), hence a nonzero form of degree \(d_m\) with multiplicity at least \(m\) at each \(P_i\); the identity above yields \(\varepsilon \le d_m/(rm) \to 1/\sqrt{r}\), so \(1/\sqrt{r}\) is a universal upper bound for every configuration of \(r\) distinct points. Three configurations distinguish maximality of the constant from attainment by a curve. For \(r=2\), the joining line gives \(\varepsilon \le 1/2\), while \(\mult_P(g) \le \deg g\) at each point gives \(M(g) \le 2\deg g\), so \(\varepsilon = 1/2 < 1/\sqrt{2}\) lies strictly below the universal upper bound and is computed by the joining line. On an \(s \times s\) affine grid \(A \times B \subset L^2\) (\(s \ge 4\)), the grid multiplicity bound \(\sum_{(a,b) \in A \times B} \mult_{(a,b)}(g) \le s\deg g\) (\cite[Thm.~7.10]{bishnoi} for general grids \(A \times B\), and \cite[Lem.~2.7, pp.~2312--2313]{dvir} for \(A = B\)) gives \(\varepsilon = 1/s = 1/\sqrt{r}\), which is maximal and is attained on every vertical grid line \(x_0 - ax_2 = 0\). By contrast, at the tuples of Theorem~\ref{thm:main} and Corollary~\ref{cor:trdeg} (\(r \ge 10\)), the strict inequality \eqref{eq:nagata} together with the universal upper bound \(1/\sqrt{r}\) shows that \(\varepsilon = 1/\sqrt{r}\) is maximal and its infimum is \emph{unattained} by any curve, even for square \(r\) (for the characteristic-zero counterpart, see \cite[Cor.~6.2 and its proof]{oai}).
+
+Further partial bounds were established across several methods: for a reduced irreducible complex plane curve through at least nine general points, Xu's lemma gives \(d^2 \ge \sum_i m_i^2 - m_j\) for \(m_j > 0\) \cite[Lemma]{xu95}, and its application yields \(\varepsilon \ge \sqrt{r-1}/r\) for \(r \ge 10\) \cite[Thm.~1(a)]{xu} (see \cite[Lem.~2.2, eq.~(10), and Thm.~2.3, p.~419]{ss}); Evain \cite[\S2 and \S4, Thm.~22]{evain98} proved in arbitrary characteristic that \(r \ge \bigl(8m(m+1)/(4m-1)\bigr)^2\) implies \(d > m\sqrt{r}\) for equal multiplicity \(m\) at general points (where \(r\) grows with \(m\)), and proved vanishing for \(r=s^2\) in degrees \(d < sm\) in arbitrary characteristic \cite[Thm.~6]{evain} and at the boundary \(d=sm\) (\(s \ge 4\)) in characteristic zero \cite[\S4, Thm.~21, p.~541]{evain98}, \cite[Thm.~3]{evain}; Harbourne \cite[Thm.~3.2]{harbourne} bounded the initial degree for a common prescribed multiplicity; and Kalinin \cite[Thm.~1.2, Cor.~1.6, and Lem.~4.23]{kalinin} obtained tropical Newton-polygon area bounds (under the minimum lattice-width hypothesis \(\omega(\Delta) \ge \max_i m_i\) and the universal existence hypothesis that a curve with the stated Newton polygon and lower multiplicities exists for every prescribed torus configuration, including uniform multiplicities \(m \le \omega(\Delta)\)) over infinite fields of arbitrary characteristic and data-dependently large finite fields.
+
+Recent breakthroughs in chronological order resolved the conjecture over \(\CC\) and passed it to every uncountable algebraically closed field of characteristic zero via rational incidence minors \cite[Thm.~1.1 and Cor.~6.1]{oai}, proved eventual maximality of the multipoint Seshadri constant at the geometric generic tuple in positive characteristic for sufficiently large \(r\) \cite[Thm.~1.1 and Rem.~6.3]{pos} (which, combined with irrationality for nonsquare \(r\) and Nagata's square theorem \cite[Ch.~III, Prop.~1(1)]{tata}, yields eventual strictness for squares and large nonsquares alike), gave Tevelev's exponent-triangle and theta-function simplification for the equal-multiplicity case over \(\CC\) \cite[\S1, Thm.~A; Lems.~3.1--3.2]{tevelev}, gave Bruce's tropical proof of the strict inequality with arbitrary multiplicities over an uncountable algebraically closed field of characteristic zero \cite[Thm.~D and Lem.~6.17]{bruce}, gave Eckl's exposition of OpenAI's complex-case proof covering the characteristic-zero specialization, theta functions, nodal degeneration, and lattice interpolation \cite[Rem.~1.5 and \S\S1.6--1.8]{eckl}; and, most recently, Ito \cite[Thms.~1.1--1.2, \S7.3, and Apps.~A--B]{ito} gave a unified Newton--Okounkov-body exposition of OpenAI's four multipoint Seshadri-constant preprints \cite{oai,oaisurf,oaihigh,pos} in arbitrary dimension and arbitrary characteristic, obtaining explicit thresholds \(r_0\) (with \(r_0 = 3^n\) for \(\PP^n\), improving upon the earlier explicit threshold in \cite[eq.~(6.1)]{oaihigh} and yielding \(\varepsilon(\PP^2,\mathcal{O}(1);r) = 1/\sqrt{r}\) for every \(r \ge 9\) via an integral nodal cubic) and deducing the strict Nagata inequality for all \(r \ge 10\) in every characteristic (combining irrationality for nonsquare \(r\) with Nagata's square-point theorem \cite[Ch.~III, Prop.~1(1)]{tata}, or alternatively tracking missing lattice points through nodal compressions in \cite[App.~B]{ito}).
+
+We emphasize explicitly that \emph{this manuscript makes no novel mathematical claim over Ito's paper \cite{ito}}: the strict Nagata inequality for every \(r \ge 10\) in arbitrary characteristic is already proved in \cite[Thm.~1.2, \S7.3, and App.~B]{ito}, and the \(k\)-rational base-field formulations in Theorem~\ref{thm:main} and Corollary~\ref{cor:trdeg} (covering non-algebraically-closed uncountable fields \(k\) and countable fields with \(\trdeg_{k_0} k \ge 2r\)) follow routinely from that geometric generic result over the algebraic closure of the prime field \(k_0\). Within this development, the present expository and methodological article compares these proof architectures and their characteristic restrictions, isolating two self-contained algebraic steps---Propositions~\ref{prop:triangle}(ii) and~\ref{prop:plane}---that remove both the characteristic-zero and scheme-theoretic barriers, and formalizing the entire argument in Lean~4:
+\begin{enumerate}
+  \item \emph{Comparison of proof methods and characteristic restrictions:} The complex-case proofs of OpenAI \cite{oai}, Tevelev \cite{tevelev}, and Bruce \cite{bruce}, together with Eckl's exposition \cite[Rem.~1.5 and \S\S1.6--1.8]{eckl}, rely on characteristic-zero specialization, analytic theta functions, nodal or normal-cone degeneration, or tropical intersection theory. In positive characteristic, \cite{pos} established eventual maximality for sufficiently large \(r\), while \cite{ito} reached the sharp threshold \(r \ge 10\) in every characteristic using Newton--Okounkov bodies, blow-ups, Serre vanishing, Bertini's theorem, toric varieties, and formal-completion jet comparison (treating nonsquare \(r\) via Seshadri constants and square \(r\) separately via Nagata's theorem or \cite[App.~B]{ito}). By contrast, our rank argument avoids ordinary-derivative obstructions in characteristic \(p\) via translated polynomial coefficients (Hasse derivatives \cite[Defs.~2.1--2.2, p.~2310]{dvir}) and avoids short Weierstrass forms \(y^2 = x^3 + Ax + B\), which are not always available in characteristics \(2\) and \(3\) \cite[App.~A, Prop.~1.1(b)--(c), p.~409]{silverman1}, staying largely within the scope of Cox, Little, and O'Shea \cite{clo} and Lang \cite{lang}.
+  \item \emph{Independent methodological role of Propositions~\ref{prop:triangle}(ii) and~\ref{prop:plane}:} Proposition~\ref{prop:triangle}(ii) combines the characteristic-free collinear divisibility of Proposition~\ref{prop:line} with the half-open exponent-triangle slice estimates of Proposition~\ref{prop:triangle}(i) to prove linear independence on \(\mathcal{E}\) at \emph{every} choice of \(r\) distinct nonzero nodes over any field by univariate polynomial division alone. Proposition~\ref{prop:cubic}(ii) retains the nodal cubic as the formal reduction modulo~\(t\) (a formal \(t\)-adic analogue of the nodal degeneration in \cite[\S1.7]{eckl}), while Proposition~\ref{prop:plane} replaces degeneration to the normal cone \cite[Prop.~4.1]{tevelev} with a direct first-order transverse perturbation \(\Phi\) in \(s\) off the formal cubic \(G\) in the truncated polynomial rings \(R_m(K)[s]\) and an ordered specialization (\(s=0\), then modulo~\(t\)) of a \(\binom{3h+2}{2} \times \binom{3h+2}{2}\) divided-column minor, producing a full-rank witness for each admissible system \((r,h,m)\) with \(r \ge 10\) (square and nonsquare alike) in any characteristic (where the selected minor may depend on the characteristic).
+  \item \emph{Self-contained \(k\)-rational specialization and arbitrary-characteristic Lean~4 formalization:} For completeness, we record the routine prime-field specialization to \(k\)-rational tuples in Theorem~\ref{thm:main} and Corollary~\ref{cor:trdeg}. Complementing OpenAI's prior Lean~4 formalization of the complex case \cite{oailean} (surveyed in \cite[\S\S2.1--2.2]{eckl}), we formally verify Lemma~\ref{lem:chart}, Theorem~\ref{thm:main}, Corollary~\ref{cor:trdeg}, the sharpness bounds for \(1 \le r \le 9\) (Table~\ref{tab:smallr}), the Seshadri constant evaluation \(\varepsilon = 1/\sqrt{r}\) with unattained infimum for \(r \ge 10\), and all supporting propositions in Sections~\ref{sec:triangle}--\ref{sec:proof} in Lean~4 over arbitrary fields of arbitrary characteristic, with exact clause-level coverage documented in Section~\ref{sec:lean}.
+\end{enumerate}
+
+\emph{Debt to Tevelev \cite{tevelev} and OpenAI \cite{oai}.} The overall architecture of Sections~\ref{sec:triangle}--\ref{sec:proof} borrows heavily from Tevelev's eprint \cite{tevelev}, while three individual proof-level mechanisms also have direct antecedents in OpenAI's September plane-curve paper \cite{oai}:
+\begin{itemize}
+  \item Section~\ref{sec:triangle} borrows from \cite[eqs.~(2.8)--(2.9) and Prop.~2.4]{tevelev} both the exponent-triangle shape \(\mathcal{E}\) and the slice-count interval and length estimate of Proposition~\ref{prop:triangle}(i) (as well as the \(r=10, m=h=3\) example \cite[Ex.~2 and Fig.~4]{tevelev}). The collinear divisibility condition \(P(u)^{m-a} \mid g_a(u)\) of Proposition~\ref{prop:line} already appears in local holomorphic coordinates in \cite[\S4.1, paragraph after Lem.~4.1, pp.~13--14]{oai} (the collinear ideal in \cite[Lem.~4.5]{bruce}), and in arbitrary characteristic with distinct \(\lambda_i \in K^\times\) and degree bound \(\deg F_p < r(m-p)\) for compressed exponents in the square case in \cite[App.~B, eq.~(B.4)]{ito}; Proposition~\ref{prop:triangle}(ii) combines it directly with the half-open triangle width of (i) to give an elementary univariate-division proof of injectivity for all \(r \ge 10\) at \emph{every} choice of \(r\) distinct nonzero nodes over any field.
+  \item Section~\ref{sec:cubic} adapts the theta-series recurrence and normalized one-monomial limit of \cite[Lem.~3.2, eq.~(3.3), and Lem.~4.2]{oai} and \cite[Lems.~3.1--3.2]{tevelev} into a purely formal \(t\)-adic construction over any infinite field \(\kappa\) (Lemma~\ref{lem:theta} and Proposition~\ref{prop:cubic}), implementing Tevelev's endpoint-shift principle \cite[proof of Thm.~B, eq.~(3.9)]{tevelev} via the integer reparametrization \(N = 18h^2\), \(b = 1 - 2h(rm - 9h)\) (using \(\delta = 1/(2h^2)\), available since \(\alpha \in h^{-1}\ZZ\)).
+  \item Section~\ref{sec:proof} borrows the cubing reduction to degrees divisible by \(3\) \cite[proof of Thm.~A]{tevelev} (Step~1 of Theorem~\ref{thm:main}). Rather than the geometric degeneration to the normal cone of \cite[Prop.~4.1]{tevelev}, Proposition~\ref{prop:plane} applies a first-order transverse motion off the fixed cubic \(G\)---analogous to the displacement \(p_i(s) = a_i + sV_i\) in \cite[proof of Prop.~2.2, pp.~4--5]{oai}---directly on the truncated rings \(R_m(K)[s]\) to obtain a divided-column minor in arbitrary characteristic, then completes Theorem~\ref{thm:main} via Nagata's cyclic-product symmetrization \cite{tata} (Step~2) and prime-field incidence sets (Step~3).
+\end{itemize}
+
+\subsection{Notation, multiplicity, and the main theorem}\label{subsec:statement}
+Throughout, we follow the conventions of \cite{clo} and \cite{lang}. For any field \(L\), let \(S(L) = L[x_0,x_1,x_2]\) and let \(S_d(L)\) denote the \(L\)-vector space of homogeneous polynomials of degree \(d\) together with \(0\) (the notation \(S_d\) follows \cite[Ch.~7, \S1, Def.~6, p.~357; Ch.~9, \S3, p.~500]{clo}, where the surrounding Hilbert-function discussion assumes an infinite field, while the homogeneous monomial basis is field-independent). Its dimension is \(\dim_L S_d(L) = \binom{d+2}{2}\) \cite[Ch.~9, \S3, p.~500 and Ex.~13, p.~505; cf.\ \S2, Lem.~4, p.~486]{clo}. We write \(\ideal{f_1,\ldots,f_s}\) for the ideal generated by \(f_1,\ldots,f_s\) \cite[Ch.~1, \S4, Def.~2, p.~29]{clo} and \(\V(f_1,\ldots,f_s)\) for their affine variety \cite[Ch.~1, \S2, Def.~1, pp.~5--6]{clo}.
+
+Let \(\PP^2(L)\) be the projective plane over \(L\) with standard affine charts \(U_j = \{x_j \ne 0\}\) for \(j=0,1,2\) \cite[Ch.~8, \S2, Def.~1, Props.~2, 4, 6, Cor.~3, pp.~404--407]{clo}. For a point \(P=(A:B:1) \in U_2\) and a nonzero form \(f \in S_d(L)\), let \(g(x,y) = f(x,y,1)\) be its dehomogenization; since \(f\) is homogeneous of degree \(d\), distinct monomials \(x_0^i x_1^j x_2^{d-i-j}\) map to distinct monomials \(x^i y^j\), so \(g \ne 0\). Under the translated coordinates \(x = A+\xi\), \(y = B+\eta\), expand
+\begin{equation}\label{eq:taylor}
+  g(A+\xi, B+\eta) = \sum_{i,j \ge 0} c_{ij}\xi^i\eta^j.
+\end{equation}
+In the notation of \cite[Ch.~9, \S7, eq.~(1) and Def.~2(i), p.~535]{clo}, \(g_{(A,B),\min}\) is the lowest-degree nonzero homogeneous component of \(g\) in powers of \(x-A\) and \(y-B\), which corresponds under \(x-A=\xi\), \(y-B=\eta\) to the lowest-degree nonzero homogeneous part of \eqref{eq:taylor}. For any nonzero form \(f \in S_d(L)\), we define the \emph{multiplicity} of \(f\) at \(P\) to be the nonnegative integer
+\[
+  \mult_P(f) = \deg\bigl(g_{(A,B),\min}\bigr) = \min\{i+j : c_{ij} \ne 0\}
+\]
+(cf.\ \cite[Ch.~3, \S1]{fulton}). Lowest homogeneous parts multiply in the integral domain \(L[\xi,\eta]\), so \(\mult_P(fh) = \mult_P(f) + \mult_P(h)\) for all \emph{nonzero} homogeneous forms \(f,h\). For every form \(f \in S_d(L)\) (including \(f=0\)) and every integer \(m \ge 0\), we write the predicate \(\mult_P(f) \ge m\) to mean that \(c_{ij} = 0\) for all \(i+j < m\) (which holds automatically when \(f=0\), and agrees with the numerical inequality for \(f \ne 0\)). In characteristic \(p > 0\), ordinary derivatives satisfy \((\partial_x^i\partial_y^j g)(A,B) = i!\,j!\,c_{ij}\) for \(i,j \in \ZZ_{\ge 0}\); thus the complete ordinary-derivative data recover exactly those \(c_{ij}\) with \(i < p\) and \(j < p\) (vanishing if and only if the translated polynomial lies in \(\ideal{\xi^p,\eta^p}\)). They therefore detect \(\mult_P(f) \ge p\), but cannot in general distinguish exact multiplicity \(p\) from higher orders (for instance, \(x_0^p x_2^p\) and \(x_0^{2p}\) in \(S_{2p}(L)\) have identical ordinary derivative data at \((0:0:1)\), while their multiplicities are \(p\) and \(2p\)), whereas \eqref{eq:taylor} recovers all \(c_{ij}\).
+
+\begin{lemma}[Chart independence and ideal-power characterization]\label{lem:chart}
+Let \(P \in \PP^2(L)\), let \(\mathfrak{p}_P \subset S(L)\) be the homogeneous ideal generated by all linear forms vanishing at \(P\), and let \(f \in S_d(L)\). If \(P=(A:B:1) \in U_2\) and \(g(x,y)=f(x,y,1)\), then for every integer \(m \ge 0\),
+\begin{equation}\label{eq:chart}
+  \mult_P(f) \ge m
+  \quad\Longleftrightarrow\quad f \in \mathfrak{p}_P^m
+  \quad\Longleftrightarrow\quad g \in \ideal{x-A,y-B}^m.
+\end{equation}
+The analogous equivalence holds on each chart \(U_j\) containing \(P\); in particular, the threshold predicate in \eqref{eq:chart} is independent of the choice of chart for all \(f \in S_d(L)\), and the numerical multiplicity \(\mult_P(f)\) is independent of the choice of chart for all nonzero \(f \in S_d(L)\).
+\end{lemma}
+
+\begin{proof}
+The case \(f=0\) is immediate. For \(f \ne 0\), set \(U = x_0 - Ax_2\), \(V = x_1 - Bx_2\), and \(W = x_2\). This is an invertible linear change of coordinates in \(S(L)\) with \(\mathfrak{p}_P = \ideal{U,V}\). By homogeneity, the coefficients \(c_{ij}\) in \eqref{eq:taylor} satisfy
+\[
+  f = \sum_{i+j \le d} c_{ij} U^i V^j W^{d-i-j}.
+\]
+Thus \(c_{ij} = 0\) for all \(i+j < m\) if and only if \(f \in \ideal{U,V}^m = \mathfrak{p}_P^m\), and setting \(x_2=1\) gives the equivalence with \(g \in \ideal{x-A,y-B}^m\). Permuting coordinates yields the same equivalence on \(U_0\) and \(U_1\), while the middle condition \(f \in \mathfrak{p}_P^m\) depends only on \(P\).
+\end{proof}
+
+For any field \(L\), let
+\[
+  \mathcal{U}_r(L) = \bigl\{(Q_1,\ldots,Q_r) \in (\PP^2(L))^r : Q_i \ne Q_j \text{ for } i \ne j\bigr\}.
+\]
+Applying the two-factor multihomogeneous construction of \cite[Ch.~8, \S5, pp.~442, 444, Ex.~13(a)]{clo} to each of the \(r\) coordinate triples, we endow \((\PP^2(\overline{k}))^r\) with the Zariski topology whose closed sets are the common zero sets of polynomials homogeneous separately in the three coordinates of each factor, and give \(\mathcal{U}_r(L)\) (\(L = k,\overline{k}\)) the subspace topology. Following \cite[p.~64]{kuchle} and \cite[Thm.~A]{tevelev}, a property holds for \emph{very general} tuples in \(\mathcal{U}_r(L)\) if it holds outside a countable union of proper closed subsets of \(\mathcal{U}_r(L)\). Note that over a countable field \(L\) (such as \(\overline{\FF}_p\)), \(\mathcal{U}_r(L) = \bigcup_{Q \in \mathcal{U}_r(L)} \{Q\}\) is itself a countable union of proper closed singletons, so the notion is used to guarantee a nonempty complement only when \(L\) is uncountable. \begin{theorem}[Strict Nagata inequality]\label{thm:main}
+Let \(k\) be any field and let \(r \ge 10\) be an integer. Let \(X_1,Y_1,\ldots,X_r,Y_r\) be algebraically independent indeterminates over \(k\), put \(F = k(X_1,Y_1,\ldots,X_r,Y_r)\) with algebraic closure \(\overline{F}\), and let \(P_i = (X_i:Y_i:1) \in \PP^2(\overline{F})\) for \(1 \le i \le r\). Then every nonzero \(f \in S_d(\overline{F})\) of degree \(d \ge 1\) satisfies
+\begin{equation}\label{eq:nagata}
+  \sum_{i=1}^r \mult_{P_i}(f) < d\sqrt{r}.
+\end{equation}
+In particular, if \(m \ge 1\) is an integer and \(\mult_{P_i}(f) \ge m\) for all \(1 \le i \le r\), then \(d > m\sqrt{r}\). Moreover, if \(k\) is uncountable, then for very general tuples \((Q_1,\ldots,Q_r) \in \mathcal{U}_r(k)\), every nonzero \(f \in S_d(\overline{k})\) of degree \(d \ge 1\) satisfies \(\sum_{i=1}^r \mult_{Q_i}(f) < d\sqrt{r}\).
+\end{theorem}
+
+\begin{corollary}[Rational tuples over fields of transcendence degree at least \(2r\)]\label{cor:trdeg}
+Let \(k\) be any field with prime field \(k_0\) and let \(r \ge 10\). If \(\trdeg_{k_0} k \ge 2r\) (even when \(k\) is countable, e.g., \(k = \FF_p(t_1,\ldots,t_{2r})\)), then there exists a tuple \(Q = (Q_1,\ldots,Q_r) \in \mathcal{U}_r(k)\) such that \(\sum_{i=1}^r \mult_{Q_i}(f) < d\sqrt{r}\) for every \(d \ge 1\) and every nonzero \(f \in S_d(\overline{k})\).
+\end{corollary}
+
+\begin{example}[Sharpness of the threshold \(r \ge 10\)]\label{ex:ten}
+For \(1 \le r \le 9\), every \(r\)-tuple in \(\PP^2(L)\) admits a nonzero form violating \eqref{eq:nagata}. Indeed, by Lemma~\ref{lem:chart} and the interpolation matrix of Lemma~\ref{lem:generic} below (choosing a chart at each point), imposing \(\mult_{P_i}(f) \ge m_i\) imposes at most \(\binom{m_i+1}{2}\) homogeneous linear conditions on \(S_d(L)\), where the row count is the two-variable monomial count \cite[Ch.~9, \S2, Lem.~4, p.~486]{clo} (cf.\ \cite[Ch.~III, remark following Prop.~1]{tata} and \cite[Ex.~2.4, pp.~419--420]{ss}). Writing \(M = \sum_{i=1}^r m_i\) and using \(1^a, 2^a\) for repeated entries (padded with zeros to length \(r\)), each row of Table~\ref{tab:smallr} satisfies \(\sum_i \binom{m_i+1}{2} < \dim_L S_d(L)\) and \(M^2 \ge rd^2\), yielding a nonzero form with \(M \ge d\sqrt{r}\).
+
+\begin{table}[ht]
+\centering
+\caption{Counterexamples to \eqref{eq:nagata} for every \(r\)-tuple with \(1 \le r \le 9\).}\label{tab:smallr}
+\begin{tabular}{@{}clccr@{}}
+\toprule
+\(r\) & \((d;\, m_1,\ldots,m_r)\) & \(\sum_i \binom{m_i+1}{2}\) & \(\dim_L S_d(L)\) & \(M^2 - rd^2\) \\
+\midrule
+\(1\)     & \((1;\, 1)\)       & \(1\)  & \(3\)  & \(0\) \\
+\(2,3,4\) & \((1;\, 1^2)\)     & \(2\)  & \(3\)  & \(4-r\) \\
+\(5,6\)   & \((2;\, 1^5)\)     & \(5\)  & \(6\)  & \(25-4r\) \\
+\(7\)     & \((3;\, 2,1^6)\)   & \(9\)  & \(10\) & \(1\) \\
+\(8\)     & \((6;\, 3,2^7)\)   & \(27\) & \(28\) & \(1\) \\
+\(9\)     & \((3;\, 1^9)\)     & \(9\)  & \(10\) & \(0\) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At \(r=10\), by contrast, choose four distinct horizontal lines \(y=b_1,\ldots,y=b_4\) over an extension of \(L\) with at least four elements, and place \(4,3,2,1\) distinct points on them respectively (cf.\ \cite[Lem.~1.1]{tevelev} for successive line interpolation). Any polynomial \(g(x,y)\) of degree at most \(3\) vanishing at these \(10\) points vanishes identically on \(y=b_1\) by the univariate root bound \cite[Ch.~1, \S5, Prop.~2 and Cor.~3, pp.~38--40]{clo}, hence is divisible by \(y-b_1\). Since \(b_j-b_1 \ne 0\) for \(j \ge 2\), repeating this step on \(y=b_2,b_3,b_4\) shows that \(\prod_{j=1}^4(y-b_j) \mid g\), so \(g=0\). Note that Table~\ref{tab:smallr} and Theorem~\ref{thm:main} establish sharpness of the generic threshold, whereas this \(4,3,2,1\) arrangement illustrates only the single system \((d,m)=(3,1)\); indeed, the first horizontal line \(y=b_1\) itself has degree \(1\) and total multiplicity \(4 > \sqrt{10}\).
+\end{example}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\draw[black!12] (0.0,0.0) rectangle (2.8,1.3);
+\node at (1.40,0.88) {\footnotesize Sec.~\ref{sec:triangle}:};
+\node at (1.40,0.42) {\footnotesize Triangle \(\mathcal{E}\)};
+\draw[->] (2.8,0.65) -- (3.3,0.65);
+\draw[black!12] (3.3,0.0) rectangle (6.5,1.3);
+\node at (4.90,0.88) {\footnotesize Sec.~\ref{sec:cubic}:};
+\node at (4.90,0.42) {\footnotesize Cubic \(G\), lift \(u^\ell\)};
+\draw[->] (6.5,0.65) -- (7.0,0.65);
+\draw[black!12] (7.0,0.0) rectangle (11.1,1.3);
+\node at (9.05,0.88) {\footnotesize Sec.~\ref{sec:proof} (Prop.~\ref{prop:plane}):};
+\node at (9.05,0.42) {\footnotesize Perturbation \(\Phi\) (\(v^j\))};
+\draw[->] (11.1,0.65) -- (11.6,0.65);
+\draw[black!12] (11.6,0.0) rectangle (15.7,1.3);
+\node at (13.65,0.88) {\footnotesize Sec.~\ref{sec:proof} (Thm.~\ref{thm:main}):};
+\node at (13.65,0.42) {\footnotesize Generic / very general};
+\end{tikzpicture}
+\caption{Architecture of the proof of Theorem~\ref{thm:main}. Here \(J(s) \in K[s]\) is an \(|\mathcal{E}| \times |\mathcal{E}|\) minor of the matrix of stacked jet coordinates of the \(|\mathcal{E}| = \binom{3h+2}{2}\) divided columns \(C_{j,\ell}(s) = s^{-j} F_{j,\ell}(\Phi) \in R_m(K)[s]^r\). Reducing \(J(0) \in \kappa[[t]]\) modulo \(t\) gives a nonzero element of \(\kappa\). Thus \(J(s) \ne 0\) over \(E = K(s)\), so the \(|\mathcal{E}|\) divided columns are independent. Proposition~\ref{prop:plane} transfers this independence to full column rank of the plane interpolation matrix.}\label{fig:pipeline}
+\end{figure}
+
+Figure~\ref{fig:pipeline} outlines the proof. Rather than computing an explicit numerical determinant over \(k\) for each system, the argument selects an \(|\mathcal{E}| \times |\mathcal{E}|\) minor \(J(s) \in K[s]\) of the matrix of stacked jet coordinates of the \(|\mathcal{E}| = \binom{3h+2}{2}\) divided columns \(C_{j,\ell}(s) = s^{-j} F_{j,\ell}(\Phi)\) and evaluates it by an ordered specialization: first \(s=0\) in \(K[s]\), then reduction modulo \(t\) on the resulting \(\kappa[[t]]\)-entries. Because the reduced value in \(\kappa\) is nonzero, \(J(s) \ne 0\) over \(E = K(s)\), so the \(|\mathcal{E}|\) divided columns are independent and Proposition~\ref{prop:plane} transfers this independence to full column rank of the plane interpolation matrix over \(E = K(s)\) (with the selected minor allowed to depend on \(\operatorname{char} k\)). Section~\ref{sec:triangle} reduces vanishing at generic points to a full-rank interpolation witness and proves linear independence on an explicit exponent triangle \(\mathcal{E}\) via univariate polynomial division. Section~\ref{sec:cubic} constructs a formal cubic \(G\) and lifts the one-variable powers \(u^\ell\) to degree-\(3e\) forms \(L_{e,\ell}\) on \(G\). Section~\ref{sec:proof} supplies the \(v^j\)-factors by a transverse perturbation \(\Phi\) of the evaluation points off \(G\) to prove the equal-multiplicity case in degrees \(3h\), then deduces Theorem~\ref{thm:main} for all degrees, unequal multiplicities (via a cyclic product of degree \(rd\) and common multiplicity at least \(\sum_i m_i\)), and very general \(k\)-tuples.
+
+\section{Interpolation Matrix and Exponent-Triangle Division}\label{sec:triangle}
+
+For any field \(L\) and integer \(m \ge 1\), define the quotient ring
+\begin{equation}\label{eq:Rm}
+  R_m(L) = L[\xi,\eta]/\ideal{\xi,\eta}^m.
+\end{equation}
+By \cite[Ch.~5, \S2, Def.~4, p.~245; \S3, Prop.~4, p.~254]{clo}, the residue classes of \(\{\xi^a\eta^b : a+b < m\}\) form an \(L\)-basis of \(R_m(L)\) of size \(\binom{m+1}{2}\), and every product of \(m\) elements of \(R_m(L)\) with zero constant term is zero.
+
+\begin{lemma}[Interpolation matrix and specialization]\label{lem:generic}
+Fix integers \(d \ge 0\), \(r \ge 1\), and \(m_1,\ldots,m_r \ge 0\). For any field extension \(L/k\) and any affine \(r\)-tuple \(Q = ((a_i:b_i:1))_{i=1}^r \in U_2(L)^r\), let \(A(Q;L)\) denote the matrix over \(L\) of the linear map \(S_d(L) \to \prod_{m_i > 0} R_{m_i}(L)\) sending \(f\) to the remainders of \(f(a_i+\xi,b_i+\eta,1)\) (if all \(m_i=0\), the codomain is the zero vector space).
+\begin{enumerate}
+  \item[\textup{(i)}] The locus of tuples \(((a_i,b_i))_{i=1}^r \in \overline{k}^{2r}\) with \(\ker A(Q;\overline{k}) \ne \{0\}\) is an affine variety defined by polynomial equations over the prime field \(k_0\) of \(k\).
+  \item[\textup{(ii)}] Put \(F = k(X_1,Y_1,\ldots,X_r,Y_r)\) and \(P = ((X_i:Y_i:1))_{i=1}^r \in U_2(\overline{F})^r\). If there exist an extension \(L/k\) and a tuple \(Q \in U_2(L)^r\) such that \(\ker A(Q;L) = \{0\}\) (equivalently, \(\ker A(Q;\overline{L}) = \{0\}\)), then \(\ker A(P;\overline{F}) = \{0\}\).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+By definition of the predicate \(\mult_{Q_i}(f) \ge m_i\) (which holds automatically for \(f=0\)), \(\ker A(Q;L)\) consists precisely of all \(f \in S_d(L)\) with \(\mult_{Q_i}(f) \ge m_i\) for all \(i\). Introduce indeterminates \(\mathbf{U} = (U_1,\ldots,U_r)\) and \(\mathbf{V} = (V_1,\ldots,V_r)\) over \(k_0\), and let \(A(\mathbf{U},\mathbf{V})\) be the universal matrix over \(k_0[\mathbf{U},\mathbf{V}]\) whose entry in column \(x_0^u x_1^v x_2^{d-u-v}\) and row \((i,a,b)\) (\(a+b < m_i\)) is
+\begin{equation}\label{eq:entry}
+  \binom{u}{a}\binom{v}{b} U_i^{u-a} V_i^{v-b}
+\end{equation}
+(interpreted as \(0\) if \(a>u\) or \(b>v\), with \(0^0=1\)). Applying the evaluation homomorphism \(U_i \mapsto a_i\), \(V_i \mapsto b_i\) (\(1 \le i \le r\)) yields \(A(Q;L)\). A nonzero kernel occurs if and only if every \(\binom{d+2}{2} \times \binom{d+2}{2}\) minor \(\Delta(\mathbf{U},\mathbf{V}) \in k_0[\mathbf{U},\mathbf{V}]\) vanishes under \(U_i \mapsto a_i\), \(V_i \mapsto b_i\) (if there are fewer rows than columns---in particular, if all \(m_i = 0\)---the locus is the whole affine space). Their common zero set is an affine variety \cite[Ch.~1, \S2, Def.~1, pp.~5--6]{clo}, proving (i). For (ii), matrix rank is unchanged under field extension \(L \subseteq \overline{L}\). Once \(\operatorname{char} k\) is fixed, if \(\ker A(Q;L) = \{0\}\) then some \(\binom{d+2}{2} \times \binom{d+2}{2}\) minor \(\Delta(\mathbf{U},\mathbf{V}) \in k_0[\mathbf{U},\mathbf{V}]\) takes a nonzero value in \(L\) under \(U_i \mapsto a_i\), \(V_i \mapsto b_i\) (the choice of minor may depend on \(\operatorname{char} k\)); hence \(\Delta(\mathbf{U},\mathbf{V})\) is a nonzero polynomial over \(k_0\). Because the evaluation homomorphism \(k_0[\mathbf{U},\mathbf{V}] \to k(\mathbf{X},\mathbf{Y})\), \(U_i \mapsto X_i\), \(V_i \mapsto Y_i\), is injective over any field \(k\), its image in \(F \subset \overline{F}\) is nonzero, so \(\ker A(P;\overline{F}) = \{0\}\).
+\end{proof}
+
+Now let \(L\) be any field, let \(\lambda_1,\ldots,\lambda_r \in L\) be pairwise distinct elements, and put
+\[
+  P(u) = \prod_{i=1}^r (u - \lambda_i) \in L[u].
+\]
+
+\begin{proposition}[Collinear vanishing divisibility criterion]\label{prop:line}
+Let \(m \ge 1\) and \(g \in L[u,v]\), and write \(g(u,1+y) = \sum_{a \ge 0} g_a(u)y^a \in L[u,y]\). Then \(g\) has multiplicity at least \(m\) at \((\lambda_i,1)\) for all \(1 \le i \le r\) if and only if
+\begin{equation}\label{eq:div}
+  P(u)^{m-a} \mid g_a(u) \qquad (0 \le a < m).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Expanding \(g(\lambda_i+\xi, 1+y) = \sum_{a \ge 0} g_a(\lambda_i+\xi)y^a\), vanishing of all terms of total degree \(< m\) is equivalent to \((u-\lambda_i)^{m-a} \mid g_a(u)\) for every \(0 \le a < m\) (including \(g=0\)). Since the linear factors \(u-\lambda_i\) are pairwise coprime, this holds for all \(i\) if and only if \eqref{eq:div} holds (cf.\ \cite[\S4.1, paragraph after Lem.~4.1, pp.~13--14]{oai} in local holomorphic coordinates, \cite[\S\S4.2--4.3, Lem.~4.5(1)--(2)]{bruce} for the characteristic-zero unequal-multiplicity ideal, and \cite[App.~B, eq.~(B.4)]{ito} for the same arbitrary-characteristic univariate divisibility at distinct \(\lambda_i \in K^\times\)).
+\end{proof}
+
+\begin{remark}[Optional Gr\"obner-basis interpretation]\label{rem:groebner}
+Proposition~\ref{prop:triangle}(ii) combines Proposition~\ref{prop:line} with the slice estimates in Proposition~\ref{prop:triangle}(i). For conceptual context, the vanishing condition \eqref{eq:div} may also be viewed through the ideal power \(\ideal{P(u),y}^m\) and its lex Gr\"obner basis \(\{P(u)^{m-a}y^a : 0 \le a \le m\}\) (see \cite[\S4.2, Thm.~4 in the arXiv version]{geilmp} in the framework of \cite[Ch.~2, \S\S5--6; Ch.~4, \S3]{clo}); we do not need this interpretation below.
+\end{remark} Assume now that \(r,h,m \in \ZZ_{>0}\) satisfy \(r \ge 10\) and \(3h \le m\sqrt{r}\). Adopting the exponent-triangle shape of Tevelev \cite[eqs.~(2.8)--(2.9) and Prop.~2.4]{tevelev} (with \((p,q,K)=(1,r,rm)\)), set
+\begin{equation}\label{eq:triangle}
+\begin{gathered}
+  \sigma = \frac{rm}{h}, \qquad \alpha = \sigma - 9, \\
+  \mathcal{E} = \{(h,0)\} \cup \bigl\{(h-e,\ell) \in \ZZ_{\ge 0}^2 : e \in \{1,\ldots,h\},\ \alpha e \le \ell < \sigma e\bigr\}.
+\end{gathered}
+\end{equation}
+Since \(3h \le m\sqrt{r}\), we have \(\sigma \ge 3\sqrt{r} > 9\) and \(\sigma^2/9 \ge r\). For each \(e \in \{1,\ldots,h\}\), the half-open interval \([\alpha e, \sigma e)\) has length \(9e\) and thus contains exactly \(9e\) integers, giving
+\begin{equation}\label{eq:size}
+  |\mathcal{E}| = 1 + \sum_{e=1}^h 9e = \binom{3h+2}{2} = \dim_L S_{3h}(L).
+\end{equation}
+
+\begin{proposition}[Exponent-triangle interpolation]\label{prop:triangle}
+Let \(r,h,m \in \ZZ_{>0}\) satisfy \(r \ge 10\) and \(3h \le m\sqrt{r}\), and define \(\mathcal{E}\) by \eqref{eq:triangle}.
+\begin{enumerate}
+  \item[\textup{(i)}] For each \(\ell \in \ZZ\), the vertical slice \(J_\ell = \{j : (j,\ell) \in \mathcal{E}\}\) consists of \(n_\ell = |J_\ell| \le m\) consecutive integers (when nonempty). Moreover, for every integer \(a \in \{0,\ldots,m-1\}\), all \(\ell \in \ZZ\) with \(n_\ell > a\) lie in a single block of at most \(r(m-a)\) consecutive integers.
+  \item[\textup{(ii)}] Assume in addition that \(|L^\times| \ge r\) and that the pairwise distinct elements \(\lambda_1,\ldots,\lambda_r\) belong to \(L^\times\) (so \(P(0) \ne 0\)). Then the images of the monomials \(\{u^\ell v^j : (j,\ell) \in \mathcal{E}\}\) in \(R_m(L)^r\) (under expansion at the \(r\) distinct collinear points \((\lambda_i,1)\), \(1 \le i \le r\)) are linearly independent over \(L\).
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(i) Following the slice count in \cite[proof of Prop.~2.4]{tevelev} (with \((p,q,K) = (1,r,rm)\) and \(t = a + 1\)), at \(\ell=0\) we have \(J_0 = \{h\}\) and \(n_0 = 1 \le m\); for \(\ell < 0\) or \(\ell \ge rm\), \(J_\ell = \emptyset\). Thus all occupied \(\ell\) lie in \([0,rm)\), proving the block bound for \(a=0\). For \(\ell > 0\), solving \(\alpha(h-j) \le \ell < \sigma(h-j)\) with \(0 \le j < h\) yields
+\[
+  J_\ell = \ZZ \cap \bigl[\max(0,\, h - \ell/\alpha),\, h - \ell/\sigma\bigr),
+\]
+which is a set of consecutive integers. If \(a \in \ZZ_{\ge 1}\) and \(n_\ell > a\), then \(\ell > 0\) and this half-open interval contains at least \(a+1\) integers, so its length is strictly greater than \(a\). Testing both possible left endpoints gives
+\[
+  \frac{\alpha\sigma a}{9} < \ell < \sigma(h-a).
+\]
+Let \(w = \sigma(h-a) - \alpha\sigma a/9 = rm - \sigma^2 a/9\) be the right endpoint minus the left. Since \(\sigma^2/9 \ge r\), we have \(w \le r(m-a)\). If \(w \le 0\) (in particular, whenever \(a \ge m\)), the open interval is empty and no integer \(\ell\) satisfies \(n_\ell > a\) (whence \(n_\ell \le m\)). If \(w > 0\), then \(a \in \{1,\ldots,m-1\}\) and the open interval has length \(w \le r(m-a)\), so its integer points form a block of at most \(r(m-a)\) consecutive integers.
+
+(ii) Whereas \cite[Prop.~2.4]{tevelev} treats a single-point weighted scheme, \cite[\S4.3, Thm.~4.9]{bruce} gives a collinear injectivity theorem at general distinct torus points in characteristic zero, and \cite[App.~B, eq.~(B.4)]{ito} uses the same univariate divisibility and degree bound in arbitrary characteristic for compressed exponents in the square case, the argument here combines Proposition~\ref{prop:line} directly with the half-open triangle width of (i) for all \(r \ge 10\) and \emph{every} choice of distinct \(\lambda_1,\ldots,\lambda_r \in L^\times\) in arbitrary characteristic. Suppose a nonzero linear combination \(g(u,v) = \sum_{\ell} u^\ell f_\ell(v)\) supported on \(\mathcal{E}\) maps to \(0\) in \(R_m(L)^r\). Because each \(J_\ell\) consists of \(n_\ell\) consecutive integers, each nonzero \(f_\ell(v)\) is a power of \(v\) times a polynomial of degree at most \(n_\ell - 1\). Since \(v\) does not vanish at \(v=1\), we have \(\ord_{v=1} f_\ell \le n_\ell - 1 < m\) whenever \(f_\ell \ne 0\). Let \(a = \min\{\ord_{v=1} f_\ell : f_\ell \ne 0\} \in \{0,\ldots,m-1\}\). Then the coefficient \(H(u)\) of \(y^a\) in \(g(u,1+y)\) is nonzero (distinct \(\ell\) contribute distinct powers of \(u\)), and every contributing \(\ell\) satisfies \(n_\ell > a\). By (i), factoring out the smallest occurring power \(u^{\ell_0}\) gives \(\deg(H/u^{\ell_0}) \le r(m-a)-1\). On the other hand, Proposition~\ref{prop:line} yields \(P(u)^{m-a} \mid H(u)\), and since \(P(0) \ne 0\) we have \(P(u)^{m-a} \mid H/u^{\ell_0}\). Degree additivity \cite[Ch.~2, \S2, Lem.~8(i), p.~60]{clo} then forces \(\deg(H/u^{\ell_0}) \ge r(m-a)\), a contradiction.
+\end{proof}
+
+\begin{example}[The triangle for ten triple points]\label{ex:triangle}
+Take \(r=10\) and \(m=h=3\), so \(\alpha=1\) and \(\sigma=10\) (cf.\ \cite[Ex.~2 and Fig.~4]{tevelev}). The four rows \(j=3,2,1,0\) of \(\mathcal{E}\) contain \(1,9,18,27\) lattice points, totaling \(55 = \dim_L S_9(L)\) (Figure~\ref{fig:triangle}). The highlighted column \(\ell=6\) (marked by squares in Figure~\ref{fig:triangle}) has \(n_6=3\) and can contribute for \(a=0,1,2\). Across all columns, the indices with \(n_\ell > a\) lie in \([0,29]\), \([2,19]\), and \([3,9]\) for \(a=0,1,2\), yielding upper bounds \(29, 17, 6\) on \(\deg(H/u^{\ell_0})\), each strictly below the divisibility lower bounds \(30, 20, 10\).
+\end{example}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\draw[black!12] (2.22,-0.18) rectangle (2.58,1.50);
+\draw[solid] (0.0,1.80) -- (1.20,0.0);
+\draw[solid] (1.20,0.0) -- (12.0,0.0);
+\draw[dashed] (0.0,1.80) -- (12.0,0.0);
+\draw[->] (-0.3,-0.45) -- (12.6,-0.45);
+\node at (12.9,-0.45) {\small \(\ell\)};
+\draw[solid] (-0.3,-0.45) -- (-0.3,2.25);
+\node at (-0.3,2.48) {\small \(j\)};
+\node at (-0.6,0.0) {\scriptsize \(0\)};
+\node at (-0.6,0.60) {\scriptsize \(1\)};
+\node at (-0.6,1.20) {\scriptsize \(2\)};
+\node at (-0.6,1.80) {\scriptsize \(3\)};
+\node at (0.0,-0.75) {\scriptsize \(0\)};
+\node at (2.0,-0.75) {\scriptsize \(5\)};
+\node at (4.0,-0.75) {\scriptsize \(10\)};
+\node at (6.0,-0.75) {\scriptsize \(15\)};
+\node at (8.0,-0.75) {\scriptsize \(20\)};
+\node at (10.0,-0.75) {\scriptsize \(25\)};
+\node at (12.0,-0.75) {\scriptsize \(30\)};
+\node at (0.0,1.80) {\scriptsize\(\bullet\)};
+\node at (0.4,1.20) {\scriptsize\(\bullet\)};
+\node at (0.8,1.20) {\scriptsize\(\bullet\)};
+\node at (1.2,1.20) {\scriptsize\(\bullet\)};
+\node at (1.6,1.20) {\scriptsize\(\bullet\)};
+\node at (2.0,1.20) {\scriptsize\(\bullet\)};
+\node at (2.4,1.20) {\small\(\blacksquare\)};
+\node at (2.8,1.20) {\scriptsize\(\bullet\)};
+\node at (3.2,1.20) {\scriptsize\(\bullet\)};
+\node at (3.6,1.20) {\scriptsize\(\bullet\)};
+\node at (0.8,0.60) {\scriptsize\(\bullet\)};
+\node at (1.2,0.60) {\scriptsize\(\bullet\)};
+\node at (1.6,0.60) {\scriptsize\(\bullet\)};
+\node at (2.0,0.60) {\scriptsize\(\bullet\)};
+\node at (2.4,0.60) {\small\(\blacksquare\)};
+\node at (2.8,0.60) {\scriptsize\(\bullet\)};
+\node at (3.2,0.60) {\scriptsize\(\bullet\)};
+\node at (3.6,0.60) {\scriptsize\(\bullet\)};
+\node at (4.0,0.60) {\scriptsize\(\bullet\)};
+\node at (4.4,0.60) {\scriptsize\(\bullet\)};
+\node at (4.8,0.60) {\scriptsize\(\bullet\)};
+\node at (5.2,0.60) {\scriptsize\(\bullet\)};
+\node at (5.6,0.60) {\scriptsize\(\bullet\)};
+\node at (6.0,0.60) {\scriptsize\(\bullet\)};
+\node at (6.4,0.60) {\scriptsize\(\bullet\)};
+\node at (6.8,0.60) {\scriptsize\(\bullet\)};
+\node at (7.2,0.60) {\scriptsize\(\bullet\)};
+\node at (7.6,0.60) {\scriptsize\(\bullet\)};
+\node at (1.2,0.0) {\scriptsize\(\bullet\)};
+\node at (1.6,0.0) {\scriptsize\(\bullet\)};
+\node at (2.0,0.0) {\scriptsize\(\bullet\)};
+\node at (2.4,0.0) {\small\(\blacksquare\)};
+\node at (2.8,0.0) {\scriptsize\(\bullet\)};
+\node at (3.2,0.0) {\scriptsize\(\bullet\)};
+\node at (3.6,0.0) {\scriptsize\(\bullet\)};
+\node at (4.0,0.0) {\scriptsize\(\bullet\)};
+\node at (4.4,0.0) {\scriptsize\(\bullet\)};
+\node at (4.8,0.0) {\scriptsize\(\bullet\)};
+\node at (5.2,0.0) {\scriptsize\(\bullet\)};
+\node at (5.6,0.0) {\scriptsize\(\bullet\)};
+\node at (6.0,0.0) {\scriptsize\(\bullet\)};
+\node at (6.4,0.0) {\scriptsize\(\bullet\)};
+\node at (6.8,0.0) {\scriptsize\(\bullet\)};
+\node at (7.2,0.0) {\scriptsize\(\bullet\)};
+\node at (7.6,0.0) {\scriptsize\(\bullet\)};
+\node at (8.0,0.0) {\scriptsize\(\bullet\)};
+\node at (8.4,0.0) {\scriptsize\(\bullet\)};
+\node at (8.8,0.0) {\scriptsize\(\bullet\)};
+\node at (9.2,0.0) {\scriptsize\(\bullet\)};
+\node at (9.6,0.0) {\scriptsize\(\bullet\)};
+\node at (10.0,0.0) {\scriptsize\(\bullet\)};
+\node at (10.4,0.0) {\scriptsize\(\bullet\)};
+\node at (10.8,0.0) {\scriptsize\(\bullet\)};
+\node at (11.2,0.0) {\scriptsize\(\bullet\)};
+\node at (11.6,0.0) {\scriptsize\(\bullet\)};
+\node at (2.4,1.72) {\scriptsize \(\ell=6\)};
+\end{tikzpicture}
+\caption{The exponent triangle \(\mathcal{E}\) for \(r=10\), \(m=h=3\) (\(55\) lattice points), with each pair \((j,\ell) \in \mathcal{E}\) plotted at coordinates \((\ell,j)\) so the apex \((j,\ell)=(3,0)\) lies at \((\ell,j)=(0,3)\). The three points in the highlighted column \(\ell=6\) are marked by squares; the dashed upper-right boundary is excluded except at the apex.}\label{fig:triangle}
+\end{figure}
+
+\section{Realizing the Exponent Triangle via a Formal Cubic}\label{sec:cubic}
+
+To bridge Proposition~\ref{prop:triangle} to homogeneous plane forms, we work over the infinite rational function field \(\kappa = k(w)\) in one indeterminate \(w\) (permitted by Lemma~\ref{lem:generic}). Let \(\kappa[[t]]\) be the formal power series ring; a series \(u \in \kappa[[t]]\) is a unit if and only if its constant term \(u(0)\) is nonzero \cite[Ch.~IV, \S9, pp.~205--207]{lang}. Every nonzero element of its field of fractions \(K = \kappa((t))\) (the field of formal Laurent series) factors uniquely as \(t^a u\) with \(a \in \ZZ\) and \(u \in \kappa[[t]]^\times\), defining the \(t\)-adic valuation \(v_t(t^a u) = a\) (with \(v_t(0) = +\infty\)). We denote reduction modulo \(t\) on \(\kappa[[t]]\) (taking the constant coefficient) by an overline. Let \(\kappa[z,z^{-1}]\) be the ring of Laurent polynomials \cite[Ch.~4, \S4, Example~15, pp.~207--208]{clo}, and let \(\kappa[z,z^{-1}]((t))\) be the ring of formal Laurent series in \(t\) with coefficients in \(\kappa[z,z^{-1}]\). Writing an element of \(\kappa[z,z^{-1}]((t))\) as a two-sided sum \(\sum_{i \in \ZZ} c_i z^i\) with \(c_i \in K\) means that the family \((c_i)_{i \in \ZZ}\) is \emph{admissible}: for every integer \(H\), \(\#\{i \in \ZZ : v_t(c_i) \le H\} < \infty\).
+
+Fix an integer \(N > 0\) (to be specified in Proposition~\ref{prop:cubic}(iii)) and set \(q = t^N\). Following the formal analogue of the theta-series recurrence in \cite[Lem.~3.2, eq.~(3.3)]{oai} and \cite[Lem.~3.1]{tevelev} (cf.\ the Tate curve \cite[Ch.~V, \S3]{silverman}), define for \(n \ge 1\) and \(\ell \in \ZZ\):
+\begin{equation}\label{eq:theta}
+  T_{n,\ell}(z) = \sum_{\nu \in \ZZ} q^{\nu\ell + n\binom{\nu}{2}} z^{\ell + n\nu},
+  \qquad \binom{\nu}{2} = \frac{\nu(\nu-1)}{2} \in \ZZ.
+\end{equation}
+Let \(\Theta_n = \operatorname{span}_K\{T_{n,0},\ldots,T_{n,n-1}\}\) for \(n \ge 1\), and set \(\Theta_0 = K\).
+
+\begin{lemma}[Formal theta spaces and graded multiplication]\label{lem:theta}
+\leavevmode
+\begin{enumerate}
+  \item[\textup{(i)}] For any integer \(b\), the substitution \(z = t^b u\) defines a well-defined, injective \(K\)-algebra homomorphism on the \(K\)-subalgebra of \(\kappa[z,z^{-1}]((t))\) generated by the series \(T_{n,\ell}(z)\) (i.e., finite sums and products of \(K\)-linear combinations), taking values in \(\kappa[u,u^{-1}]((t))\).
+  \item[\textup{(ii)}] For \(n \ge 1\), an admissible series \(\sum_{i \in \ZZ} c_i z^i \in \kappa[z,z^{-1}]((t))\) belongs to \(\Theta_n\) if and only if
+  \begin{equation}\label{eq:rec}
+    c_{i+n} = q^i c_i \qquad (i \in \ZZ).
+  \end{equation}
+  In particular, \(\dim_K \Theta_n = n\) and \(T_{n,\ell} \in \Theta_n\) for every \(\ell \in \ZZ\).
+  \item[\textup{(iii)}] For all integers \(a,b \ge 0\), \(\Theta_a \Theta_b \subseteq \Theta_{a+b}\).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) Under \(z = t^b u\), the \(t\)-valuation of the \((\ell+n\nu)\)-th coefficient in \eqref{eq:theta} becomes \(N(\nu\ell + n\binom{\nu}{2}) + b(\ell+n\nu)\), a quadratic in \(\nu\) with positive leading coefficient \(Nn/2\). Hence for every \(H \in \ZZ\), only finitely many indices \(i\) satisfy \(v_t(c_i) + bi \le H\), so the scaled family is admissible and defines an element of \(\kappa[u,u^{-1}]((t))\). Because the \(t\)-valuations in each factor are bounded below, admissibility persists under finite sums and products (making every convolution coefficient finite at each \(t\)-degree). Scaling multiplies the \(z^i\)-coefficient by \(t^{bi}\), which commutes with addition, \(K\)-scalar multiplication, and Cauchy convolution (since \(t^{bi} t^{bj} = t^{b(i+j)}\)), so it preserves finite sums, \(K\)-linear combinations, and products. Injectivity holds because \(t^{bi} \ne 0\) in \(K\), and inverse scaling \(u = t^{-b} z\) recovers the original admissible family.
+
+(ii) Shifting \(\nu\) to \(\nu+1\) in \eqref{eq:theta} increases the \(q\)-exponent by \(i = \ell + n\nu\), so every \(T_{n,\ell}\) satisfies \eqref{eq:rec}. Because \(q\) is invertible in \(K\), \eqref{eq:rec} uniquely determines all \(c_i\) from \((c_0,\ldots,c_{n-1})\). The series \(T_{n,0},\ldots,T_{n,n-1}\) realize the standard basis vectors on \((c_0,\ldots,c_{n-1})\), so any solution of \eqref{eq:rec} equals \(\sum_{j=0}^{n-1} c_j T_{n,j} \in \Theta_n\) and \(\dim_K \Theta_n = n\).
+
+(iii) The cases \(a=0\) or \(b=0\) follow by \(K\)-scalar multiplication. For \(a,b \ge 1\), comparing coefficients in \(\kappa[z,z^{-1}]((t))\) shows that any \(F = \sum_i c_i z^i\) in the \(K\)-subalgebra of (i) satisfies
+\[
+  F(qz) = z^{-n} F(z) \quad\Longleftrightarrow\quad c_{i+n} = q^i c_i \quad (i \in \ZZ),
+\]
+where the right-hand side is precisely \eqref{eq:rec} (cf.\ \cite[\S3, Lem.~3.1, eq.~(3.5)]{tevelev}). Hence, for \(F \in \Theta_a\) and \(H \in \Theta_b\), applying the product-preserving substitution \(z \mapsto qz\) from (i) (with exponent \(N\)) gives \((FH)(qz) = F(qz) H(qz) = z^{-(a+b)} (FH)(z)\), so \(FH \in \Theta_{a+b}\) by (ii).
+\end{proof}
+
+Set \(A_i = T_{3,i}\) for \(i=0,1,2\) and \(A = (A_0,A_1,A_2)\). For \(\nu \in \ZZ\), the \(t\)-exponents in \(A_0, A_1, A_2\) are \(N\nu(3\nu-3)/2\), \(N\nu(3\nu-1)/2\), and \(N\nu(3\nu+1)/2\), respectively; each is a nonnegative integer for every \(\nu \in \ZZ\), vanishing precisely at \(\nu \in \{0,1\}\) for \(A_0\) and at \(\nu = 0\) for \(A_1, A_2\). Reading the terms of \(t\)-degree \(0\) gives
+\begin{equation}\label{eq:Abar}
+  \overline{A} = (\overline{A}_0, \overline{A}_1, \overline{A}_2) = (1+z^3,\, z,\, z^2).
+\end{equation}
+By Lemma~\ref{lem:theta}(iii), substitution defines a \(K\)-linear map \(\rho_D : S_D(K) \to \Theta_{3D}\), \(f \mapsto f(A)\). Observe that \(\overline{A}\) satisfies the cubic \(G_0 = x_0 x_1 x_2 - x_1^3 - x_2^3 = 0\). With respect to lex order \(x_0 > x_1 > x_2\), we have \(\LM(G_0) = x_0 x_1 x_2\), and the \emph{standard monomials of \(\ideal{G_0}\)} (those outside \(\ideal{\LT(G_0)} = \ideal{x_0 x_1 x_2}\) \cite[Ch.~2, \S2, Def.~7 and Lem.~8, p.~60; \S5, Def.~1, p.~76; Ch.~5, \S3, Props.~1, 4, pp.~252, 254]{clo}) are precisely the monomials not divisible by \(x_0 x_1 x_2\).
+
+\begin{proposition}[Basis, formal cubic, and leading-term lifting]\label{prop:cubic}
+\leavevmode
+\begin{enumerate}
+  \item[\textup{(i)}] For every integer \(D \ge 1\), the \(3D\) degree-\(D\) standard monomials of \(\ideal{G_0}\) map under \(\rho_D\) to a \(K\)-basis of \(\Theta_{3D}\).
+  \item[\textup{(ii)}] There exists a homogeneous cubic \(G \in \kappa[[t]][x_0,x_1,x_2]\) such that
+  \begin{equation}\label{eq:G}
+    G(A) = 0, \qquad \overline{G} = G_0, \qquad \frac{\partial G}{\partial x_0}(A) \ne 0.
+  \end{equation}
+  \item[\textup{(iii)}] Given \(r,h,m \in \ZZ_{>0}\) with \(r \ge 10\) and \(3h \le m\sqrt{r}\), set
+  \[
+    N = 18h^2, \qquad b = 1 - 2h(rm - 9h).
+  \]
+  With \(q = t^N\), for every \((h-e,\ell) \in \mathcal{E}\) with \(e > 0\) there is a form \(L_{e,\ell} \in S_{3e}(K)\) satisfying
+  \begin{equation}\label{eq:lift}
+    L_{e,\ell}\bigl(A_0(t^b u), A_1(t^b u), A_2(t^b u)\bigr) \equiv u^\ell \pmod{t}
+  \end{equation}
+  in \(\kappa[u,u^{-1}][[t]]\).
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(i) Evaluate the degree-\(D\) standard monomials of \(\ideal{G_0}\) at \(\overline{A} = (1+z^3,z,z^2)\) over \(\kappa\). In any \(\kappa\)-linear relation, the constant term \(1\) appears only in \((1+z^3)^D\), forcing the coefficient of \(x_0^D\) to vanish. For \(i = D-1, D-2, \ldots, 1\) in turn, the only two standard monomials of \(\ideal{G_0}\) with \(x_0\)-exponent \(i\) evaluate to \((1+z^3)^i z^{D-i}\) and \((1+z^3)^i z^{2(D-i)}\). Among the remaining terms, the former uniquely attains the lowest \(z\)-exponent \(D-i\) and the latter uniquely attains the highest \(z\)-exponent \(2D+i\), both with coefficient \(1\); hence both coefficients vanish. The remaining \(D+1\) monomials with \(i=0\) evaluate to the distinct powers \(z^D,\ldots,z^{2D}\), so they are linearly independent over \(\kappa\).
+
+There are \(1 + 2(D-1) + (D+1) = 3D\) such monomials. If a nontrivial \(K\)-linear relation held among their evaluations at \(A\), clearing denominators by a power of \(t\) would yield coefficients in \(\kappa[[t]]\), not all divisible by \(t\); reducing modulo \(t\) would contradict the \(\kappa\)-independence just proved. Since \(\dim_K \Theta_{3D} = 3D\) by Lemma~\ref{lem:theta}(ii), their images form a \(K\)-basis of \(\Theta_{3D}\).
+
+(ii) Consider the four integral series \(H_0 = A_0^3\), \(H_1 = A_1^3\), \(H_2 = A_2^3\), and \(H_3 = A_0 A_1 A_2\) in \(\Theta_9\). Since each \(A_i = T_{3,i}\) is supported on \(z\)-exponents congruent to \(i \pmod{3}\), every \(H_c\) (\(c=0,1,2,3\)) is supported on \(3\ZZ\), so any \(K\)-linear combination of \(H_0,H_1,H_2,H_3\) has vanishing \(z^j\)-coefficients for all \(j \in \{0,\ldots,8\} \setminus \{0,3,6\}\). Let \(M \in \kappa[[t]]^{3 \times 4}\) be the matrix whose \((r,c)\)-entry is the \(z^{3r}\)-coefficient of \(H_c\) (\(r=0,1,2\); \(c=0,1,2,3\)). From \(\overline{A} = (1+z^3,z,z^2)\), we have \(\overline{H_0} = 1 + 3z^3 + 3z^6 + z^9\), \(\overline{H_1} = z^3\), \(\overline{H_2} = z^6\), and \(\overline{H_3} = z^3 + z^6\), so
+\[
+  \overline{M} = \begin{pmatrix} 1 & 0 & 0 & 0 \\ 3 & 1 & 0 & 1 \\ 3 & 0 & 1 & 1 \end{pmatrix}.
+\]
+Let \(D \in \kappa[[t]]\) be the \(3 \times 3\) determinant of columns \((0,1,2)\) of \(M\), and for \(i=0,1,2\) let \(D_i \in \kappa[[t]]\) be the determinant obtained by replacing column \(i\) with column \(3\). By cofactor expansion of the \(4 \times 4\) matrix obtained by repeating row \(r\) of \(M\) (cf.\ \cite[App.~A, \S4, Prop.~2]{clo}), we have \(D M_{r,3} - D_0 M_{r,0} - D_1 M_{r,1} - D_2 M_{r,2} = 0\) for \(r=0,1,2\). Set
+\[
+  G = D x_0 x_1 x_2 - D_0 x_0^3 - D_1 x_1^3 - D_2 x_2^3 \in \kappa[[t]][x_0,x_1,x_2].
+\]
+Then \(G(A) \in \Theta_9\) is supported on \(3\ZZ\) and its \(z^0\)-, \(z^3\)-, and \(z^6\)-coefficients vanish, so all nine initial coefficients \(z^0,\ldots,z^8\) vanish and hence \(G(A) = 0\) by Lemma~\ref{lem:theta}(ii). Reducing modulo \(t\) via \(\overline{M}\) gives \((\overline{D},\overline{D_0},\overline{D_1},\overline{D_2}) = (1,0,1,1)\), so \(\overline{G} = x_0 x_1 x_2 - x_1^3 - x_2^3 = G_0\). Finally, \(\partial G/\partial x_0 = D x_1 x_2 - 3 D_0 x_0^2\); since \(\overline{D} = 1\) and \(\overline{D_0} = 0\), evaluating at \(A\) and reducing modulo \(t\) yields \(z^3 \ne 0\) in every characteristic (including \(2\) and \(3\)), proving \eqref{eq:G}.
+
+(iii) Implementing the endpoint-shift principle of \cite[Lem.~3.2 and proof of Thm.~B, eq.~(3.9)]{tevelev} (cf.\ \cite[Lem.~4.2]{oai} for the normalized one-monomial limit) via the integer reparametrization \(N = 18h^2\), \(b = 1 - 2h(rm - 9h)\), let \(\gamma = \alpha - 1/(2h^2) \in \QQ\) (using denominator \(h\) since \(\alpha \in h^{-1}\ZZ\)); here \(\alpha, \gamma, b/N\) are rational numbers used solely to compare integer exponents (never scalar divisions in \(k\)), and \(b/N = -\gamma/9\) in \(\QQ\). Since \(\alpha e, (\alpha+9)e \in h^{-1}\ZZ\) and \(0 < e/(2h^2) < 1/h\) for \(1 \le e \le h\), an integer \(\ell\) satisfies \(\alpha e \le \ell < (\alpha+9)e\) if and only if \(0 < \ell - e\gamma < 9e\). Substituting \(z = t^b u\) into \eqref{eq:theta} for \(n=9e\) gives
+\[
+  t^{-b\ell} T_{9e,\ell}(t^b u) = \sum_{\nu \in \ZZ} t^{N\bigl(\nu(\ell - e\gamma) + 9e\binom{\nu}{2}\bigr)} u^{\ell + 9e\nu},
+\]
+in which every exponent of \(t\) is an integer. Passing from \(\nu\) to \(\nu+1\) changes the \(t\)-exponent by \(N(\ell - e\gamma + 9e\nu)\), which is negative for \(\nu \le -1\) and positive for \(\nu \ge 0\). Thus the unique minimum \(t\)-exponent is \(0\), attained at \(\nu = 0\), so \(t^{-b\ell} T_{9e,\ell}(t^b u) \equiv u^\ell \pmod{t}\) in \(\kappa[u,u^{-1}][[t]]\). By (i), \(\rho_{3e} : S_{3e}(K) \to \Theta_{9e}\) is surjective; choosing \(L_{e,\ell} \in S_{3e}(K)\) with \(\rho_{3e}(L_{e,\ell}) = t^{-b\ell} T_{9e,\ell}(z)\) gives \eqref{eq:lift}.
+\end{proof}
+
+\section{Proof of Theorem~\ref{thm:main}}\label{sec:proof}
+
+We first prove the equal-multiplicity case in degrees divisible by \(3\), realizing a first-order transverse motion of the evaluation points off the fixed cubic \(G\) (analogous to \cite[proof of Prop.~2.2, pp.~4--5]{oai}, in place of the deformation to the normal cone in \cite[Prop.~4.1]{tevelev}) on the truncated rings \(R_m(K)[s]\) via a divided-column minor in arbitrary characteristic, and then pass to all degrees, unequal multiplicities, Corollary~\ref{cor:trdeg}, and very general \(k\)-tuples.
+
+\begin{proposition}[Equal multiplicities in degrees divisible by \(3\)]\label{prop:plane}
+Suppose \(r,h,m \in \ZZ_{>0}\) satisfy \(r \ge 10\) and \(3h \le m\sqrt{r}\). At the geometric generic \(r\)-tuple over \(k\), no nonzero form in \(S_{3h}(\overline{F})\) has multiplicity at least \(m\) at every point.
+\end{proposition}
+
+\begin{proof}
+Fix \(N = 18h^2\) and \(b = 1 - 2h(rm-9h)\) as in Proposition~\ref{prop:cubic}(iii), and set
+\[
+  B_i(u) = A_i(t^b u) \quad (i=0,1,2), \qquad B = (B_0,B_1,B_2), \qquad D(u) = \frac{\partial G}{\partial x_0}(B).
+\]
+By \eqref{eq:Abar}, \eqref{eq:G}, and Lemma~\ref{lem:theta}(i), both \(B_2\) and \(D\) are nonzero in \(\kappa[u,u^{-1}]((t))\), so the coefficient of the lowest power of \(t\) in each is a nonzero Laurent polynomial in \(u\). Since \(\kappa\) is infinite, we can choose distinct \(\lambda_1,\ldots,\lambda_r \in \kappa^\times\) such that \(B_2(\lambda_i) \ne 0\) and \(D(\lambda_i) \ne 0\) in \(K\) for all \(1 \le i \le r\).
+
+Put \(R = R_m(K) = K[\xi,\eta]/\ideal{\xi,\eta}^m = \bigoplus_{a+b < m} K\,\xi^a\eta^b\). In the \(i\)-th copy of \(R\), setting \(u_i = \lambda_i + \xi\) and substituting \(u = u_i\) in \(R_m(\kappa)\) via \((\lambda_i+\xi)^{-1} = \lambda_i^{-1} \sum_{a=0}^{m-1} (-\xi/\lambda_i)^a \in R_m(\kappa)\) defines a \(K\)-algebra homomorphism \(\kappa[u,u^{-1}]((t)) \to R\) sending \(F = \sum_d F_d t^d\) to the element whose \((\xi^a\eta^b)\)-coordinate (\(a+b < m\)) is \(\sum_d ([\xi^a\eta^b]\, F_d(\lambda_i+\xi))\,t^d \in K\) (where \([\xi^a\eta^b]\,p\) denotes the coefficient of \(\xi^a\eta^b\) in \(p \in R_m(\kappa)\)). If \(F \in \kappa[u,u^{-1}][[t]]\) is integral in \(t\), every \((\xi^a\eta^b)\)-coordinate lies in \(\kappa[[t]]\) with constant term \([\xi^a\eta^b]\, F_0(\lambda_i+\xi)\); multiplying by \(v^j = (1+\eta)^j \in R_m(\kappa)\) preserves integrality in \(t\) and commutes with reduction modulo \(t\). Any element of \(R\) with nonzero constant term in \((\xi,\eta)\) is a unit by the same finite geometric series; in particular, \(B_2(u_i)\) and \(D(u_i)\) are units in each copy of \(R\).
+
+Let \(s\) be an indeterminate and put \(E = K(s)\). The inclusion \(K[s] \hookrightarrow E\) induces a canonical ring embedding \(R[s] \hookrightarrow R_m(E)\). For each \(1 \le i \le r\), write \(u_i = \lambda_i + \xi\) and \(v = 1 + \eta\) in the \(i\)-th copy of \(R[s]\), and define the first-order transverse motion (cf.\ \cite[proof of Prop.~2.2, pp.~4--5]{oai})
+\[
+  \Phi^{(i)} = (\Phi^{(i)}_0,\Phi^{(i)}_1,\Phi^{(i)}_2) = \bigl(B_0(u_i) + sv/D(u_i),\, B_1(u_i),\, B_2(u_i)\bigr).
+\]
+Evaluating at \(\xi = \eta = 0\) defines affine points \(Q_i = (a_i:b_i:1) = (B_0(\lambda_i) + s/D(\lambda_i) : B_1(\lambda_i) : B_2(\lambda_i)) \in U_2(E)\). Over any commutative ring \(R\), the binomial theorem yields \(H(a + b\varepsilon) = H(a) + bH'(a)\varepsilon\) in \(R[\varepsilon]/\ideal{\varepsilon^2}\) for every \(H \in R[X]\) and \(a,b \in R\) (extending the field case in \cite[Ch.~5, \S2, Ex.~10(b)--(c), p.~251]{clo}). Applying this in the \(i\)-th copy to \(H(X) = G(X,B_1(u_i),B_2(u_i))\), \(a = B_0(u_i)\), \(b = v/D(u_i)\), where \(H(a) = G(B(u_i)) = 0\) and \(H'(a) = D(u_i)\), shows that \(G(\Phi^{(i)}) \equiv sv \pmod{s^2}\) in \(R[s]\). Hence there exists \(W_i \in R[s]\) such that
+\begin{equation}\label{eq:Gphi}
+  G(\Phi^{(i)}) = sv + s^2 W_i \qquad (1 \le i \le r).
+\end{equation}
+
+For each \((j,\ell) = (h-e,\ell) \in \mathcal{E}\), define \(F_{j,\ell} = G^j L_{e,\ell} \in S_{3h}(K)\) (with \(L_{0,0} = 1\) at the apex \((h,0)\)). By \eqref{eq:Gphi},
+\[
+  F_{j,\ell}(\Phi^{(i)}) = s^j C_{j,\ell}^{(i)}(s), \qquad C_{j,\ell}^{(i)}(s) = (v + sW_i)^j L_{e,\ell}(\Phi^{(i)}).
+\]
+Stack the \((\xi^a\eta^b)\)-coordinates of \(C_{j,\ell}^{(i)}(s)\) across all \(1 \le i \le r\) into a matrix over \(K[s]\) with \(|\mathcal{E}|\) columns. First evaluate at \(s = 0\) in \(K[s]\) to obtain \(C_{j,\ell}^{(i)}(0) = v^j L_{e,\ell}(B(u_i))\). For the apex \((h,0)\) (\(e=0\)), \(L_{0,0} = 1\) gives \(C_{h,0}^{(i)}(0) = v^h = u_i^0 v^h \in R_m(\kappa)[[t]]\) directly; for \(e > 0\), \eqref{eq:lift} and the isomorphism \(R_m(\kappa)[[t]] \simeq \bigoplus_{a+b<m} \kappa[[t]]\,\xi^a\eta^b\) imply that every entry of \(C_{j,\ell}^{(i)}(0)\) lies in \(\kappa[[t]]\) and reduces modulo \(t\) to the corresponding coordinate of \(u_i^\ell v^j\). Reducing these \(\kappa[[t]]\)-entries modulo \(t\) (note that there is no evaluation map \(K \to \kappa\) at \(t=0\), only on the integral subring \(\kappa[[t]]\)) therefore recovers precisely the matrix of Proposition~\ref{prop:triangle}(ii). Hence some \(|\mathcal{E}| \times |\mathcal{E}|\) minor \(J(s) \in K[s]\) has \(J(0) \in \kappa[[t]]\) with \(\overline{J(0)} \ne 0\) in \(\kappa\), so \(J(0) \ne 0\) in \(K\) and therefore \(J(s) \ne 0\) in \(E = K(s)\). Passing via \(R[s] \hookrightarrow R_m(E)\) and multiplying column \((j,\ell)\) by \(s^j \in E^\times\) shows that the \(|\mathcal{E}|\) vectors \((F_{j,\ell}(\Phi^{(i)}))_{i=1}^r \in R_m(E)^r\) are linearly independent over \(E\).
+
+Because \(|\mathcal{E}| = \dim_E S_{3h}(E)\) by \eqref{eq:size}, linear independence of their images implies that \(\{F_{j,\ell} : (j,\ell) \in \mathcal{E}\}\) is an \(E\)-basis of \(S_{3h}(E)\) and that the \(E\)-linear map \(S_{3h}(E) \to R_m(E)^r\), \(f \mapsto (f(\Phi^{(i)}))_{i=1}^r\), is injective. Finally, let \(J_i(f) \in R_m(E)\) denote the translated remainder of \(f(x,y,1)\) at \(Q_i = (a_i:b_i:1)\). In the \(i\)-th copy of \(R_m(E)\), the elements \(\Phi^{(i)}_0/\Phi^{(i)}_2 - a_i\) and \(\Phi^{(i)}_1/\Phi^{(i)}_2 - b_i\) have zero constant term and thus lie in the nilpotent maximal ideal \(\ideal{\xi,\eta}\); hence sending \((\xi,\eta) \mapsto (\Phi^{(i)}_0/\Phi^{(i)}_2 - a_i,\, \Phi^{(i)}_1/\Phi^{(i)}_2 - b_i)\) induces an \(E\)-algebra endomorphism \(\psi_i\) of \(R_m(E)\). By homogeneity \cite[Ch.~8, \S2, proof of Prop.~4, p.~406]{clo},
+\[
+  f(\Phi^{(i)}) = (\Phi^{(i)}_2)^{3h} f\bigl(\Phi^{(i)}/\Phi^{(i)}_2\bigr) = (\Phi^{(i)}_2)^{3h}\,\psi_i\bigl(J_i(f)\bigr)
+\]
+in the \(i\)-th copy, giving \(\ker\bigl(f \mapsto (J_i(f))_{i=1}^r\bigr) \subseteq \ker\bigl(f \mapsto (f(\Phi^{(i)}))_{i=1}^r\bigr) = \{0\}\). Thus \(\ker A(Q;E) = \{0\}\), and Lemma~\ref{lem:generic}(ii) yields the conclusion at the geometric generic tuple.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+We proceed in three steps.
+
+\emph{Step 1: Equal multiplicities in arbitrary degree.} Following \cite[proof of Thm.~A]{tevelev}, suppose \(0 \ne f \in S_d(\overline{F})\) (\(d \ge 1\)) satisfies \(\mult_{P_i}(f) \ge m \ge 1\) for all \(i\) and \(d \le m\sqrt{r}\). Then \(f^3 \in S_{3d}(\overline{F})\) is nonzero and has multiplicity at least \(3m\) at every \(P_i\), with \(3d \le (3m)\sqrt{r}\), contradicting Proposition~\ref{prop:plane} (with \(h=d\) and multiplicity \(3m\)). This holds in every characteristic, including \(\operatorname{char} k = 3\).
+
+\emph{Step 2: Unequal multiplicities.} Following Nagata's cyclic-product symmetrization \cite[Ch.~III, proof of Prop.~1(1)]{tata} (cf.\ \cite[Lem.~2.1]{oai}), suppose \(0 \ne f \in S_d(\overline{F})\) (\(d \ge 1\)) has \(m_i = \mult_{P_i}(f)\) with \(M = \sum_{i=1}^r m_i \ge d\sqrt{r} > 0\). Since the linear system in Lemma~\ref{lem:generic} has coefficients in \(F\), row reduction over \(F\) preserves its rank over \(\overline{F}\), so there exists a nonzero \(g \in S_d(F)\) with \(\mult_{P_i}(g) \ge m_i\) for all \(i\). Let \(\tau\) be the \(k\)-automorphism of \(F\) cycling \((X_i,Y_i) \mapsto (X_{i+1},Y_{i+1})\) (indices modulo \(r\)). Applying \(\tau^j\) to the expansion of \(g\) shows \(\mult_{P_{i+j}}(\tau^j(g)) \ge m_i\). Thus the nonzero form \(\prod_{j=0}^{r-1} \tau^j(g) \in S_{rd}(F)\) has degree \(rd\) and multiplicity at least \(M\) at every \(P_i\), while \(rd \le M\sqrt{r}\), contradicting Step~1.
+
+\emph{Step 3: Incidence sets, Corollary~\ref{cor:trdeg}, and very general \(k\)-tuples.} Extending the characteristic-zero incidence-minor argument of \cite[Cor.~6.1]{oai} to prime-field minors over an arbitrary field \(k\) (compare \cite[\S6]{bansalmajumder} for characteristic-zero field transfer and closed points of higher residue degree; here each \(Q_i\) is individually \(k\)-rational while test forms may have coefficients in \(\overline{k}\)), put \(X = \mathcal{U}_r(\overline{k})\). For each \(d \ge 1\) and \(\mathbf{m}=(m_1,\ldots,m_r) \in \ZZ_{\ge 0}^r\) with \(\sum_i m_i \ge d\sqrt{r}\), define the incidence locus
+\[
+  Z_{d,\mathbf{m}} = \bigl\{Q \in X : \exists\, 0 \ne f \in S_d(\overline{k}) \text{ with } \mult_{Q_i}(f) \ge m_i \text{ for all } i\bigr\}.
+\]
+To show that \(Z_{d,\mathbf{m}}\) is closed in \(X\), write the homogeneous coordinates of the \(i\)-th factor of \((\PP^2(\overline{k}))^r\) as \((x_{i,0},x_{i,1},x_{i,2})\). For each chart index tuple \(\mathbf{j} = (j_1,\ldots,j_r) \in \{0,1,2\}^r\), dehomogenizing each monomial of the basis of \(S_d\) at \(Q_i\) on \(U_{j_i}\) and clearing denominators by multiplying every row \((i,a,b)\) (\(a+b < m_i\)) by \(x_{i,j_i}^d\) yields a polynomial matrix \(\widetilde{A}_{\mathbf{j}}\) whose entries in row \((i,a,b)\) are homogeneous of degree \(d\) in \((x_{i,0},x_{i,1},x_{i,2})\) and of degree \(0\) in all other coordinate triples. Consequently, every maximal \(\binom{d+2}{2} \times \binom{d+2}{2}\) minor \(\widetilde{\Delta}_{\mathbf{j},\mathrm{rowSel}}\) of \(\widetilde{A}_{\mathbf{j}}\) is multihomogeneous, and multiplying by the chart indicator monomial \(P_{\mathbf{j}} = \prod_{i=1}^r x_{i,j_i}\) produces a multihomogeneous polynomial \(P_{\mathbf{j}} \cdot \widetilde{\Delta}_{\mathbf{j},\mathrm{rowSel}}\) on \((\PP^2(\overline{k}))^r\). For any \(Q \in X\): if \(Q_i \in U_{j_i}\) for all \(i\), then \(P_{\mathbf{j}}(Q) \ne 0\) and Lemma~\ref{lem:chart} identifies \(\ker \widetilde{A}_{\mathbf{j}}(Q)\) with the space of forms \(f \in S_d(\overline{k})\) satisfying \(\mult_{Q_i}(f) \ge m_i\) for all \(i\); if \(Q_i \notin U_{j_i}\) for some \(i\), then \(P_{\mathbf{j}}(Q) = 0\). Since every \(Q \in X\) lies in at least one chart product \(U_{j_1} \times \dots \times U_{j_r}\), we obtain \(Q \in Z_{d,\mathbf{m}}\) if and only if \(P_{\mathbf{j}}(Q) \cdot \widetilde{\Delta}_{\mathbf{j},\mathrm{rowSel}}(Q) = 0\) for all \(\mathbf{j} \in \{0,1,2\}^r\) and all maximal row selections \(\mathrm{rowSel}\) (if \(\sum_i \binom{m_i+1}{2} < \binom{d+2}{2}\), the condition is vacuous and \(Z_{d,\mathbf{m}} = X\)). Thus \(Z_{d,\mathbf{m}}\) is the trace on \(X\) of a multihomogeneous Zariski-closed set and is closed in \(X\).
+
+On the standard chart \(U_2^r\), Steps~1--2 and Lemma~\ref{lem:generic} supply a nonzero \(\binom{d+2}{2} \times \binom{d+2}{2}\) prime-field minor \(\Delta_{d,\mathbf{m}}(\mathbf{U},\mathbf{V}) \in k_0[\mathbf{U},\mathbf{V}]\) vanishing on \(Z_{d,\mathbf{m}} \cap U_2^r\). Whenever \(\trdeg_{k_0} k \ge 2r\) \cite[Ch.~VIII, \S1, Thm.~1.1, pp.~355--357]{lang}, choose \(a_1,\ldots,a_{2r} \in k\) algebraically independent over \(k_0\) and set \(Q_i = (a_{2i-1}:a_{2i}:1) \in U_2(k)\) (\(1 \le i \le r\)). Because algebraic independence implies \(a_{2i-1} \ne a_{2j-1}\) for \(i \ne j\), the points \(Q_1,\ldots,Q_r\) are pairwise distinct, so \(Q \in \mathcal{U}_r(k)\). Moreover, evaluation \(U_i \mapsto a_{2i-1}\), \(V_i \mapsto a_{2i}\) is injective on \(k_0[\mathbf{U},\mathbf{V}]\), so \(Q\) avoids every \(\Delta_{d,\mathbf{m}}\) and hence every \(Z_{d,\mathbf{m}}\) simultaneously, proving Corollary~\ref{cor:trdeg}. When \(k\) is uncountable, such \(a_1,\ldots,a_{2r} \in k\) exist by induction on the number of coordinates \(n\): given \(a_1,\ldots,a_{n-1} \in k\) algebraically independent over \(k_0\), evaluating the first \(n-1\) variables of each nonzero polynomial in the countable ring \(k_0[t_1,\ldots,t_n]\) yields a nonzero univariate polynomial in \(k[t_n]\) with finitely many roots \cite[Ch.~1, \S5, Cor.~3, p.~40]{clo}, so choosing \(a_n \in k\) outside their countable union yields \(a_1,\ldots,a_n\) algebraically independent over \(k_0\). Thus every trace \(Z_{d,\mathbf{m}} \cap \mathcal{U}_r(k)\) is a proper closed subset of \(\mathcal{U}_r(k)\), and their countable union is precisely the exceptional set, proving the final assertion of Theorem~\ref{thm:main}.
+\end{proof}
+
+\section{Lean~4 Formalization and One-to-One Correspondence}\label{sec:lean}
+
+Complementing OpenAI's Lean~4 formalization of the complex case \cite{oailean} (see \cite[\S\S2.1--2.2]{eckl}), the complete proof of Lemma~\ref{lem:chart}, Theorem~\ref{thm:main}, Corollary~\ref{cor:trdeg}, the sharpness bounds for \(1 \le r \le 9\) (Table~\ref{tab:smallr}), the Seshadri constant evaluation \(\varepsilon = 1/\sqrt{r}\) (with unattained infimum for \(r \ge 10\)), and every numbered proposition and lemma of Sections~\ref{sec:triangle}--\ref{sec:proof} has been formally verified in Lean~4 over arbitrary fields of arbitrary characteristic. The development comprises nine modules totaling \(8{,}059\) lines inside the \texttt{PaperLib} workspace layout, compiled under Lean~\texttt{v4.36.0} with Mathlib~\texttt{v4.36.0} and TauCeti (\texttt{d91980b}), with zero \texttt{sorry} placeholders, individual kernel replay of all nine modules via \texttt{lake env leanchecker}, and only the three standard Lean/Mathlib axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}). The companion archive bundles \texttt{PaperLib.lean}, \texttt{lean-toolchain}, \texttt{lakefile.toml}, \texttt{lake-manifest.json}, a runnable \texttt{CheckAxioms.lean} script checking every theorem in Table~\ref{tab:lean-map} (all \(46\) table theorems plus \(2\) auxiliary statements, \(48\) reports total), and the captured \texttt{verification\_transcript.txt} recording the exact outputs of \texttt{lake build}, \texttt{leanchecker} on all nine modules, and \texttt{\#print axioms}.
+
+Table~\ref{tab:lean-map} records the clause-level correspondence between Sections~\ref{sec:intro}--\ref{sec:proof} and the Lean~4 modules. Every numbered theorem, proposition, lemma, and corollary of the proof chain (together with the Seshadri constant evaluation and Table~\ref{tab:smallr}) has a formal counterpart; only brief background remarks and numerical illustrations not used in the proof chain (the \(r=2\) and cited \(s \times s\) grid comparisons in Section~\ref{subsec:history}, the characteristic-\(p\) ordinary-derivative comparison in Section~\ref{subsec:statement}, the \(4,3,2,1\) single-system illustration in Example~\ref{ex:ten}, the literature pointer in Remark~\ref{rem:groebner}, and the numerical illustration in Example~\ref{ex:triangle}) lie outside the formal chain.
+
+\begin{table}[htbp]
+\centering
+\caption{One-to-one correspondence between the manuscript and the Lean~4 formalization.}\label{tab:lean-map}
+\footnotesize
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{4.3cm} >{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}p{7.8cm}@{}}
+\toprule
+Manuscript item & Lean~4 module & Lean~4 declaration(s) \\
+\midrule
+Sec.~\ref{subsec:history} (Seshadri const.) & \texttt{Seshadri.lean} & \texttt{exists\_irreducible\_factor\_ratio\_le}, \texttt{seshadriConst\_le\_inv\_sqrt}, \texttt{seshadriConst\_eq\_and\_unattained}, \texttt{seshadriConst\_generic}, \texttt{seshadriConst\_very\_general} \\
+Sec.~\ref{subsec:statement} (\(g \ne 0\), \(\mult_P(fh)\)) & \texttt{Section2.lean}, \texttt{ProjPlane.lean} & \texttt{translateDehom\_ne\_zero}, \texttt{mult\_mul}, \texttt{projMult\_mul} \\
+Lemma~\ref{lem:chart} (eq.~\eqref{eq:chart}) & \texttt{ProjPlane.lean} & \texttt{lemma1\_1\_chart2}, \texttt{lemma1\_1\_chart\_j}, \texttt{dehom2\_mem\_ideal\_pow\_iff}, \texttt{lemma1\_1\_chart2\_full}, \texttt{projMult\_chart\_j} \\
+Theorem~\ref{thm:main} (all 3 clauses) & \texttt{Step3.lean} & \texttt{theorem1\_2} \\
+Corollary~\ref{cor:trdeg} & \texttt{Step3.lean} & \texttt{corollary1\_3\_of\_trdeg}, \texttt{corollary1\_3\_trdeg} \\
+Example~\ref{ex:ten} (Table~\ref{tab:smallr}) & \texttt{Seshadri.lean} & \texttt{exists\_form\_of\_rank\_bound}, \texttt{sharpness\_lt\_ten} \\
+Lemma~\ref{lem:generic}(i)--(ii) & \texttt{Lemma2\_1.lean} & \texttt{lemma2\_1\_i\_affine\_locus}, \texttt{lemma2\_1\_specialization} \\
+Proposition~\ref{prop:line} & \texttt{Section2.lean} & \texttt{prop2\_2\_i\_collinear\_div}, \texttt{prop2\_2\_i\_bivariate} \\
+Proposition~\ref{prop:triangle}(i)--(ii) & \texttt{Section2.lean} & \texttt{vertSlice\_is\_interval}, \texttt{vertSlice\_card\_le\_and\_block}, \texttt{prop2\_3\_ii} \\
+Lemma~\ref{lem:theta}(i)--(iii) & \texttt{Section3.lean} & \texttt{hasScaledZ\_thetaSeries}, \texttt{hasScaledZ\_mul}, \texttt{hasScaledZ\_aeval}, \texttt{hasScaledZ\_eq\_zero\_iff}, \texttt{thetaSpace\_eq\_span}, \texttt{finrank\_thetaSpace}, \texttt{mul\_mem\_ThetaSpace} \\
+Proposition~\ref{prop:cubic}(i) & \texttt{Section3\_2.lean} & \texttt{prop3\_2\_i\_basis} \\
+Proposition~\ref{prop:cubic}(ii) & \texttt{Section3\_2.lean} & \texttt{prop3\_2\_ii\_formal\_cubic} (exports \(\overline{G}=G_0\) and \((\partial_{x_0}G)(A) \ne 0\)) \\
+Proposition~\ref{prop:cubic}(iii) & \texttt{Section3\_2.lean} & \texttt{prop3\_2\_iii\_lift} (specialization; Lean theorem requires only \(9h \le rm\)) \\
+Truncated rings \(R_m(K)[s]\) & \texttt{TruncRing.lean} & \texttt{TruncRing}, \texttt{truncIdeal\_eq\_span\_pow}, \texttt{mvPoly\_taylor\_first\_order}, \texttt{aeval\_eq\_pow\_mul\_translateDehom} \\
+Proposition~\ref{prop:plane} & \texttt{Section4.lean} & \texttt{proposition4\_1\_equal\_mult\_3h} \\
+Thm.~\ref{thm:main}, Steps~1--2 & \texttt{Lemma2\_1.lean} & \texttt{thm1\_2\_step1\_equal\_mult}, \texttt{thm1\_2\_step2\_unequal\_mult} \\
+Thm.~\ref{thm:main}, Clauses~1--2 & \texttt{Section4.lean} & \texttt{theorem1\_2\_strict\_nagata}, \texttt{theorem1\_2\_equal\_mult} \\
+Thm.~\ref{thm:main}, Step~3 & \texttt{Step3.lean} & \texttt{isClosed\_incidenceLocus}, \texttt{exceptional\_set\_eq\_iUnion}, \texttt{theorem1\_2\_very\_general} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section*{Acknowledgment}
+An initial version of the proof was obtained during the author's stay at the
+Instituto Universitario de Matem\'aticas y Aplicaciones, Escola Superior de
+Tecnologia i Ci\`encies Experimentals, Universitat Jaume~I. The author would
+like to thank Carlos Galindo, Julio Jos\'e Moyano-Fern\'andez, and Fernando
+Hernando for their warm hospitality and stimulating discussions.
+
+
+\section*{AI Declaration}
+The author asked ChatGPT 6.2 Astra-MAX whether or
+not Nagata's conjecture on curves
+can be proved by Gr\"obner basis theory and was given an elementary
+proof assuming zero characteristic. After that, he asked a proof for
+positive characteristic and obtained an initial
+version of this manuscript. The manuscript had been improved
+by debates between ChatGPT 6.2 Astra-MAX and Gemini 4.0 Neon
+under his supervision.
+He
+takes full responsibility of this manuscript including any remaining
+mathematical errors.
+He is supported
+  by access to OpenAI models through the ChatGPT for Academic Researchers program.
+
+\begingroup\small\raggedright
+\begin{thebibliography}{99}
+\bibitem{bansalmajumder}
+A.~Bansal and S.~Majumder,
+Seshadri constants and related conjectures over characteristic zero fields,
+\emph{Bull.\ Sci.\ Math.} \textbf{202} (2025), 103617,
+\texttt{doi:10.1016/j.bulsci.2025.103617}.
+
+\bibitem{primer}
+T.~Bauer, S.~Di Rocco, B.~Harbourne, M.~Kapustka, A.~L.~Knutsen, W.~Syzdek, and T.~Szemberg,
+A primer on Seshadri constants, \emph{Contemp.\ Math.} \textbf{496} (2009), 33--70,
+\texttt{doi:10.1090/conm/496/09718}.
+
+\bibitem{bishnoi}
+A.~Bishnoi, P.~L.~Clark, A.~Potukuchi, and J.~R.~Schmitt,
+On zeros of a polynomial in a finite grid,
+\emph{Combin.\ Probab.\ Comput.} \textbf{27} (2018), 310--333,
+\texttt{doi:10.1017/S0963548317000566}.
+
+\bibitem{bruce}
+J.~Bruce,
+\emph{A tropical viewpoint on the Nagata--Biran--Szemberg conjecture},
+30 October 2026, \texttt{arXiv:2610.41931v1}.
+
+\bibitem{clo}
+D.~A.~Cox, J.~Little, and D.~O'Shea,
+\emph{Ideals, Varieties, and Algorithms}, 5th ed.,
+Undergraduate Texts in Mathematics, Springer, Cham, 2025,
+\texttt{doi:10.1007/978-3-031-91841-4}.
+
+\bibitem{demailly}
+J.-P.~Demailly,
+Singular Hermitian metrics on positive line bundles,
+in \emph{Complex Algebraic Varieties} (Bayreuth, 1990),
+Lecture Notes in Math., vol.~1507, Springer, Berlin, 1992, 87--104,
+\texttt{doi:10.1007/BFb0094512}.
+
+\bibitem{dvir}
+Z.~Dvir, S.~Kopparty, S.~Saraf, and M.~Sudan,
+Extensions to the method of multiplicities, with applications to Kakeya sets and mergers,
+\emph{SIAM J.\ Comput.} \textbf{42} (2013), 2305--2328,
+\texttt{doi:10.1137/100783704}.
+
+\bibitem{eckl}
+T.~Eckl,
+\emph{Nagata's conjecture: proof and formalization by Open AI},
+1 December 2026, \texttt{arXiv:2612.02169v1}.
+
+\bibitem{evain98}
+L.~Evain,
+Une minoration du degr\'e de courbes planes \`a singularit\'es impos\'ees,
+\emph{Bull.\ Soc.\ Math.\ France} \textbf{126} (1998), 525--543,
+\texttt{doi:10.24033/bsmf.2335}.
+
+\bibitem{evain}
+L.~Evain,
+On the postulation of \(s^d\) fat points in \(\PP^d\),
+\emph{J.\ Algebra} \textbf{285} (2005), no.~2, 516--530,
+\texttt{doi:10.1016/j.jalgebra.2004.09.034}, \texttt{arXiv:math/0407144}.
+
+\bibitem{fulton}
+W.~Fulton,
+\emph{Algebraic Curves: An Introduction to Algebraic Geometry},
+Addison--Wesley, 1989; online edition dated 28 January 2008.
+
+\bibitem{geilmp}
+O.~Geil and U.~Mart\'inez-Pe\~nas,
+Bounding the number of common zeros of multivariate polynomials and their consecutive derivatives,
+\emph{Combin.\ Probab.\ Comput.} \textbf{28} (2019), no.~2, 253--279,
+\texttt{doi:10.1017/S0963548318000342}, \texttt{arXiv:1707.01354v1}.
+
+\bibitem{harbourne}
+B.~Harbourne,
+On Nagata's conjecture,
+\emph{J.\ Algebra} \textbf{236} (2001), no.~2, 692--702,
+\texttt{doi:10.1006/jabr.2000.8515}.
+
+\bibitem{ito}
+A.~Ito,
+\emph{Nagata's conjecture and multipoint Seshadri constants via Newton--Okounkov bodies},
+8 December 2026, \texttt{arXiv:2612.12634v1}.
+
+\bibitem{kalinin}
+N.~Kalinin,
+Tropical approach to Nagata's conjecture in positive characteristic,
+\emph{Discrete Comput.\ Geom.} \textbf{58} (2017), no.~1, 158--179,
+\texttt{doi:10.1007/s00454-017-9894-7}.
+
+\bibitem{kuchle}
+O.~K\"uchle,
+Multiple point Seshadri constants and the dimension of adjoint linear series,
+\emph{Ann.\ Inst.\ Fourier} \textbf{46} (1996), 63--71,
+\texttt{doi:10.5802/aif.1506}.
+
+\bibitem{lang}
+S.~Lang,
+\emph{Algebra}, revised 3rd ed.,
+Graduate Texts in Mathematics, vol.~211, Springer, New York, 2002,
+\texttt{doi:10.1007/978-1-4613-0041-0}.
+
+\bibitem{nagata}
+M.~Nagata,
+On the 14-th problem of Hilbert,
+\emph{Amer.\ J.\ Math.} \textbf{81} (1959), no.~3, 766--772,
+\texttt{doi:10.2307/2372927}.
+
+\bibitem{nagataicm}
+M.~Nagata,
+On the fourteenth problem of Hilbert,
+in \emph{Proc.\ International Congress of Mathematicians, Edinburgh 1958},
+Cambridge University Press, 1960, 459--462.
+
+\bibitem{nagataii}
+M.~Nagata,
+On rational surfaces, II,
+\emph{Mem.\ Coll.\ Sci.\ Univ.\ Kyoto Ser.\ A Math.} \textbf{33} (1960), no.~2, 271--293,
+\texttt{doi:10.1215/kjm/1250775912}.
+
+\bibitem{tata}
+M.~Nagata,
+\emph{Lectures on the Fourteenth Problem of Hilbert},
+Tata Institute of Fundamental Research Lectures on Mathematics, vol.~31, Bombay, 1965.
+
+\bibitem{oai}
+OpenAI,
+\emph{Nagata's conjecture for plane curves},
+23 September 2026, preprint,
+\texttt{https://github.com/openai/math/\allowbreak blob/\allowbreak 4eaee87548250b2682affda7d05d947c05554bae/\allowbreak preprints/\allowbreak Nagatas-Conjecture-for-Plane-Curves-\allowbreak September-23-2026/\allowbreak main.pdf}.
+
+\bibitem{oaisurf}
+OpenAI,
+\emph{Maximal Seshadri constants on arbitrary polarized surfaces},
+23 September 2026, preprint,
+\texttt{https://github.com/openai/math/\allowbreak blob/\allowbreak fd4aeeb2ee4fc729c18d98444fed42fd0529eeeb/\allowbreak preprints/\allowbreak Maximal-Seshadri-Constants-on-Arbitrary-Polarized-Surfaces-\allowbreak September-23-2026/\allowbreak main.pdf}.
+
+\bibitem{oaihigh}
+OpenAI,
+\emph{Maximal multipoint Seshadri constants in higher dimensions},
+5 October 2026, preprint,
+\texttt{https://github.com/openai/math/\allowbreak blob/\allowbreak main/\allowbreak preprints/\allowbreak Maximal-Multipoint-Seshadri-Constants-in-Higher-Dimensions-\allowbreak October-5-2026/\allowbreak main.pdf}.
+
+\bibitem{oailean}
+OpenAI,
+\emph{Nagata's conjecture and maximal Seshadri constants} (documentation note \texttt{039.md}),
+2026, \texttt{https://github.com/openai/math/\allowbreak blob/\allowbreak main/\allowbreak lean/\allowbreak docs/\allowbreak 039.md}.
+
+\bibitem{pos}
+OpenAI,
+\emph{Maximal multipoint Seshadri constants in positive characteristic},
+5 October 2026, preprint,
+\texttt{https://github.com/openai/math/\allowbreak blob/\allowbreak 4eaee87548250b2682affda7d05d947c05554bae/\allowbreak preprints/\allowbreak Maximal-multipoint-Seshadri-constants-\allowbreak in-positive-characteristic-October-5-2026/\allowbreak seshadri-positive-characteristic.pdf}.
+
+\bibitem{silverman}
+J.~H.~Silverman,
+\emph{Advanced Topics in the Arithmetic of Elliptic Curves},
+Graduate Texts in Mathematics, vol.~151, Springer, New York, 1994,
+\texttt{doi:10.1007/978-1-4612-0851-8}.
+
+\bibitem{silverman1}
+J.~H.~Silverman,
+\emph{The Arithmetic of Elliptic Curves}, 2nd ed.,
+Graduate Texts in Mathematics, vol.~106, Springer, New York, 2009,
+\texttt{doi:10.1007/978-0-387-09494-6}.
+
+\bibitem{ss}
+B.~Strycharz-Szemberg and T.~Szemberg,
+Remarks on the Nagata conjecture,
+\emph{Serdica Math.\ J.} \textbf{30} (2004), 405--430.
+
+\bibitem{tevelev}
+J.~Tevelev,
+\emph{On OpenAI's proof of the Nagata conjecture},
+21 October 2026, \texttt{arXiv:2610.30050v1}.
+
+\bibitem{xu}
+G.~Xu,
+Curves in \(\PP^2\) and symplectic packings,
+\emph{Math.\ Ann.} \textbf{299} (1994), 609--613,
+\texttt{doi:10.1007/BF01459801}.
+
+\bibitem{xu95}
+G.~Xu,
+Divisors on the blow-up of the projective plane,
+\emph{Manuscripta Math.} \textbf{86} (1995), 195--197.
+
+\end{thebibliography}
+\endgroup
+
+\end{document}
