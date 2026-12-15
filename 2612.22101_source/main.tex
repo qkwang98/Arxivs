@@ -1,0 +1,1405 @@
+\documentclass{article}
+
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{verbatim}
+\usepackage{graphicx}
+\usepackage{rotating}
+\usepackage{tikz-cd}
+\usepackage{float}
+
+% We set up interlinked references.
+\usepackage{url}
+\usepackage{hyperref}
+
+% We set up nicer (postscript) fonts.
+\usepackage{pslatex}
+
+% We set up paragraphs without indentation
+\setlength{\parindent}{0pt}
+
+\setcounter{secnumdepth}{1}
+
+% We set up version numbering of drafts
+\usepackage{datetime}
+\newdateformat{versiondate}{%
+\THEMONTH\THEDAY}
+
+% We set the bottom to ragged (fixes too much space in enumerations).
+\raggedbottom
+
+% We set up monkey-patching, used to swap theorem head from "Theorem 1.2" to "1.2. Theorem" without changing other defaults
+\usepackage{xpatch} 
+
+% We set up AMS formatting, including seamless paragraph and theorem numbering.
+\usepackage{amsthm}
+\usepackage[fleqn]{amsmath} % flush equations left
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{stmaryrd} % for big square caps/cups
+%\usepackage{stix}
+
+\newtheoremstyle{zoltanstyle}
+  {1em} % Space above
+  {\topsep} % Space below, usually \topsep
+  {} % Body font
+  {} % Indent amount
+  {\bfseries} % Theorem head font \bfseries
+  {.} % Punctuation after theorem head
+  {.5em} % Space after theorem head
+  {} % Theorem head spec (can be left empty, meaning `normal')
+\renewcommand{\qed}{\unskip\nobreak\quad\newline\textbf{Qed.}}
+
+\theoremstyle{zoltanstyle}
+\swapnumbers
+\xpatchcmd\swappedhead{~}{.~}{}{}
+\newtheorem{body}{}
+\numberwithin{body}{section}
+\newtheorem{conjecture}[body]{Conjecture}
+\newtheorem{corollary}[body]{Corollary}
+\newtheorem{definition}[body]{Definition}
+\newtheorem{example}[body]{Example}
+\newtheorem{exercise}[body]{Exercise}
+\newtheorem{lemma}[body]{Lemma}
+\newtheorem{problem}[body]{Problem}
+\newtheorem{proposition}[body]{Proposition}
+\newtheorem{remark}[body]{Remark}
+\newtheorem{theorem}[body]{Theorem}
+
+% We set up "Qed." proof endings.
+\expandafter\let\expandafter\oldproof\csname\string\proof\endcsname
+\let\oldendproof\endproof
+
+\renewenvironment{proof}[1][\proofname]{%
+  \oldproof[\normalfont \bfseries #1.]%
+}{\oldendproof}
+
+%commands
+\newcommand{\vdashkm}{\vdash_{\mathbf{KM}}}
+\newcommand{\Hh}{\mathcal{H}}
+\newcommand{\SetComp}[2]{\left\{ {#1}\:\middle|\:{#2} \right\}}   % ZFC comprehension
+\newcommand{\pita}{\mathrel{\reflectbox{\rotatebox[origin=c]{180}{$\mathbb{A}$}}\!\!}}  % PITts forAll
+\newcommand{\pite}{\mathrel{\reflectbox{$\mathbb{E}$}\!\!}}  % PITts Exists
+\newcommand{\vdashl}{\vdash_{\mathcal{L}}}
+\newcommand{\vdashat}{\vdash_{at}}
+\newcommand{\dera}{\nabla\langle a\rangle}
+\newcommand{\suc}{S}
+\newcommand{\hamodels}{\models_2}
+
+\title{Countable infima and the halting problem}
+\author{Zoltan A. Kocsis}
+\date{14 December 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+\noindent 
+Complete Heyting algebra semantics for intuitionistic second-order propositional logic is not weakly complete. There are no faithful logical functors from the free elementary topos to the free elementary topos with a natural numbers object. The propositionally quantified modal logic of complete S4-algebras and complete Boolean algebra expansions is not recursively enumerable. It is undecidable whether a finite system of functional equations possesses a continuous solution on the closed unit interval. The proofs come from a single equational encoding of Minsky machines in a finite extension of the language of Heyting algebras, by reducing non-halting to equational consequence over models that admit all countable infima.
+\end{abstract}
+
+\section{Introduction}
+
+Every bounded distributive lattice has a \textit{completion}: an embedding into a complete distributive lattice. The situation becomes considerably more complicated as soon as we equip lattices with additional operators, and want to extend these operations to the completion while preserving the identities they satisfy.
+
+\vspace{0.5em}
+In this article, we exhibit a computability theoretic obstruction to the existence of such completions, which persists even when the requirement of completeness is weakened to the existence of countable infima.
+
+\vspace{0.5em}
+Specifically, in a finite expansion of the language of bounded distributive lattices, we construct a single, fixed finite set of equations whose set of equational consequences over lattices that admit countable infima is not recursively enumerable.
+
+\vspace{0.5em}
+The proof associates an equation $e(p)$ to every program $p$, in such a way that $e(p)$ is refuted in a finite expanded lattice if the program halts, but holds in every expanded lattice with countable infima if the program does not halt.
+
+\vspace{0.5em}
+The resulting construction has applications in several areas of mathematics. Here we use it to resolve multiple open problems in intuitionistic and modal logic (including the weak completeness question of complete Heyting algebra semantics for intuitionistic second-order propositional logic), to show that there is no algorithm for determining whether a system of functional equations admits continuous solutions on the unit interval $[0,1]$, and to obtain non-recursive-enumerability results for the first-order theories of various lattices of algebraic substructures.
+
+\vspace{0.5em}
+Our construction involves expanding the theory of distributive lattices with a finite number of constants, a Heyting implication operation $\Rightarrow$,  and a successor operation $\suc$, along with equations stating that the resulting structure is a Kuznetsov–Muravitsky algebra (KM-algebra). The key lemma (Lemma~\ref{lem:relative-triviality}) shows that in any KM-algebra that admits countable infima, the simultaneous satisfaction of the inequalities $m \sqcap \suc(W_{i+1}) \sqsubseteq W_i$ for each $i \in \mathbb{N}$ implies the inequality $m \sqsubseteq W_0$.
+
+\vspace{0.5em}
+We use a further finite system of equations in the language of KM-algebras to encode the instructions of a universal Minsky machine $M$. The equation $e(p)$ is expressed in the form $m \Rightarrow W_0=\top$, where $m$ depends on the inputs of the machine. The construction ensures that every step of the computation supplies an inequality of the form $m \sqcap \suc(W_{i+1}) \sqsubseteq W_i$. A run that never halts therefore supplies all the hypotheses required by the key lemma above. From a halting run, we instead construct a finite distributive lattice in which the system of equations holds, $m=\top$, and $W_0\neq\top$.
+
+\vspace{0.5em}
+Lemma~\ref{lem:relative-triviality} is a relative version of one introduced in the author's earlier work (see Lemma~5.9~of~\cite{kocsis-twoapps}), which settled the strong completeness problem for complete Heyting algebra semantics, but left weak completeness open. Further investigation of the latter led to the present result.
+
+\vspace{0.5em}
+A 1994 article of Geuvers~\cite{geuvers-semantics} claimed the weak completeness of complete Heyting algebra semantics (i.e.~that every formula valid in every complete Heyting algebra model is derivable in the standard sequent system $\mathbf{LJ2}$ of intuitionistic second-order propositional logic). The textbook \textit{Lectures on the Curry-Howard Isomorphism}~\cite{urzyczyn-lectures}, citing this same paper, even asserts strong completeness. However, in 2009, Zdanowski~\cite{zdanowski-quant} pointed out a serious flaw in the weak completeness argument of Geuvers: it uses the MacNeille completion, which need not preserve  the interpretations of propositional quantifiers. Zdanowski raised the question of whether there exists any completion of the Lindenbaum algebra of $\mathbf{LJ2}$ that preserves these interpretations. In the present paper we show that the set of formulas valid in complete Heyting algebras is not recursively enumerable. This gives a negative answer to both the question of weak completeness and Zdanowski's question regarding the existence of such completions.
+
+\vspace{0.5em}
+Beyond the answer to the weak completeness question, we obtain the following results:
+\begin{enumerate}
+  \item \textit{Higher-order logic and topoi.} We show that adding a natural number type to intuitionistic higher-order logic does not result in a conservative extension. In category-theoretic terms, this means that there exists no faithful logical functor that maps the free topos to the ``free topos with natural numbers object'' (Theorem~\ref{thm:topos-nonconservative}).
+  \item \textit{Modal logic.} We give negative answers to a question of Holliday~\cite{holliday-s5} about the recursive enumerability of the propositionally quantified modal logics of complete interior algebras, and to a question of Fritz~\cite{fritz-propquant} about the recursive enumerability of the propositionally quantified modal logics of complete Boolean algebra expansions (Theorem~\ref{thm:modal-main-theorem}).
+  \item \textit{Functional equations.} Taylor~\cite{taylor-eqns} showed that the existence of continuous solutions for systems of functional equations on the real line is undecidable, but left the case of the closed unit interval open. We resolve this question using the following stronger result: no algorithm can distinguish between finite systems of functional equations that admit polynomial solutions on $[0,1]$ and ones that admit no continuous solutions on any nontrivial compact Hausdorff space (Theorem~\ref{thm:feq-main-theorem}).
+  \item \textit{Abstract algebra.} Let $\mathcal{K}$ be a class of complete (not necessarily distributive) lattices so that every finite distributive lattice is isomorphic to an interval in some member of $\mathcal K$. Then the common first-order theory of $\mathcal K$ is not recursively enumerable (Theorem~\ref{thm:lattice-main-theorem}). Combined with Pálfy’s representation theorem~\cite{palfy-representation} this gives a new proof of Dudakov's theorem on lattices of subgroups and normal subgroups. Combined with Hochster's representation theorem, it gives a new non-recursive-enumerability result regarding the lattices of radical ideals of local integral domains (Proposition~\ref{prop:lid-is-not-re}).
+\end{enumerate}
+
+
+\paragraph{Outline.} Section~\ref{sec:preliminaries} contains background regarding Kuznetsov-Muravitsky algebras and Minsky machines. We prove the main theorem in two stages: first, in Section~\ref{sec:nonhalting-case}, we construct the finite system of equations and prove the part of the result concerning non-halting runs, while in Section~\ref{sec:halting-case}, we construct finite countermodels from halting runs. Section~\ref{sec:weakcompleteness} contains the resolution of the weak completeness problem. The remaining sections cover the applications listed above.
+
+%%%
+\section{Preliminaries}\label{sec:preliminaries}
+
+\begin{body}
+In this section we fix the notational conventions used throughout the article. After recalling the prerequisites on Kuznetsov-Muravitsky algebras, we define Minsky machines and their executions.
+\end{body}
+
+\subsection{Notation}\label{sec:notation}
+
+\begin{body}
+If a poset $(H, \sqsubseteq)$ forms a Heyting algebra, then the lattice operations the least and greatest elements, and the Heyting implication are all uniquely determined by the order relation. Taking advantage of this fact, we denote posets, lattices and Heyting algebras simply as $(H,\sqsubseteq)$. We use the symbols $\wedge$ / $\vee$ / $\rightarrow$ to denote the logical constants of intuitionistic logic (resp. conjunction / disjunction / implication), and never as lattice operations. Instead, we denote lattice orders by variants of the symbol $\sqsubseteq$, the lattice operations by corresponding variants of $\sqcap, \sqcup$, and Heyting implication (if available) by variants of $\Rightarrow$. For example, in a Heyting algebra $(G, \sqsubseteq_G)$ we write $\sqcap_G$ for binary meets, and $\Rightarrow_G$ for the Heyting implication. In lattices of sets whose order is set inclusion, we sometimes use ordinary set-theoretic notation ($\subseteq$, $\cap$, $\cup$). We retain the logical notation $\neg x$ to denote $x \Rightarrow \bot$ in Heyting algebras. To avoid excessive parenthesis management, we occasionally employ the ``relative negation'' notation $\neg_a x$ as an abbreviation for $x \Rightarrow a$.
+\end{body}
+
+\begin{body}
+Recall that in a lattice $(H, \sqsubseteq)$, the inequality $x \sqsubseteq y$ holds precisely if the equality $x \sqcap y = x$. In the other direction, one can write an equality $x = y$ as two inequalities, $x \sqsubseteq y$ and $y \sqsubseteq x$. Accordingly, many of our proofs will treat equalities and inequalities identically, and use the most technically convenient form in any given context. 
+\end{body}
+
+\subsection{Kuznetsov-Muravitsky algebras}\label{sec:km-algebras}
+
+\begin{body}
+On part of the reader, we assume familiarity with the notion of Heyting algebra and its basic properties. For a comprehensive treatment, see e.g. the textbook of Esakia~\cite{esakia-heyting}.
+\end{body}
+
+\begin{theorem}[Birkhoff representation]\label{thm:birkhoff}
+Take a poset $(P, \leq)$. Let $\mathrm{Down}(P)$ denote its lattice of downward-closed subsets. The structure $(\mathrm{Down}(P), \subseteq)$ is a complete Heyting algebra, in which infima are given by intersections, suprema by unions, and the Heyting implication by $x \Rightarrow y = \SetComp{p\in P}{\downarrow p\cap x \subseteq y}$. Every finite distributive lattice is isomorphic to the lattice of downward-closed subsets of some finite poset.
+\end{theorem}
+
+\begin{definition}\label{def:km-algebra}
+A \textit{Kuznetsov-Muravitsky algebra} (or \textit{KM-algebra} for short) $(H, \sqsubseteq, \suc)$ is a Heyting algebra $(H, \sqsubseteq)$ together with a unary operation $\suc:H \rightarrow H$ so that the three identities
+\begin{enumerate}
+  \item $x \sqsubseteq \suc(x)$,
+  \item $\suc(x) \Rightarrow x = x$, and
+  \item $\suc(x) \sqsubseteq y \sqcup (y \Rightarrow x)$
+\end{enumerate}
+hold for all $x,y \in H$.
+\end{definition}
+
+\begin{proposition}\label{prop:km-by-order}
+In a KM-algebra $(H, \sqsubseteq, S)$, the following three elements are equal for each $x \in H$:
+\begin{enumerate}
+\item $S(x)$,
+\item $\min \SetComp{y \in H}{(y \Rightarrow x) \sqsubseteq y}$, and
+\item $\min \SetComp{y \sqcup (y \Rightarrow x)}{y \in H}$.
+\end{enumerate}
+Thus, a Heyting algebra $(G, \sqsubseteq_G)$ can form a KM-algebra in at most one way.
+\end{proposition}
+
+\begin{proposition}\label{prop:km-suc-monotone}
+The map $\suc: H \rightarrow H$ is monotone in every KM-algebra $(H, \sqsubseteq, \suc)$.
+\begin{proof}
+The monotonicity of the third entry in the statement of Proposition~\ref{prop:km-by-order} is a consequence of monotonicity of Heyting implication in its second argument .
+\end{proof}
+\end{proposition}
+
+\begin{body}
+In light of Proposition~\ref{prop:km-by-order}, much like the Heyting algebra structure, the KM-algebra structure is also uniquely determined by the underlying ordering. Consequently, we employ the notation $(H,\sqsubseteq)$, instead of $(H, \sqsubseteq, \suc)$, for KM-algebras throughout.
+\end{body}
+
+\begin{lemma}\label{lem:finite-km}
+Every finite distributive lattice admits a KM-algebra structure. In the downset lattice of a finite poset $(P,\leq)$, the successor operation is given by
+$$\suc(X) = \SetComp{w \in P}{\forall v < w.\: v \in X}.$$
+\begin{proof}
+By Theorem~\ref{thm:birkhoff} every finite distributive lattice has the form $H = \mathrm{Down}(P)$ for some $P$. Since the order uniquely determines the successor operation (Proposition~\ref{prop:km-by-order}), it suffices to verify the three successor axioms for the operation above.
+
+\vspace{0.5em} Take $X,Y \in \mathrm{Down}(P)$. Clearly $X \subseteq \suc(X)$. Take $w \in \suc(X)$ and any downset $Q$. If $w \not\in Q$, then $\downarrow w \cap Q \subseteq X$, so $w \in Q \Rightarrow X$. Thus $\suc(X) \subseteq Q \sqcup (Q \Rightarrow X)$. Finally, by finiteness every $w \not\in X$ lies above some minimal element in $P \setminus X$, which belongs to $\suc(X) \setminus X$. Therefore, $\suc(X) \Rightarrow X = X$ holds as well.
+\end{proof}
+\end{lemma}
+
+\subsection{Minsky machines}\label{sec:minskymachines}
+
+\begin{body}
+We use the two-instruction variant of Minsky machines introduced in Section~3~of~\cite{minsky-annals}, where it is shown that one can represent any partial recursive function by a Minsky machine program. This means that Minsky machines provide a Turing-equivalent computational model. To keep the article self-contained, we present a definition of Minsky machines and executions in Definitions~\ref{def:minsky-machine},~\ref{def:minsky-config}~and~\ref{def:minsky-runs} below.
+\end{body}
+
+\begin{definition}\label{def:minsky-machine}
+A \textit{Minsky machine} is given by the following data:
+\begin{itemize}
+  \item a finite set $L$ of \textbf{instruction labels},
+  \item a \textbf{halting state label} $h \not\in L$,
+ \item a finite set $R$ of \textbf{register names},
+  \item for each label $x \in L$, an \textbf{instruction} $I(x)$ of one of the following forms \begin{itemize}
+      \item \texttt{INC($r$,$y$)}, read ``increment register $r$ and jump to label $y$''
+      \item \texttt{DEC($r$,$y$,$z$)}, read ``decrement register $r$ and jump to label $y$ if the content of register $r$ is positive; otherwise, jump to label $z$ without changing register contents''
+  \end{itemize}
+  where $r \in R$ and $y,z \in L\cup\{h\}$. We call $L \cup \{h\}$ the set of \textit{state labels}.
+\end{itemize}
+\end{definition}
+
+\begin{definition}\label{def:minsky-config}
+A \textit{configuration} of the Minsky machine $(L,h,R,I)$ consists of
+\begin{itemize}
+  \item the \textbf{current state} $l \in L \cup \{h\}$, and
+  \item the \textbf{current register contents} $c: R\rightarrow\mathbb{N}$.
+\end{itemize}
+We say that a configuration $(l_2,c_2)$ \textit{succeeds} the configuration $(l_1,c_1)$ if the following conditions hold:
+\begin{enumerate}
+    \item $l_1 \neq h$;
+    \item if $I(l_1)$ is of the form \texttt{INC($r$,$y$)}, then $y = l_2$, $c_2(r) = c_1(r) + 1$, and $c_2(r') = c_1(r')$ for all $r' \in R\setminus\{r\}$;
+    \item if $I(l_1)$ is of the form \texttt{DEC($r$,$y$,$z$)} and $c_1(r) > 0$, then $y=l_2$, $c_2(r) = c_1(r) - 1$, and $c_2(r') = c_1(r')$ for all $r' \in R\setminus\{r\}$;
+    \item if $I(l_1)$ is of the form \texttt{DEC($r$,$y$,$z$)} and $c_1(r) = 0$, then $z=l_2$ and $c_2 = c_1$.
+\end{enumerate}
+\end{definition}
+
+\begin{definition}\label{def:minsky-runs}
+Let $C$ denote the set of all configurations of a Minsky machine $(L,h,R,I)$. A \textit{non-halting run with input } $(l,c) \in C$ is a function $\rho_\infty : \mathbb{N} \rightarrow C$ so that the following conditions hold:
+\begin{enumerate}
+  \item $\rho_\infty(0) = (l,c)$,
+  \item for each $n \in \mathbb{N}$, the configuration $\rho_\infty(n+1)$ succeeds $\rho_\infty(n)$.
+\end{enumerate}
+Similarly, a \textit{halting run of length $m+1$ on input } $(l,c) \in C$ is a function $\rho : \{0,\dots,m\} \rightarrow C$ so that
+\begin{enumerate}
+  \item $\rho(0) = (l,c)$,
+  \item for each $n \in \mathbb{N}$ with $n < m$, the configuration $\rho(n+1)$ succeeds $\rho(n)$,
+  \item $\rho(m)$ has current state $h$.
+\end{enumerate}
+We say that the machine $(L,h,R,I)$ \textit{halts on input} $(l,c)$ if the machine admits a halting run with input $(l,c)$.
+\end{definition}
+
+\section{The non-halting case}\label{sec:nonhalting-case}
+
+\begin{body}
+Lemma~\ref{lem:relative-triviality} is the main technical tool of the article: a relative version of the author's Lemma~5.9~in~\cite{kocsis-twoapps}, which was used to settle the strong completeness question. 
+\end{body}
+
+\begin{lemma}\label{lem:relative-triviality}
+Take a countably complete KM-algebra $(H, \sqsubseteq)$ with element $m \in H$. Take a sequence $W: \mathbb{N} \rightarrow H$ so that
+$$m \sqcap \suc(W_{i+1}) \sqsubseteq W_i$$
+holds for each $i \in \mathbb{N}$. Then $m \sqsubseteq W_0$.
+\begin{proof}
+Using countable completeness, define the infimum
+$$W_\infty := \bigsqcap_{i} W_i.$$
+Take an arbitrary $j \in \mathbb{N}$. Since $W_\infty \sqsubseteq W_{j+1}$, the monotonicity of $\suc$ yields that the inequality $\suc(W_\infty) \sqsubseteq \suc(W_{j+1})$ holds, and thus
+$$m \sqcap \suc(W_\infty) \sqsubseteq m \sqcap \suc(W_{j+1}) \sqsubseteq W_j$$
+obtains for every $j \in \mathbb{N}$. Consequently, $m \sqcap \suc(W_\infty) \sqsubseteq W_\infty$, and by currying
+$$m \sqsubseteq \suc(W_\infty) \Rightarrow W_\infty = W_\infty \sqsubseteq W_0 $$
+as required.
+\end{proof}
+\end{lemma}
+
+\begin{body}
+Recall that our goal is to construct, for each Minsky machine $M$, a finite system of identities $\Gamma_M$, and for each possible input $r$ a corresponding term $\theta_{M,r}$, so that $\theta_{M,r}=\top$ holds in every complete model of $\Gamma_M$ if $M$ does not halt on $r$. Lemma~\ref{lem:relative-triviality} suggests a way to achieve this. The elements $W_i = W(T_i)$ will be the values of one fixed term $W(x)$ at the element $T_i$ of the algebra that represents time step $i$. Separately, terms will test whether the machine is in a given configuration at a given time. Let $m$ denote the test asserting that the machine is in the input configuration at time step $0$. Each instruction will give rise to an identity asserting that if the test of a configuration at time $i$ holds, then the test of the next configuration (according to the instruction) at time $i+1$, and the statement $\suc(W_{i+1})\Rightarrow W_i$, both hold. Induction on the run gives that $m \sqsubseteq \suc(W_{i+1}) \Rightarrow W_i$ for each time step $i$ at which the machine executes an instruction. By currying, $m \sqcap \suc(W_{i+1}) \sqsubseteq W_i$ holds for such $i$. Thus, each step of the run supplies one more inequality among the hypotheses of Lemma~\ref{lem:relative-triviality}. A run that never halts supplies all of them. In every model with countable infima, Lemma~\ref{lem:relative-triviality} guarantees $m \sqsubseteq W_0$, in other words $m \Rightarrow W_0 = \top$. In contrast, if the machine halts on the input configuration represented by $m$, then the halting run provides only finitely many of the hypotheses: this allows us to construct a finite model satisfying $m = \top$ and $W_0 \neq \top$ in Section~\ref{sec:halting-case}.
+\end{body}
+
+\subsection{Constructing the theory $\Gamma^*_M$}
+
+\begin{body}
+For this section, fix a Minsky machine $M$ with $k$ registers. We will construct a finite system $\Gamma^*_M$ of KM-algebra identities, and for each possible input $r$ of $M$ a closed term $\theta^*_{M,r}$, so that the equality $\theta^*_{M,r} = \top$ holds in every model of $\Gamma_M^*$ that admits countable infima, as long as $M$ does not halt on the input $r$. The construction will make use of a number of auxiliary terms in the language of KM-algebras (expanded by constants, as explained in Definition~\ref{def:sigma-m-language}). We state the main result of this section, Corollary~\ref{cor:simulation-with-infima}, so that it works for any specific choice of these terms. Later on, in Section~\ref{sec:halting-case}, we instantiate these with particular terms to obtain a finite model in which $\theta^*_{M,r} \neq \top$ whenever $M$ halts on the input $r$.
+\end{body}
+
+\begin{definition}\label{def:sigma-m-language}
+The language $\Sigma_M$ consists of the usual language of KM-algebras, expanded with the following, finitely many, constants:
+\begin{itemize}
+  \item a constant $T$ of \textit{temporal values},
+  \item a constant $\mathbf{State}_q$ for each state label $q$ of the machine $M$, and
+  \item a constant $\mathbf{Reg}_i$ for each register name $i$ of the machine $M$.
+\end{itemize}
+\end{definition}
+
+\begin{body}\label{body:auxiliary-terms}
+For the remainder of this section, let $\suc_T(x), \suc_V(x), W(x)$ and $\mathbf{Conf}_q(x,y_1,\dots,y_k)$ denote arbitrary terms in the language $\Sigma_M$, in precisely the indicated variables. We call the aforementioned terms \textit{auxiliary terms}. When $r_1,\dots,r_k \in \mathbb{N}$ denote numeric constants, by abuse of notation we write $\mathbf{Conf}_q(x,V_{r_1},\dots,V_{r_k})$ as $\mathbf{Conf}_q(x,r_1,\dots,r_k)$.
+\end{body}
+
+\begin{definition}\label{def:numeric-terms}
+Let $n \in \mathbb{N}$. Define the terms $T_n, V_n, W_n$ in the language of $\Sigma_M$ as
+\begin{align*}
+    & T_n := \suc_T^n(\bot), \\
+    & V_n := \suc_V^n(\bot), \\
+    & W_n := W(T_n),
+\end{align*}
+with $T_0 = V_0 = \bot$, so that $\suc_T(T_m) = T_{m+1}$ and $\suc_V(V_m) = V_{m+1}$ hold for all $m\in\mathbb{N}$. As notation for the hypotheses of Lemma~\ref{lem:relative-triviality}, further set $$W^\Downarrow(x) := \suc(W(\suc_T(x))) \Rightarrow W(x)$$
+and write $W^\Downarrow_n := W^\Downarrow(T_n)$.
+\end{definition}
+
+\begin{proposition}\label{prop:nabla-hypothesis-identity}
+In any $\Sigma_M$-structure whose reduct is a KM-algebra, for any element $a$ of the structure, we have $a \sqsubseteq W^\Downarrow_n$ precisely if $a \sqcap \suc(W_{n+1}) \sqsubseteq W_n$.
+\begin{proof}
+Expanding definitions, we have $a \sqsubseteq W^\Downarrow_n$ precisely if $a \sqsubseteq \suc(W(T_{n+1})) \Rightarrow W(T_n)$, in other words precisely if $a \sqsubseteq \suc(W_{n+1}) \Rightarrow W_n$. By currying, this holds precisely if $a \sqcap \suc(W_{n+1}) \sqsubseteq W_n$, as claimed.
+\end{proof}
+\end{proposition}
+
+\begin{definition}\label{def:the-machine-gamma-star}
+Let $x,y_1,\dots,y_k$ denote variable symbols. The system $\Gamma^*_M$ consists of the KM-algebra laws, and the following identities for each instruction label $l$ of $M$:
+the identity
+\begin{align*}
+  & \mathbf{Conf}_l(x,y_1,\dots,y_j,\dots y_k) \sqsubseteq W^\Downarrow(x),
+\end{align*}
+along with the identity
+\begin{align*}
+  & \mathbf{Conf}_l(x,y_1,\dots,y_j,\dots y_k) \sqsubseteq \mathbf{Conf}_{l'}(\suc_T(x),y_1,\dots,\suc_V(y_j),\dots y_k)
+\end{align*}
+when $I(l)$ has the form \texttt{INC($y_j$,$l'$)}, or
+the identities
+\begin{align*}
+  & \mathbf{Conf}_l(x,y_1,\dots,\suc_V(y_j),\dots y_k) \sqsubseteq \mathbf{Conf}_{l^s}(\suc_T(x),y_1,\dots,y_j,\dots y_k) \text{ and } \\
+  & \mathbf{Conf}_l(x,y_1,\dots,\bot,\dots y_k) \sqsubseteq \mathbf{Conf}_{l^0}(\suc_T(x),y_1,\dots,\bot,\dots y_k)
+\end{align*}
+when $I(l)$ instead has the form \texttt{DEC($y_j$,$l^s$,$l^{0}$)}. For each possible input $r = (l,r_1,\dots,r_k)$, we define the term $\theta^*_{M,r}$ to abbreviate
+$$\mathbf{Conf}_l(T_0,r_1,\dots,r_k) \Rightarrow W_0.$$
+Note that our notation suppresses the dependencies of $\Gamma^*_M$ and $\theta^*_{M,r}$ on the auxiliary terms of Section~\ref{body:auxiliary-terms}.
+\end{definition}
+
+\subsection{Simulating computations}
+
+\begin{body}
+The inequalities of Definition~\ref{def:the-machine-gamma-star} encode the machine semantics, and let us simulate the execution of the machine $M$ in any model of $\Gamma^*_M$. An infinite run provides all the inequalities required by Lemma~\ref{lem:relative-triviality}: in Corollary~\ref{cor:simulation-with-infima}, we invoke it to establish that $\theta^*_{M,r} = \top$ holds in every model that admits countable infima. Note that as previously, we suppress the dependencies on the auxiliary terms introduced in Section~\ref{body:auxiliary-terms}, since the results here are valid for \textit{any} choice of such terms.
+\end{body}
+
+\begin{body}
+From here onward, if $\rho$ is a run of a machine $M$, we let $\rho^L(i)$ and $\rho(i)_j$ respectively denote the state label and the content of the $j$th register of $M$ in the run's configuration $\rho(i)$ at time $i$. 
+\end{body}
+
+\begin{proposition}\label{prop:simulation-hypotheses}
+Work in any model of $\Gamma^*_M$. Take an input $(l,r_1,\dots,r_k)$ to the machine $M$, and let $\rho$ denote the (halting or infinite) run of the machine on that input. For any prefix of length $m$ of the run $\rho$, the following hold in the model:
+\begin{enumerate}
+    \item $\mathbf{Conf}_l(T_0,r_1,\dots,r_k) \sqsubseteq \mathbf{Conf}_{\rho^L(i)}(T_i,\rho(i)_1,\dots,\rho(i)_k)$ for  each time step $i < m$,
+    \item $\mathbf{Conf}_l(T_0,r_1,\dots,r_k) \sqcap \suc(W_{i+1}) \sqsubseteq W_i$ for each time step $i < m - 1$.
+\end{enumerate}
+\begin{proof}
+Induction on $i$, with a case analysis on the instructions. To handle the case of \texttt{INC} and the zero case of \texttt{DEC}, instantiate the identities of $\Gamma^*_M$ with $x = T_i$ and $y_j = V_{\rho(i)_j}$. In the case of positive \texttt{DEC}, take $y_j = V_{\rho(i)_j - 1}$ instead. The second clause follows from the identity $\mathbf{Conf}_q(x,y_1,\dots,y_k) \sqsubseteq W^\Downarrow(x)$ for $q = \rho^L(i)$, and Proposition~\ref{prop:nabla-hypothesis-identity}.
+\end{proof}
+\end{proposition}
+
+\begin{corollary}\label{cor:simulation-with-infima}
+Work in a model of $\Gamma^*_M$ that has all countable infima. Take an input $r = (l,r_1,\dots,r_k)$ to the machine $M$ so that the corresponding run $\rho$ of the machine is infinite. Then $\theta^*_{M,r} = \top$ holds in the model.
+\begin{proof}
+Take any $i \in \mathbb{N}$. Since the run $\rho$ is infinite, it has prefixes of arbitrary length. Take a prefix of length $i+2$, and use the second clause of Proposition~\ref{prop:simulation-hypotheses} to conclude that
+$$ \mathbf{Conf}_l(T_0,r_1,\dots,r_k) \sqcap \suc(W_{i+1}) \sqsubseteq W_i. $$
+Since we chose $i$ arbitrarily, this holds for each $i \in \mathbb{N}$. Therefore, the hypotheses of Lemma~\ref{lem:relative-triviality} are satisfied, which yields $\mathbf{Conf}_l(T_0,r_1,\dots,r_k) \sqsubseteq W_0$, or equivalently $\mathbf{Conf}_l(T_0,r_1,\dots,r_k) \Rightarrow W_0 = \top$.
+\end{proof}
+\end{corollary}
+
+\section{The halting case}\label{sec:halting-case}
+
+\begin{body}
+From here until Section~\ref{body:machine-gamma-summary}, fix a Minsky machine $M$ with $k$ registers, and an input $r=(l,r_1,\dots,r_k)$ on which $M$ halts successfully. Let $\rho$ denote the halting run of $M$ on this input.
+\end{body}
+
+\begin{body}
+Section~\ref{sec:nonhalting-case} determines sufficient conditions that let a collection of lattice terms simulate a Minsky machine computation. Here we construct the theory $\Gamma_M$ by fixing the term parameters $\suc_V(x), \suc_T(x), \mathbf{Conf}_q(x,y_1,\dots,y_k), W(x)$ of $\Gamma^*_M$ in a way that guarantees the additional property that, whenever the Minsky machine $M$ halts, the identities hold in a suitable finite distributive lattice $H$. Since $\Gamma_M$ depends only on $M$, these chosen terms must not depend on the input. The finite lattice and the values of its named elements can and will depend on the input $r$ and the halting run $\rho$ above.
+\end{body}
+
+\begin{body}
+Below we construct the finite distributive lattice $H := \mathrm{Down}(P)$ via Birkhoff's representation theorem (Theorem~\ref{thm:birkhoff}), as the lattice of downsets of a finite partial order $P$. The results of Lemma~\ref{lem:finite-km} already establish that this yields a KM-algebra. In what follows, let $\ell_T$ denote the length of the run $\rho$, and let $\ell_V$ denote the smallest integer strictly larger than any value that occurs in the contents of any register (at any time) in the run $\rho$.
+\end{body}
+
+\begin{definition}\label{def:finite-poset}
+The \textit{underlying set $P$ of the partial order} $(P,\leq)$ consists of the following distinct elements:
+\begin{itemize}
+    \item  elements of the form $t_n$ for each $n \in \{1, \dots, \ell_T\}$,
+    \item elements of the form $v_n$ for each $n \in \{1, \dots, \ell_V\}$,
+    \item elements of the form $c_{m,n}$ for each $m \in \{0, \dots, \ell_T - 1\}$ and $n \in \{0, \dots, \ell_V - 1\}$,
+    \item elements of the form $b_n, w_n$ for each $n \in \{0, \dots, \ell_T-1\}$, and
+    \item the top element $w_\star$.
+\end{itemize}
+The \textit{partial order relation} of $(P, \leq)$ is determined by the following table:
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Element & All strictly smaller elements\\
+\midrule
+$t_n$ & $t_1,\dots,t_{n-1}$\\
+$v_n$ & $v_1,\dots,v_{n-1}$\\
+$c_{m,n}$ & $t_1,\dots,t_{m+1}, v_1,\dots,v_{n+1}$\\
+$b_n$ & $t_1,\dots,t_{n+1}$\\
+$w_n$ & all $t$, $v$ and $c$ elements; $w_j,b_j$ for $j>n$\\
+$w_\star$ & all other elements\\
+\bottomrule
+\end{tabular}
+\end{center}
+Note that the table above gives all strict predecessors, not the covering relation, so the partial order of $(P,\leq)$ is the reflexive closure of the relation above.
+\end{definition}
+
+
+\begin{example}\label{example:hasse-of-poset}
+Consider the Minsky machine with halting state label $3$, two registers $r_1,r_2$ and the following instructions:
+\begin{enumerate}
+  \item \texttt{DEC($r_1$,2,3)} 
+  \item \texttt{INC($r_2$,3)}
+  \item \texttt{(HALT)}
+\end{enumerate}
+Take its halting run $(1,1,0) \rightharpoonup (2,0,0) \rightharpoonup (3,0,1)$.
+Figure~\ref{fig:diagram-t3-v2} depicts the Hasse diagram of $P$ for parameters $\ell_T=3$ and $\ell_V = 2$, compatible with the run above. As can be seen from the diagram, elements of the form $\downarrow\!c_{i,j} \cup \downarrow\!t_{\ell_T} \cup \downarrow\!v_{\ell_V}$ generate a Boolean sublattice of $H$. We will use these elements of this sublattice to represent time-value mappings. For example, the set $\downarrow c_{0,1}\: \cup \downarrow c_{1,0}\: \cup \downarrow c_{2,0}$ represents the contents of register $r_1$ across the entire run, whereas $\downarrow c_{0,0}\: \cup \downarrow c_{1,0}\: \cup \downarrow c_{2,1}$ represents that of $r_2$.
+\end{example}
+
+\begin{figure}[!h]
+\noindent\hfill
+% https://q.uiver.app/#q=WzAsMTksWzQsMTEsIlxcOlxcYnVsbGV0X3t0XzF9Il0sWzQsMTAsIlxcOlxcYnVsbGV0X3t0XzJ9Il0sWzQsOSwiXFw6XFxidWxsZXRfe3RfM30iXSxbNywxMSwiXFw6XFxidWxsZXRfe3ZfMX0iXSxbNywxMCwiXFw6XFxidWxsZXRfe3ZfMn0iXSxbNyw5XSxbNiw3LCJcXDpcXDpcXDpcXGJ1bGxldF97Y197MCwwfX0iXSxbNyw2LCJcXDpcXDpcXDpcXGJ1bGxldF97Y197MCwxfX0iXSxbNSw2LCJcXDpcXDpcXDpcXGJ1bGxldF97Y197MSwwfX0iXSxbNiw1LCJcXDpcXDpcXDpcXGJ1bGxldF97Y197MSwxfX0iXSxbNCw1LCJcXDpcXDpcXDpcXGJ1bGxldF97Y197MiwwfX0iXSxbNSw0LCJcXDpcXDpcXDpcXGJ1bGxldF97Y197MiwxfX0iXSxbMiw2LCJcXDpcXGJ1bGxldF97Yl8yfSJdLFsxLDYsIlxcOlxcYnVsbGV0X3tiXzF9Il0sWzAsNiwiXFw6XFxidWxsZXRfe2JfMH0iXSxbNSwyLCJcXDpcXGJ1bGxldF97d18xfSJdLFs1LDMsIlxcOlxcYnVsbGV0X3t3XzJ9Il0sWzUsMSwiXFw6XFxidWxsZXRfe3dfMH0iXSxbNSwwLCJcXDpcXGJ1bGxldF97d18qfSJdLFsyLDEyLCIiLDAseyJzdHlsZSI6eyJoZWFkIjp7Im5hbWUiOiJub25lIn19fV0sWzEsMTMsIiIsMCx7InN0eWxlIjp7ImhlYWQiOnsibmFtZSI6Im5vbmUifX19XSxbMCwxNCwiIiwwLHsic3R5bGUiOnsiaGVhZCI6eyJuYW1lIjoibm9uZSJ9fX1dLFsxMiwxNSwiIiwwLHsic3R5bGUiOnsiaGVhZCI6eyJuYW1lIjoibm9uZSJ9fX1dLFsxMywxNywiIiwwLHsic3R5bGUiOnsiaGVhZCI6eyJuYW1lIjoibm9uZSJ9fX1dLFsxNCwxOCwiIiwwLHsic3R5bGUiOnsiaGVhZCI6eyJuYW1lIjoibm9uZSJ9fX1dLFsxLDksIiIsMix7InN0eWxlIjp7ImJvZHkiOnsibmFtZSI6ImRhc2hlZCJ9LCJoZWFkIjp7Im5hbWUiOiJub25lIn19fV0sWzQsOSwiIiwwLHsic3R5bGUiOnsiYm9keSI6eyJuYW1lIjoiZGFzaGVkIn0sImhlYWQiOnsibmFtZSI6Im5vbmUifX19XSxbOSwxNiwiIiwyLHsic3R5bGUiOnsiYm9keSI6eyJuYW1lIjoiZGFzaGVkIn0sImhlYWQiOnsibmFtZSI6Im5vbmUifX19XSxbMTYsMTUsIiIsMix7InN0eWxlIjp7ImhlYWQiOnsibmFtZSI6Im5vbmUifX19XSxbMTUsMTcsIiIsMix7InN0eWxlIjp7ImhlYWQiOnsibmFtZSI6Im5vbmUifX19XSxbMTcsMTgsIiIsMix7InN0eWxlIjp7ImhlYWQiOnsibmFtZSI6Im5vbmUifX19XSxbMCwxLCIiLDIseyJzdHlsZSI6eyJoZWFkIjp7Im5hbWUiOiJub25lIn19fV0sWzEsMiwiIiwyLHsic3R5bGUiOnsiaGVhZCI6eyJuYW1lIjoibm9uZSJ9fX1dLFszLDQsIiIsMCx7InN0eWxlIjp7ImhlYWQiOnsibmFtZSI6Im5vbmUifX19XV0=
+\begin{tikzcd}
+	&&&&& {\:\bullet_{w_\star}} && \\
+	&&&&& {\:\bullet_{w_0}} \\
+	&&&&& {\:\bullet_{w_1}} \\
+	&&&&& {\:\bullet_{w_2}} \\
+	&&&&& {\:\:\:\bullet_{c_{2,1}}} \\
+	&&&& {\:\:\:\bullet_{c_{2,0}}} && {\:\:\:\bullet_{c_{1,1}}} \\
+	{\:\bullet_{b_0}} & {\:\bullet_{b_1}} & {\:\bullet_{b_2}} &&& {\:\:\:\bullet_{c_{1,0}}} && {\:\:\:\bullet_{c_{0,1}}} \\
+	&&&&&& {\:\:\:\bullet_{c_{0,0}}} \\
+	\\
+	&&&& {\:\bullet_{t_3}} &&& {} \\
+	&&&& {\:\bullet_{t_2}} &&& {\:\bullet_{v_2}} \\
+	&&&& {\:\bullet_{t_1}} &&& {\:\bullet_{v_1}}
+	\arrow[no head, from=2-6, to=1-6]
+	\arrow[no head, from=3-6, to=2-6]
+	\arrow[no head, from=4-6, to=3-6]
+	\arrow[dashed, no head, from=6-7, to=4-6]
+	\arrow[no head, from=7-1, to=1-6]
+	\arrow[no head, from=7-2, to=2-6]
+	\arrow[no head, from=7-3, to=3-6]
+	\arrow[no head, from=10-5, to=7-3]
+	\arrow[dashed, no head, from=11-5, to=6-7]
+	\arrow[no head, from=11-5, to=7-2]
+	\arrow[no head, from=11-5, to=10-5]
+	\arrow[dashed, no head, from=11-8, to=6-7]
+	\arrow[no head, from=12-5, to=7-1]
+	\arrow[no head, from=12-5, to=11-5]
+	\arrow[no head, from=12-8, to=11-8]
+\end{tikzcd}
+\hfill\null
+\caption{Partial Hasse diagram of the poset construction for $\ell_T = 3$ and $\ell_V = 2$. To keep the diagram readable, the covering relations of the $c_{i,j}$ elements are not displayed, except for those of $c_{1,1}$. Each $c_{n,m}$ covers $t_{n+1}$ and $v_{m+1}$, and is covered by $w_2$. Note that the $c_{n,m}$ elements are pairwise incomparable.}
+\label{fig:diagram-t3-v2}
+\end{figure}
+
+\begin{definition}\label{def:sigma-m-t-constant}
+Define the constant $T \in \mathrm{Down}(P)$, the \textit{temporal values in the algebra~$H$} as $T := \downarrow t_{\ell_T}$ and set
+\begin{align*}
+    & V := \neg T,\\
+    & A := T \sqcup V, \\
+    & F := \suc(A).
+\end{align*}
+We call the constant $V$ the \textit{register values in the algebra $H$}. 
+\end{definition}
+
+\begin{body}\label{body:tvaf-computations}
+The reader should check that, as suggested by the name ``register values'' given in Definition~\ref{def:sigma-m-t-constant}, the equality $V = \:\downarrow\! v_{\ell_V}$ holds in $H$. Similarly, one can check that every point of the form $b_n$ or $c_{m,n}$ is minimal in $P\setminus A$, so by Lemma~\ref{lem:finite-km} that $F = \suc(A) = P\setminus \{w_\star,w_0,\dots w_{\ell_T - 1}\}$.
+\end{body}
+
+\begin{definition}\label{def:sigma-m-constants}
+Recall that the language $\Sigma_M$ expands the language of KM-algebras with the following constants:
+\begin{itemize}
+  \item a constant $T$,
+  \item a constant $\mathbf{State}_q$ for each state label $q$ of the machine $M$, and
+  \item a constant $\mathbf{Reg}_i$ for each register name $i$ of the machine $M$.
+\end{itemize}
+Definition~\ref{def:sigma-m-t-constant} already fixed $T = \downarrow t_{\ell_T}$ in $H$. In accordance with Example~\ref{example:hasse-of-poset}, define the remaining constant symbols as follows in $H$:
+\begin{itemize}
+  \item $\mathbf{State}_q := A \cup \SetComp{c_{n,0}}{n<\ell_T, \rho^L(n) = q}$,
+  \item $\mathbf{Reg}_i := A \cup \SetComp{c_{n,m}}{n<\ell_T, m = \rho(n)_i}$.
+\end{itemize}
+\end{definition}
+
+\subsection{Restricted successor terms}
+
+\begin{body}
+In the remainder of this section, we fix terms $\suc_T(x), \suc_V(x), W(x), \mathbf{Conf}_q(x,y_1,\dots,y_k)$ in several stages. Near the end, in Definition~\ref{def:the-machine-gamma}, we instantiate $\Gamma^*_M$ with these fixed terms to obtain the theory $\Gamma_M$ of our main theorem.
+\end{body}
+
+\begin{definition}\label{def:auxiliary-suc-terms}
+Define the \textit{restricted successor} terms $\suc_T$ and $\suc_V$ introduced in Section~\ref{body:auxiliary-terms} as $\suc_T(x) := T \sqcap \suc(x \sqcap T)$ and $\suc_V(x) := V \sqcap \suc(x \sqcap V)$ respectively.
+\end{definition}
+
+\begin{body}
+It follows from Definition~\ref{def:auxiliary-suc-terms} that $T_n = \SetComp{t_i}{i\leq n} \text{ and } V_n = \SetComp{v_i}{i\leq n} $
+hold in the KM-algebra $H$ for each $n \in \mathbb{N}$, where $T_n,V_n$ are the numerical constant terms given in Definition~\ref{def:numeric-terms}.
+\end{body}
+
+\subsection{Configuration terms}
+
+\begin{body}
+As noted before in Example~\ref{example:hasse-of-poset}, the sets of the form $\downarrow c_{i,j} \cup A$ generate a Boolean sublattice of $H$. Since we intend to use these elements to keep track of the state of the registers at time $x$ inside the configuration term $\mathbf{Conf}_q(x,y_1,\dots,y_k)$, we now define a membership test term $B(x,y,z)$ (mnemonic \textit{belongs}) which can determine whether a $c$-element with a given time $x$ and register value $y$ is contained in a downward-closed set $z \in H$. To do this, we first define \textit{rectangles}, representing subgrids of the $c$-element grid, and isolate elements using differences of rectangles.
+\end{body}
+
+\begin{definition}\label{def:rectangle-term}
+The \textit{rectangle} $R(x,y)$ is an abbreviation for the term $$A \sqcup (F \sqcap (T \Rightarrow x) \sqcap (V \Rightarrow y)).$$
+\end{definition}
+% This was one major simplification to the construction, suggested by AI:
+% the original rectangle term was $A \vee S(x \wedge T) \vee (y \wedge V))$, with much harder proofs!
+% This is after the first simplification (the first candidate construction which happened to work involved a much more complicated lattice)
+
+\begin{proposition}\label{prop:rectangle-characterisation}
+For integers $n,m \in \mathbb{N}$, the equality
+$$R(T_n,V_m) = A \cup \SetComp{c_{i,j}}{i < n, j < m} \cup \SetComp{b_i}{i < n}$$
+holds in $H$.
+\begin{proof}
+Since the KM-algebra term defining $R(x,y)$ contains $A$ as a disjunct, all rectangles contain all elements of $A$. For elements of the form $c_{i,j}$ we have that
+$$ c_{i,j} \in R(T_n,V_m) \iff c_{i,j} \in (T \Rightarrow T_n) \text{ and } c_{i,j} \in (V \Rightarrow V_m). $$
+Since the elements of $T \Rightarrow T_n$ are the ones that don't contain any points of $P$ lying in $T \setminus T_n$, direct computations show that
+\begin{align*}
+  & F \cap (T \Rightarrow T_n) \:= T_n \cup V \cup \SetComp{c_{i,j}}{i < n} \cup \SetComp{b_i}{i < n} & \text{and} \\
+  & F \cap (V \Rightarrow V_m) = V_m \cup T \cup \SetComp{c_{i,j}}{j < m} \cup \SetComp{b_i}{i < \ell_T}, &
+\end{align*}
+from which the claimed equality follows immediately.
+\end{proof}
+\end{proposition}
+
+\begin{example}
+Figure~\ref{fig:diagram-r-t2-v2} depicts the Hasse diagram of Example~\ref{example:hasse-of-poset} with the elements of the rectangle $R(T_2,V_2)$ highlighted. Note that $R(T_3,V_2) = F$ and $R(T_0,V_0) = A$.
+\end{example}
+
+\begin{figure}[!h]
+\noindent\hfill
+% https://q.uiver.app/#q=WzAsMTgsWzQsMTEsIlxcOlxcY2lyY197dF8xfSJdLFs0LDEwLCJcXDpcXGNpcmNfe3RfMn0iXSxbNCw5LCJcXDpcXGNpcmNfe3RfM30iXSxbNywxMSwiXFw6XFxjaXJjX3t2XzF9Il0sWzcsMTAsIlxcOlxcY2lyY197dl8yfSJdLFs2LDcsIlxcOlxcOlxcOlxcY2lyY197Y197MCwwfX0iXSxbNyw2LCJcXDpcXDpcXDpcXGNpcmNfe2NfezAsMX19Il0sWzUsNiwiXFw6XFw6XFw6XFxjaXJjX3tjX3sxLDB9fSJdLFs2LDUsIlxcOlxcOlxcOlxcY2lyY197Y197MSwxfX0iXSxbNCw1LCJcXDpcXDpcXDpcXGJ1bGxldF97Y197MiwwfX0iXSxbNSw0LCJcXDpcXDpcXDpcXGJ1bGxldF97Y197MiwxfX0iXSxbMiw2LCJcXDpcXGJ1bGxldF97Yl8yfSJdLFsxLDYsIlxcOlxcY2lyY197Yl8xfSJdLFswLDYsIlxcOlxcY2lyY197Yl8wfSJdLFs1LDIsIlxcOlxcYnVsbGV0X3t3XzF9Il0sWzUsMywiXFw6XFxidWxsZXRfe3dfMn0iXSxbNSwxLCJcXDpcXGJ1bGxldF97d18wfSJdLFs1LDAsIlxcOlxcYnVsbGV0X3t3Xyp9Il0sWzIsMTEsIiIsMCx7InN0eWxlIjp7ImhlYWQiOnsibmFtZSI6Im5vbmUifX19XSxbMSwxMiwiIiwwLHsic3R5bGUiOnsiaGVhZCI6eyJuYW1lIjoibm9uZSJ9fX1dLFswLDEzLCIiLDAseyJzdHlsZSI6eyJoZWFkIjp7Im5hbWUiOiJub25lIn19fV0sWzExLDE0LCIiLDAseyJzdHlsZSI6eyJoZWFkIjp7Im5hbWUiOiJub25lIn19fV0sWzEyLDE2LCIiLDAseyJzdHlsZSI6eyJoZWFkIjp7Im5hbWUiOiJub25lIn19fV0sWzEzLDE3LCIiLDAseyJzdHlsZSI6eyJoZWFkIjp7Im5hbWUiOiJub25lIn19fV0sWzE1LDE0LCIiLDIseyJzdHlsZSI6eyJoZWFkIjp7Im5hbWUiOiJub25lIn19fV0sWzE0LDE2LCIiLDIseyJzdHlsZSI6eyJoZWFkIjp7Im5hbWUiOiJub25lIn19fV0sWzE2LDE3LCIiLDIseyJzdHlsZSI6eyJoZWFkIjp7Im5hbWUiOiJub25lIn19fV0sWzAsMSwiIiwyLHsic3R5bGUiOnsiaGVhZCI6eyJuYW1lIjoibm9uZSJ9fX1dLFsxLDIsIiIsMix7InN0eWxlIjp7ImhlYWQiOnsibmFtZSI6Im5vbmUifX19XSxbMyw0LCIiLDAseyJzdHlsZSI6eyJoZWFkIjp7Im5hbWUiOiJub25lIn19fV0sWzgsMTUsIiIsMix7InN0eWxlIjp7ImJvZHkiOnsibmFtZSI6ImRhc2hlZCJ9LCJoZWFkIjp7Im5hbWUiOiJub25lIn19fV0sWzQsOCwiIiwwLHsic3R5bGUiOnsiYm9keSI6eyJuYW1lIjoiZGFzaGVkIn0sImhlYWQiOnsibmFtZSI6Im5vbmUifX19XSxbMSw4LCIiLDIseyJzdHlsZSI6eyJib2R5Ijp7Im5hbWUiOiJkYXNoZWQifSwiaGVhZCI6eyJuYW1lIjoibm9uZSJ9fX1dXQ==
+\begin{tikzcd}
+	&&&&& {\:\bullet_{w_\star}} && \\
+	&&&&& {\:\bullet_{w_0}} \\
+	&&&&& {\:\bullet_{w_1}} \\
+	&&&&& {\:\bullet_{w_2}} \\
+	&&&&& {\:\:\:\bullet_{c_{2,1}}} \\
+	&&&& {\:\:\:\bullet_{c_{2,0}}} && {\:\:\:\circ_{c_{1,1}}} \\
+	{\:\circ_{b_0}} & {\:\circ_{b_1}} & {\:\bullet_{b_2}} &&& {\:\:\:\circ_{c_{1,0}}} && {\:\:\:\circ_{c_{0,1}}} \\
+	&&&&&& {\:\:\:\circ_{c_{0,0}}} \\
+	\\
+	&&&& {\:\circ_{t_3}} \\
+	&&&& {\:\circ_{t_2}} &&& {\:\circ_{v_2}} \\
+	&&&& {\:\circ_{t_1}} &&& {\:\circ_{v_1}}
+	\arrow[no head, from=2-6, to=1-6]
+	\arrow[no head, from=3-6, to=2-6]
+	\arrow[no head, from=4-6, to=3-6]
+	\arrow[dashed, no head, from=6-7, to=4-6]
+	\arrow[no head, from=7-1, to=1-6]
+	\arrow[no head, from=7-2, to=2-6]
+	\arrow[no head, from=7-3, to=3-6]
+	\arrow[no head, from=10-5, to=7-3]
+	\arrow[dashed, no head, from=11-5, to=6-7]
+	\arrow[no head, from=11-5, to=7-2]
+	\arrow[no head, from=11-5, to=10-5]
+	\arrow[dashed, no head, from=11-8, to=6-7]
+	\arrow[no head, from=12-5, to=7-1]
+	\arrow[no head, from=12-5, to=11-5]
+	\arrow[no head, from=12-8, to=11-8]
+\end{tikzcd}
+\hfill\null
+\caption{Partial Hasse diagram of the poset construction for $\ell_T = 3$ and $\ell_V = 2$, with the elements of the rectangle $R(T_2,V_2)$ highlighted in white.}
+\label{fig:diagram-r-t2-v2}
+\end{figure}
+
+\begin{body}
+We will now use the rectangle term $R(x,y)$ to isolate atoms of the Boolean lattice between $A$ and $F$, i.e. subsets of the form $A \cup \{c_{i,j}\}$, by taking the difference of rectangles.
+\end{body}
+
+\begin{definition}\label{def:isolator-term}
+Define the \textit{isolator term} $C(x,y)$ as a synonym for
+$$ R(\suc_T(x),\suc_V(y)) \sqcap \neg_A R(x,\suc_V(y)) \sqcap \neg_A R(\suc_T(x), y) .$$
+\end{definition}
+
+\begin{proposition}\label{prop:c-isolation}
+Let $c_{n,m} \in P$. Then $C(T_n,V_m) = A \cup \{c_{n,m}\}$. For $i,j \in \mathbb{N}$ so that $c_{i,j} \not\in P$, we have $C(T_i,V_j) = A$.
+\begin{proof}
+Using Definitions~\ref{def:numeric-terms}~and~\ref{def:isolator-term}, we have that
+$$C(T_n,V_m) =
+\begin{array}[t]{@{}l@{}l@{}}
+  R(T_{n+1},V_{m+1})    & {}\sqcap{} \\
+  \neg_A R(T_n,V_{m+1}) & {}\sqcap{} \\
+  \neg_A R(T_{n+1},V_m).
+\end{array}$$
+%\begin{align*}
+% & C(T_n,V_m)=& & R(T_{n+1},V_{m+1}) & \wedge    \\
+% &            & &\neg_A R(T_n,V_{m+1}) &\wedge \\
+% &            & &\neg_A R(T_{n+1},V_m).
+%\end{align*} % "solving alignment" is difficult indeed
+Clearly $A \subseteq C(T_n,V_m) \subseteq F$. By Proposition~\ref{prop:rectangle-characterisation}, an element $c_{i,j}$ belongs to $R(T_{n+1}, V_{m+1})$ precisely if $i \leq n$ and $j \leq m$ both hold. Among these, the ones that are contained in $R(T_n,V_{m+1})$ are exactly those satisfying $i < n$. The relatively negated second conjunct ensures that these elements do not occur in $C(T_n,V_m)$. Similarly, the relatively negated third conjunct excludes the ones satisfying $j < m$, leaving only $c_{n,m}$, assuming it belongs to $P$, and no element of the form $c_{i,j}$ otherwise. By a similar argument, the third conjunct excludes all elements $b_i \in  R(T_{n+1},V_{m+1})$ from $C(T_n,V_m)$. Since $C(T_n,V_m) \subseteq F$, the claim follows.
+\end{proof}
+\end{proposition}
+
+\begin{body}
+If some $z \in H$ belongs to the Boolean sublattice generated by all elements of the form $\downarrow\!c_{i,j} \cup A$, then it follows from Proposition~\ref{prop:c-isolation} that the term $C(T_n,V_m) \sqcap z$ takes the value $A \cup \{c_{n,m}\}$ if $c_{n,m} \in z$ and the value $A$ otherwise. Definition~\ref{def:membership-term} turns this observation into a proper two-valued membership test.
+\end{body}
+
+\begin{definition}\label{def:membership-term}
+The \textit{membership test} $B(x,y,z)$ is an abbreviation for the term $$\neg_F \neg_A (C(x,y) \sqcap z).$$
+\end{definition}
+
+\begin{proposition}\label{prop:membership-test}
+For all integers $n,m \in \mathbb{N}$ and all $z \in H$, we have
+$$ B(T_n,V_m,z) = \begin{cases}
+  \top &\text{if $c_{n,m} \in P$ and $c_{n,m} \in z$,}\\
+  F &\text{otherwise.}
+\end{cases} $$
+In particular $B(T_n,V_m,z) = F$ if $n \geq \ell_T$ or $m \geq \ell_V$.
+\begin{proof}
+We first deal with the case when $c_{n,m} \not\in z$. Then by Proposition~\ref{prop:c-isolation}, $C(T_n,V_m)\sqcap z \subseteq A$, and so $\neg_A (C(T_n,V_m)\sqcap z) = \top$ and $B(T_n,V_m,z)=F$ as required. For the case $c_{n,m} \in z$, use the fact that $c_{n,m} \not\in A$ to conclude that $\neg_A (C(T_n,V_m) \sqcap z)$ does not contain $c_{n,m}$ or any point above it. It follows from the definition of the order that it does not contain \textit{any} element of $P$ outside of $F$, since all such elements are above $c_{n,m}$. In other words, $\neg_A (C(T_n,V_m) \sqcap z) \subseteq F$, and applying the contravariant map $\neg_F$ to both sides yields $\top = \neg_F F \subseteq \neg_F \neg_A (C(T_n,V_m) \sqcap z) = B(T_n,V_m,z)$ as claimed.
+\end{proof}
+\end{proposition}
+
+\begin{definition}\label{def:auxiliary-conf-terms}
+For each state label $q$ of the machine $M$, define the auxiliary term $\mathbf{Conf}_q(x,y_1,\dots,y_k)$ to abbreviate
+$$B(x,V_0,\mathbf{State}_q) \:\sqcap\: \bigsqcap_{i=1}^k B(x,y_i,\mathbf{Reg}_i).$$
+\end{definition}
+
+\begin{proposition}\label{prop:conf-test}
+Let $q$ denote a state label of the machine $M$, and take integers $n,m_1,\dots,m_k \in \mathbb{N}$. Then
+$$\mathbf{Conf}_q(T_n,V_{m_1},\dots,V_{m_k}) = \begin{cases}
+  \top &\text{if $n<\ell_T$, $\rho^L(n)=q$ and $\rho(n)_i = m_i$ for each $i$,}\\
+  F &\text{otherwise.}
+\end{cases}$$
+\begin{proof}
+Immediate from Definition~\ref{def:sigma-m-constants} and Proposition~\ref{prop:membership-test}.
+\end{proof}
+\end{proposition}
+
+\subsection{The term $W(x)$}
+
+\begin{definition}\label{def:auxiliary-w-term}
+Define the auxiliary term $W(x)$ as an abbreviation for
+$$F \sqcup \neg_A R(\suc_T(x), V_0).$$
+\end{definition}
+
+\begin{proposition}\label{prop:w-characterisation}
+For any natural number $n < \ell_T$, the KM-algebra $H$ satisfies the identity
+$$W_n = P\setminus \{w_\star\} \setminus \SetComp{w_i \in P}{i<n}.$$
+\begin{proof}
+Expanding the numeric constants of Definition~\ref{def:auxiliary-w-term} using Definition~\ref{def:numeric-terms}, we obtain that $W_n = F \sqcup \neg_A R(T_{n+1}, V_0)$. Since $F$ is one of the disjuncts, we can use the observation of Section~\ref{body:tvaf-computations} to conclude that $P\setminus \{w_\star,w_0,\dots w_{\ell_T - 1}\} \subseteq W_n$. Since $b_0 \in R(T_{n+1},V_0)$, nothing in the upset of $b_0$ belongs to $\neg_A R(T_{n+1},V_0)$. In particular, since $w_\star \not\in F$, we get $w_\star \not\in W_n$. This leaves the elements of the form $w_i$. But $w_i$ occurs as a member of $\neg_A R(T_{n+1},V_0)$ precisely if none of the elements $b_0,\dots,b_n$ occur in the downset $\downarrow w_i$. By definition of the order $\leq$ on $P$, this happens precisely if $i \geq n$, proving the claim.
+\end{proof}
+\end{proposition}
+
+\begin{corollary}\label{cor:relative-nontriviality-in-h}
+We have $W_0 \neq \top$ in $H$.
+\begin{proof}
+We have $w_\star \not\in W_0$ from Proposition~\ref{prop:w-characterisation}. But $w_\star \in \top$, so $W_0 \neq \top$ as claimed.
+\end{proof}
+\end{corollary}
+
+\begin{corollary}\label{cor:w-reversal}
+For any natural number $n<\ell_T - 1$, the identity $\suc(W_{n+1})=W_n$ holds in $H$. Consequently, $W^\Downarrow_n = \top$ for all such $n \in \mathbb{N}$.
+\begin{proof}
+By Proposition~\ref{prop:w-characterisation}, the minimum element of the complement of $W_{n+1}$ is $w_n$. By Lemma~\ref{lem:finite-km}, we have $\suc(W_{n+1}) = W_{n+1} \cup \{w_n\} = W_n$. Therefore,
+$$W^\Downarrow_n = \suc(W_{n+1}) \Rightarrow W_n = W_n \Rightarrow W_n = \top$$
+holds in $H$.
+\end{proof}
+\end{corollary}
+
+\subsection{Constructing the theory $\Gamma_M$}
+
+\begin{body}\label{body:machine-gamma-summary}
+Above we constructed a $\Sigma_M$-structure $H$ whose reduct is a KM-algebra. We now construct the theory $\Gamma_M$ by instantiating the theory $\Gamma^*_M$ of Section~\ref{sec:nonhalting-case} with the auxiliary terms chosen above. In Proposition~\ref{prop:finite-countermodel}, we verify that the KM-algebra $H$ constructed above constitutes a finite model of $\Gamma_M$, and that for any halting input $r$ to $M$, this model refutes $\theta_{M,r} = \top$.
+\end{body}
+
+\begin{definition}\label{def:the-machine-gamma}
+Take any Minsky machine $M$ with $k$ registers. Define the KM-algebra terms $\suc_T(x), \suc_V(x)$ as in Definition~\ref{def:auxiliary-suc-terms}, a term $\mathbf{Conf}_{l}(x,y_1,\dots,y_k)$ for each state label $l$ of $M$ as in Definition~\ref{def:auxiliary-conf-terms}, and the term $W(x)$ as in Definition~\ref{def:auxiliary-w-term}. The theory $\Gamma_M$ in the language $\Sigma_M$ consists of the KM-algebra identities, along with the following identities for each instruction label $l$ of $M$:
+the identity
+\begin{align*}
+  & \mathbf{Conf}_l(x,y_1,\dots,y_j,\dots y_k) \sqsubseteq W^\Downarrow(x),
+\end{align*}
+along with the identity
+\begin{align*}
+  & \mathbf{Conf}_l(x,y_1,\dots,y_j,\dots y_k) \sqsubseteq \mathbf{Conf}_{l'}(\suc_T(x),y_1,\dots,\suc_V(y_j),\dots y_k)
+\end{align*}
+when $I(l)$ has the form \texttt{INC($y_j$,$l'$)}, or
+the identities
+\begin{align*}
+  & \mathbf{Conf}_l(x,y_1,\dots,\suc_V(y_j),\dots y_k) \sqsubseteq \mathbf{Conf}_{l^s}(\suc_T(x),y_1,\dots,y_j,\dots y_k) \text{ and } \\
+  & \mathbf{Conf}_l(x,y_1,\dots,\bot,\dots y_k) \sqsubseteq \mathbf{Conf}_{l^0}(\suc_T(x),y_1,\dots,\bot,\dots y_k)
+\end{align*}
+when $I(l)$ instead has the form \texttt{DEC($y_j$,$l^s$,$l^{0}$)}. For each possible input $r = (l,r_1,\dots,r_k)$ of the machine $M$, define the term $\theta_{M,r}$ to abbreviate
+$$\mathbf{Conf}_l(T_0,r_1,\dots,r_k) \Rightarrow W_0.$$
+\end{definition}
+
+\begin{proposition}\label{prop:axial-reduction}
+Take a Minsky machine $M$ with $k$ registers and the corresponding theory $\Gamma_M$. In any model $G \models \Gamma_M$, the truth value of each identity is invariant under the variable substitutions $[x := x \sqcap T]$ and $[y_i :=  y_i \sqcap V]$ for each $i \leq k$.
+\begin{proof}
+Since $a \Rightarrow b = a \Rightarrow (b \sqcap a)$ in any Heyting algebra, one can replace $T \Rightarrow x$ with $T \Rightarrow (x \sqcap T)$, and similarly $V \Rightarrow y$ with $V \Rightarrow (y \sqcap V)$, in the definition of $R(x,y)$. After this replacement, each instance of $x$ occurs as a subterm of $x \sqcap T$, and each instance of $y_i$ occurs as a subterm of $y_i \sqcap V$ in the defining identities of $\Gamma_M$. Since $x \mapsto x \sqcap a$ is an idempotent operation in any Heyting algebra, the result follows.
+\end{proof}
+\end{proposition}
+% the above needs the hypothesis $G \models \Gamma_M$, but it could be replaced with "its reduct is a Heyting algebra" safely
+
+\begin{proposition}\label{prop:finite-countermodel}
+Take a Minsky machine $M$ with $k$ registers, and an input $r$ on which $M$ halts successfully. There is a $\Sigma_M$-structure $H$ so that $H \models \Gamma_M$, but $H \not\models \theta_{M,r} = \top$.
+\begin{proof}
+Setting $H:=\mathrm{Down}(P)$ for the $P$ constructed in Definition~\ref{def:finite-poset} does the job. Let $\rho$ denote the run of $M$ on $r=(q,r_1,\dots,r_k)$. First we show that $H \models \Gamma_M$. We know from Lemma~\ref{lem:finite-km} that $H$ is a KM-algebra, so we only need to prove that the instruction identities of $\Gamma_M$ hold. By Proposition~\ref{prop:axial-reduction}, it suffices to verify that $H$ satisfies each of these identities when $x$ is substituted by arbitrary elements of the form $T_n \in H$, and the $y_i$ by arbitrary elements of the form $V_m \in H$. Notice that the left hand side of each such identity (written as an inequality) then has the form $\mathbf{Conf}_l(T_n,V_{m_1},\dots V_{m_k})$ (for appropriate $n,m_1,\dots,m_k$) which has value $F$ or $\top$ in $H$ by Proposition~\ref{prop:conf-test}.
+
+We check only the case $\mathbf{Conf}_l(T_n,V_{m_1},\dots V_{m_k}) \sqsubseteq W^\Downarrow(T_n)$: the \texttt{INC} case and the two \texttt{DEC} cases are immediate from Definition~\ref{def:minsky-config} Proposition~\ref{prop:conf-test}. If the left-hand side has value $F$, we are done since $F \subseteq W^\Downarrow(x)$ always holds. Otherwise, the left-hand side has value $\top$, which by Proposition~\ref{prop:conf-test} means that the halting run $\rho$ satisfies $\rho^L(n)=l$ and $\rho(n)_i = m_i$ for each $i$. Since $l$ is an instruction label, this is not the halted state, so $n < \ell_T -1$. The hypothesis of Corollary~\ref{cor:w-reversal} is satisfied, giving that $W^\Downarrow(T_n) = \top$.
+
+A final application of Proposition~\ref{prop:conf-test} gives that
+$$\theta_{M,r} = \mathbf{Conf}_q(T_0,r_1,\dots,r_k) \Rightarrow W_0 = \top \Rightarrow W_0 = W_0,$$
+so $\theta_{M,r} \neq \top$ by Corollary~\ref{cor:relative-nontriviality-in-h}.
+\end{proof}
+\end{proposition}
+
+\subsection{Proof of the main theorem}
+
+\begin{theorem}[Main theorem]\label{thm:main-theorem}
+There is a finite equational theory $\Gamma$ in the language of KM-algebras expanded with finitely many constants, and a recursive sequence of closed terms $\theta_\bullet$, indexed by codes of computable functions, such that:
+\begin{enumerate}
+\item if the program coded by $n \in \mathbb{N}$ halts, $\Gamma$ has a finite model $H$ with $H \models \theta_n \neq \top$, and
+\item if the program coded by $n$ does not halt, every model $G$ of $\Gamma$ that admits all countable infima satisfies $G \models \theta_n = \top$.
+\end{enumerate}
+\begin{proof}
+Choose a universal Minsky machine $U$ which can compute any computable function. Let $L_U \subseteq \mathbb{N}$ denote the set of instruction labels, and $k$ denote the number of registers of $U$. Fix a recursive enumeration $u: \mathbb{N} \rightarrow L_U \times \mathbb{N}^k$ of its programs as inputs to $U$. Set $\Gamma = \Gamma_U$, $\theta_n = \theta_{U,u(n)}$ then apply Corollary~\ref{cor:simulation-with-infima} and Proposition~\ref{prop:finite-countermodel}.
+\end{proof}
+\end{theorem}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Complete Heyting algebra semantics}\label{sec:weakcompleteness}
+
+\begin{body}
+Intuitionistic second-order propositional logic ($\mathbf{LJ2}$) is obtained from ordinary intuitionistic propositional logic (\textbf{LJ}) by introducing a universal quantifier $\forall$ that binds propositional variables, and obeys the sequent calculus rules
+$$ \frac{\Gamma, \varphi[T/Y] \vdash_2 \psi}{\Gamma, \forall Y. \varphi \vdash_2 \psi}\forall L \quad \text{ and } \quad
+ \frac{\Gamma \vdash_2 \varphi}{\Gamma \vdash_2 \forall Y. \varphi}\forall R $$
+with the usual free variable condition for $\forall R$. The logical constants $\rightarrow$ and $\forall$ with their inference rules suffice for a complete presentation of $\mathbf{LJ2}$: the other connectives $\wedge,\vee,\bot$ and the existential quantifier $\exists$ admit definitions in terms of $\rightarrow$ and $\forall$ alone (for a general reference on intuitionistic second-order propositional logic, see~\cite{urzyczyn-lectures}).
+\end{body}
+
+\begin{body}
+Since $\mathbf{LJ2}$ is given by an explicit sequent calculus proof system, the set of its provable formulas is recursively enumerable.
+\end{body}
+
+\begin{definition}\label{def:cha-interpretation}
+Take a complete Heyting algebra $(H,\sqsubseteq)$. An \textit{$H$-valuation} is a map that associates to each propositional variable symbol of $\mathbf{LJ2}$ an element of $H$. We define the \textit{interpretation map} $\langle-\rangle^H_v$ from $\mathbf{LJ2}$-formulas to elements of $H$ by recursion on the structure of formulas, simultaneously for all $H$-valuations $v$, via the following clauses:
+\begin{enumerate}
+  \item $\langle X \rangle^H_v := v(X)$ for propositional variable letters $X$,
+  \item $\langle \varphi \rightarrow \psi \rangle^H_v := \langle \varphi \rangle^H_v \Rightarrow \langle \psi \rangle^H_v$ and
+  \item $\displaystyle \langle \forall Y.\varphi \rangle^H_v := \bigsqcap_{y \in H}\langle \varphi \rangle^H_{v(Y \mapsto y)}$.
+\end{enumerate}
+where $v(Y \mapsto y)$ denotes the valuation $v'$ which satisfies the equations $v'(Y) = y$ and $v'(X) = v(X)$ for all $X \neq Y$. 
+\end{definition}
+
+\begin{definition}\label{def:cha-model}
+A \textit{complete Heyting algebra model} (or \textit{cHA model} for short) is given by a complete Heyting algebra $(H, \sqsubseteq)$, together with a fixed $H$-valuation $v$. We say that a complete Heyting algebra model $(H, \sqsubseteq, v)$ \textit{models a formula} $\varphi$ when $\langle \varphi \rangle^H_v = \top \in H$, and we write this as $(H, \sqsubseteq, v) \hamodels \varphi$. If $\varphi$ is a sentence, we may omit $v$ and write $(H, \sqsubseteq) \hamodels \varphi$.
+\end{definition}
+
+\begin{body}
+In the remainder of the text, we normally use the symbol $\mathcal{H}$ to denote a complete Heyting algebra model. The soundness of complete Heyting algebra semantics is a standard result that we will need only in the weak form stated in Proposition~\ref{prop:cha-soundness}. Note that the defined connectives $\wedge, \vee, \bot, \top$ of $\mathbf{LJ2}$ receive their usual Heyting algebra interpretations in complete Heyting algebra models. 
+\end{body}
+
+\begin{proposition}\label{prop:cha-soundness}
+Take any formula $\varphi$ of $\mathbf{LJ2}$. If $\vdash_2 \varphi$ holds, then $\mathcal{H} \hamodels \varphi$ in every complete Heyting algebra model $\mathcal{H}$. 
+\end{proposition}
+
+\begin{body}
+It follows from Theorem~\ref{thm:main-theorem} that weak completeness (the converse of Proposition~\ref{prop:cha-soundness}) does not hold: there is an $\mathbf{LJ2}$-formula that is valid in every complete Heyting algebra but is not derivable in the calculus for $\mathbf{LJ2}$. The technical tool for establishing this is the point-free coderivative (Definition~\ref{def:cha-coderivative}), which was previously used~\cite{kocsis-twoapps} to disprove strong completeness, and is closely related to the characterization of successor operation in KM-algebras given in Proposition~\ref{prop:km-by-order}.
+\end{body}
+
+\subsection{The point-free coderivative}
+
+\begin{definition}\label{def:cha-coderivative}
+In a complete Heyting algebra $(H, \sqsubseteq)$, we call the map $\nabla : H \rightarrow H$ defined by
+$$ x \mapsto \bigsqcap_{y \in H} y \sqcup (y \Rightarrow x) $$
+the \textit{point-free coderivative operator on $(H, \sqsubseteq)$}.
+\end{definition}
+
+\begin{body}
+The $\nabla$ operator of Definition~\ref{def:cha-coderivative} was first introduced by Simmons~\cite{simmons-cantor}, who used it to study scattered topological spaces. Though the characterization of the successor in Proposition~\ref{prop:km-by-order} may initially suggest so, $\nabla$ need not give rise to a Kuznetsov-Muravitsky successor operator in a complete Heyting algebra. A simple counterexample is the interval $[0,1]$ with its usual ordering, which satisfies $\nabla_{[0,1]}(x) = x$ for all $x \in [0,1]$, and so $\nabla_{[0,1]}(0) \Rightarrow 0 = 0 \Rightarrow 0 = 1 \neq 0$.
+\end{body}
+
+\begin{definition}\label{def:cha-lj2-delta}
+For an $\mathbf{LJ2}$-formula $\varphi$, let $\Delta(\varphi)$ abbreviate the $\mathbf{LJ2}$-formula
+$$ \forall Y. Y \vee (Y \rightarrow \varphi)$$
+for some variable $Y$ fresh in $\varphi$. Define $\mu$ as an abbreviation for the sentence $\forall X. (\Delta(X) \rightarrow X) \rightarrow X$.    
+\end{definition}
+
+\begin{proposition}\label{prop:cha-delta-nabla}
+Given any $\mathbf{LJ2}$-formula $\varphi$, any complete Heyting algebra $(H,\sqsubseteq)$, and any $H$-valuation $v$, the equality $\langle \Delta(\varphi) \rangle^H_v = \nabla_H (\langle \varphi \rangle^H_v)$ holds.
+\begin{proof}
+Immediate from Definitions~\ref{def:cha-interpretation}~and~\ref{def:cha-lj2-delta}.
+\end{proof}
+\end{proposition}
+
+\begin{proposition}\label{prop:cha-nabla-successor}
+The following statements are equivalent in any complete Heyting algebra $(H,\sqsubseteq)$:
+\begin{enumerate}
+\item $(H, \sqsubseteq) \hamodels \mu$,
+\item $(H, \sqsubseteq)$ forms a KM-algebra with successor operation $\nabla_H$,
+\item $(H, \sqsubseteq)$ forms a KM-algebra with some successor operation.
+\end{enumerate}
+\begin{proof}
+Note that
+$$\langle  \mu \rangle^H_v = \bigsqcap_{x \in H} (\nabla_H(x) \Rightarrow x) \Rightarrow x$$
+holds by Proposition~\ref{prop:cha-delta-nabla}. From this, the implication between (1) and (2) follows immediately. The implication between (2) and (3) is trivial, so we prove that (3) implies (1). Let $\suc$ denote the successor operation on $(H, \sqsubseteq)$. Since $\suc(x)$ lower bounds any element of the form $y \sqcup (y \Rightarrow x)$, and $\nabla_H(x)$ is the infimum of all such elements, we have $\suc(x) \sqsubseteq \nabla_H(x)$. Applying the monotone operation $z \mapsto z \sqcap (\nabla_H(x) \Rightarrow x)$ to both sides of this inequality, we obtain
+$$ (\nabla_H(x) \Rightarrow x) \sqcap  \suc(x)  \sqsubseteq (\nabla_H(x) \Rightarrow x) \sqcap \nabla_H(x) \sqsubseteq x,$$
+from which currying gives that
+$$(\nabla_H(x) \Rightarrow x) \sqsubseteq  \suc(x) \Rightarrow x = x,$$
+and thus that $(\nabla_H(x) \Rightarrow x) \Rightarrow x = \top$. Since this holds for any $x \in H$, it follows that $(H, \sqsubseteq) \hamodels \mu$.
+\end{proof}
+\end{proposition}
+
+\subsection{Translation into LJ2}
+
+\begin{body}
+Let $\Sigma$ denote the language of $\Gamma$ from Theorem~\ref{thm:main-theorem}. Without loss of generality, regard every identity of $\Gamma$ as an inequality $\varphi \sqsubseteq \psi$. Note that, after the definitions of auxiliary terms are expanded, the only non-variable symbols that remain in the formulas of $\Gamma$ are the Heyting algebra operations, the Kuznetsov-Muravitsky successor $\suc$, and the extended constants, of the form $T,\mathsf{State}_q,\mathsf{Reg}_i$. Choose pairwise distinct proposition variables $P_1,P_2,\dots$ in $\mathbf{LJ2}$, one for each of the finitely many extended constants, and denote the proposition variable corresponding to the constant symbol $c$ by $\dagger(c)$. Similarly, choose a sequence $X_1,X_2\dots$ disjoint from the previous sequence, and associate one to each variable symbol $x$ occurring in $\Gamma$. For a variable symbol $x$, denote the corresponding $\mathbf{LJ2}$ proposition variable by $\dagger(x)$.
+\end{body}
+
+\begin{definition}\label{def:cha-lj2-translation}
+Define the \textit{$\dagger$-translation of terms} whose variables occur in $\Gamma$ by recursion on the structure of terms, via the following clauses:
+\begin{enumerate}
+  \item $x^\dagger = \dagger(x)$ for variables $x$,
+  \item $\bot^\dagger = (\forall X. X)$,
+  \item $\top^\dagger = (\forall X. X \rightarrow X)$,
+  \item $c^\dagger = \dagger(c)$ for extended constant symbols $c$,
+  \item $(\varphi \sqcap \psi)^\dagger = \varphi^\dagger \wedge \psi^\dagger$,
+  \item $(\varphi \sqcup \psi)^\dagger = \varphi^\dagger \vee \psi^\dagger$,
+  \item $(\varphi \Rightarrow \psi)^\dagger = \varphi^\dagger \rightarrow \psi^\dagger$, and
+  \item $\suc(\varphi)^\dagger = \Delta(\varphi^\dagger)$.
+\end{enumerate}
+For an inequality $\varphi \sqsubseteq \psi$ in $\Gamma$, let $x_1,\dots,x_n$ enumerate the variable symbols that occur in $\varphi \sqsubseteq \psi$. Define the \textit{$\dagger$-translation of inequalities} $(\varphi \sqsubseteq \psi)^\dagger$ as
+$$ \forall x_1^\dagger. \forall x_2^\dagger. \dots \forall x_n^\dagger. (\varphi^\dagger \rightarrow \psi^\dagger) $$
+so that each extended constant that occurs in the inequality gives rise to a free propositional variable (one of $P_1, P_2, \dots$), and each variable symbol gives rise to a universally quantified propositional variable in the $\dagger$-translated inequality, matching the fact that algebraic identities hold for all values of the variables.
+\end{definition}
+
+\begin{proposition}\label{prop:cha-lj2-terms}
+Take a complete Heyting algebra $(H, \sqsubseteq)$, along with an $H$-valuation $v$. One can treat $(H, \sqsubseteq)$ as a $\Sigma$-structure (generally not a KM-algebra!) by interpreting $\suc$ as $\nabla_H$ and the extended constant symbols $c$ as $v(c^\dagger)$. When we do this, for each $\Sigma$-term $\varphi(x_1,\dots,x_n)$ in the indicated variables, the equality
+$$ \langle \varphi^\dagger \rangle^H_v = \varphi(v(x_1^\dagger),\dots,v(x_n^\dagger))$$
+holds.
+\begin{proof}
+We argue by induction on the structure of the term $\varphi$. The four base cases (variable symbols, extended constants, $\bot$, $\top$) are immediate. Among the lattice operations, we treat the case of $\sqcap$, since the others proceed by analogous arguments. If $\varphi$ has the form $\varphi_1 \sqcap \varphi_2$, then we have
+\begin{align*}
+\langle \varphi^\dagger \rangle^H_v
+  &= \langle \varphi^\dagger_1 \wedge \varphi^\dagger_2 \rangle^H_v \\
+  &= \langle \forall Z.(\varphi^\dagger_1 \rightarrow \varphi^\dagger_2 \rightarrow Z) \rightarrow Z \rangle^H_v \\
+  &= \bigsqcap_{z\in H} (\langle \varphi^\dagger_1 \rangle^H_{v(Z \mapsto z)} \Rightarrow \langle \varphi^\dagger_2 \rangle^H_{v(Z \mapsto z)} \Rightarrow z) \Rightarrow z \\
+  &= \bigsqcap_{z\in H} (\langle \varphi^\dagger_1 \rangle^H_{v} \Rightarrow \langle \varphi^\dagger_2 \rangle^H_{v} \Rightarrow z) \Rightarrow z \\
+  &= \bigsqcap_{z\in H} ((\langle \varphi^\dagger_1 \rangle^H_{v} \sqcap \langle \varphi^\dagger_2 \rangle^H_{v}) \Rightarrow z) \Rightarrow z \\
+  &= \langle \varphi^\dagger_1 \rangle^H_{v} \sqcap \langle \varphi^\dagger_2 \rangle^H_{v} & \text{(by the Yoneda lemma)}\\
+  &= \varphi_1(v(x_1^\dagger),\dots,v(x_n^\dagger)) \sqcap \varphi_2(v(x_1^\dagger),\dots,v(x_n^\dagger)) \\
+  &= \varphi(v(x_1^\dagger),\dots,v(x_n^\dagger)).
+\end{align*}
+
+We only sketch the last case (suppressing the manipulation of $\vee$): $\varphi$ has the form $S(\varphi_1)$ for some $\varphi_1$, and then we can invoke Proposition~\ref{prop:cha-delta-nabla} and the induction hypothesis to argue that
+\begin{align*}
+\langle (\nabla_H(\varphi_1))^\dagger \rangle^H_v
+  &= \langle \Delta(\varphi^\dagger_1) \rangle^H_v \\
+  &= \nabla_H(\varphi_1(v(x_1^\dagger),\dots,v(x_n^\dagger))) \\
+  &= \varphi(v(x_1^\dagger),\dots,v(x_m^\dagger))
+\end{align*}
+as required.
+\end{proof}
+\end{proposition}
+
+\begin{definition}\label{def:lj2-sat-chi}
+Recall that $\Gamma$ consists of the theory of KM-algebras, extended with finitely many instruction inequalities $\varphi \sqsubseteq \psi$, each containing only the variables $y_1,\dots,y_k$ and $x$ for some fixed $k \in \mathbb{N}$. Writing $\Gamma'$ for these instruction inequalities, define the term $\tau(x,y_1,\dots,y_k)$ to abbreviate the finite meet
+$$ \bigsqcap_{(\varphi\sqsubseteq\psi) \in \Gamma'} \varphi \Rightarrow \psi.$$
+Define $\chi$ as an abbreviation for the \(\mathbf{LJ2}\)-formula $\mu\wedge (\forall x^\dagger. \forall y_1^\dagger \dots \forall y_k^\dagger.\tau^\dagger)$. 
+\end{definition}
+
+\begin{proposition}\label{prop:cha-gamma-is-lj2-chi}
+Take a complete Heyting algebra model $(H,\sqsubseteq,v)$. Interpret $(H,\sqsubseteq)$ as a $\Sigma$-structure as before, by taking $\nabla_H$ as $\suc$ and interpreting each extended constant symbol $c$ by $v(c^\dagger) \in H$. The resulting $\Sigma$-structure satisfies $\Gamma$ precisely if $(H,\sqsubseteq,v) \hamodels \chi$.
+\begin{proof}
+Note that by Proposition~\ref{prop:cha-lj2-terms}, the equality
+$$\langle\chi\rangle^H_v = \langle\mu\rangle^H_v \sqcap \bigsqcap_{a,b_1,\dots,b_k \in H} \tau(a,b_1,\dots,b_k)$$
+holds. First assume that $(H, \sqsubseteq) \models \Gamma$. Then in particular $(H,\sqsubseteq)$ is a KM-algebra, and by Proposition \ref{prop:cha-nabla-successor}, we then have $\langle \mu \rangle^H_v = \top$. Since $(H, \sqsubseteq)$ satisfies all the instruction inequalities in $\Gamma$ as well, each subterm of the meet defining $\tau(a,b_1,\dots,b_k)$ evaluates to $\top$, no matter how we choose $a,b_1,\dots,b_k\in H$. Thus $\bigsqcap_{a,b_1,\dots,b_k \in H} \tau(a,b_1,\dots,b_k)=\top$. By the equality displayed above, we get $\langle \chi \rangle^H_v = \top\sqcap\top = \top$. Hence $(H, \sqsubseteq, v) \hamodels \chi$.
+
+For the other direction, assume instead that $(H, \sqsubseteq, v) \hamodels \chi$. This means that $\langle\chi\rangle^H_v=\top$, and so both $\langle\mu\rangle^H_v=\top$ and $\bigsqcap_{a,b_1,\dots,b_k \in H} \tau(a,b_1,\dots,b_k) = \top$. From $\langle\mu\rangle^H_v=\top$, Proposition\ref{prop:cha-nabla-successor} gives that $(H, \sqsubseteq)$ is a KM-algebra. Moreover, since the infimum in the second equality bounds each of its members from below, and $\top \sqsubseteq q$ implies $q = \top$, we get that  $\tau(a,b_1,\dots,b_k)=\top$ for any choice of $a,b_1,\dots,b_k\in H$. Thus each instruction inequality term $\varphi \Rightarrow \psi$ in $\tau$ takes the value $\top$ under every assignment of values to $x,y_1,\dots,y_k$, and currying gives that every instruction inequality holds in $(H, \sqsubseteq)$, so $(H, \sqsubseteq) \models \Gamma$.
+\end{proof}
+\end{proposition}
+
+\subsection{Failure of weak completeness}
+
+\begin{definition}\label{def:cha-slice}
+Given a complete Heyting algebra $(H,\sqsubseteq)$ and an element $a\in H$, we define the \textit{slice algebra of $H$ over $a$} as the poset with underlying set
+$$ \SetComp{y \in H}{\exists x \in H. y = a \Rightarrow x} $$
+and with order relation inherited from $(H,\sqsubseteq)$. We denote this poset $(a \Rightarrow H, \sqsubseteq)$.
+\end{definition}
+
+\begin{proposition}\label{prop:cha-slice-is-cha}
+Every slice poset $(a \Rightarrow H, \sqsubseteq)$ of a complete Heyting algebra $(H, \sqsubseteq)$ is itself a complete Heyting algebra, with infima and Heyting implication inherited from the algebra $H$.
+\begin{proof}
+The map $x \mapsto a \Rightarrow x$ is a right adjoint, so preserves all limits. For implication, we have
+\begin{align*}
+(a \Rightarrow x) \Rightarrow (a \Rightarrow y) &= ((a \Rightarrow x) \sqcap a) \Rightarrow y \\
+  &= (x \sqcap a) \Rightarrow y \\
+  &= (a \sqcap x) \Rightarrow y \\
+  &= a \Rightarrow (x \Rightarrow y)
+\end{align*}
+by two applications of currying.
+\end{proof}
+\end{proposition}
+
+\begin{body}
+The customary name in the literature for Definition~\ref{def:cha-slice} is \textit{open sublocale}. We use the term \textit{slice algebra} since it clarifies the connection with the corresponding topos-theoretic construction. We use a similar trick in the applications to modal logic. % see Kock, Glueing Analysis for Complemented Subtoposes
+\end{body}
+
+\begin{lemma}\label{lem:cha-slice-valuations}
+Take a complete Heyting algebra $(H, \sqsubseteq)$, and a $H$-valuation $v$. Let $a \Rightarrow v$ denote the $(a \Rightarrow H)$-valuation determined by $(a \Rightarrow v)(X) = a \Rightarrow v(X)$. Then for any $\mathbf{LJ2}$-formula $\varphi$, the equality
+$$ \langle \varphi \rangle^{a \Rightarrow H}_{a \Rightarrow v} = a \Rightarrow \langle \varphi \rangle^H_v$$
+holds.
+\begin{proof}
+Induction on the structure of $\varphi$, keeping $H$ fixed but generalising over all valuations. The variable base case is straightforward. The case of implication follows immediately from Proposition~\ref{prop:cha-slice-is-cha}. For the case of universal quantification, assume that $\varphi$ has the form $\forall Y. \varphi_1$, and the inductive hypothesis that $\langle\varphi_1\rangle^{a \Rightarrow H}_{a \Rightarrow w} = a \Rightarrow \langle\varphi_1\rangle^{H}_{w}$ for all $H$-valuations $w$, then argue as follows:
+\begin{align*}
+\langle\forall Y.\varphi_1\rangle^{a \Rightarrow H}_{a \Rightarrow v} & =\bigsqcap_{c\in a \Rightarrow H} \langle\varphi_1\rangle^{a \Rightarrow H}_{a \Rightarrow v(Y \mapsto c)} \\
+ & = \:\:\:\:\bigsqcap_{b\in H} \langle\varphi_1\rangle^{a \Rightarrow H}_{a \Rightarrow v(Y \mapsto (a\Rightarrow b))}\\
+ & = \:\:\:\:\bigsqcap_{b\in H} \left(a\Rightarrow\langle\varphi_1\rangle^H_{v(Y \mapsto b)}\right)  & \text{(induction hyp.)} \\
+ & = \:\:\:\:\:\: a \Rightarrow\bigsqcap_{b\in H} \langle\varphi_1\rangle^H_{v(Y \mapsto b)} \\
+ & = \:\:\:\:\:\: a\Rightarrow\langle\forall Y.\varphi_1\rangle^H_v.
+\end{align*}
+\end{proof}
+\end{lemma}
+
+\begin{theorem}\label{thm:cha-main-theorem}
+There is a recursive sequence of \(\mathbf{LJ2}\)-formulas $\theta'$, indexed by codes of computable functions, such that $\theta'_n$ holds in every complete Heyting algebra model precisely if the program coded by $n$ does not halt.
+\begin{proof}
+We show that the sequence $\theta'_n := \chi \rightarrow \theta_n^\dagger$ satisfies this property. First take $n \in \mathbb{N}$ so that the program coded by $n$ does not halt. We need to show that the formula $\chi \rightarrow \theta^\dagger_n$ holds in every complete Heyting algebra model. So take any complete Heyting algebra model $(H,\sqsubseteq,v)$. Define $k \in H$ by the value of $\chi$ in this model, in other words as $k := \langle \chi \rangle^H_v$. Consider the slice Heyting algebra model $(k \Rightarrow H, \sqsubseteq, k \Rightarrow v)$. Applying Lemma~\ref{lem:cha-slice-valuations}, we have that
+$$\langle \chi \rangle^{k\Rightarrow H}_{k \Rightarrow v} = k \Rightarrow \langle \chi \rangle^{H}_{v} = k \Rightarrow k = \top.$$
+Therefore, $(k \Rightarrow H, \sqsubseteq, k \Rightarrow v) \hamodels \chi$. By Proposition~\ref{prop:cha-gamma-is-lj2-chi}, we get that $(k \Rightarrow H, \sqsubseteq)$ is a KM-algebra, and since it satisfies completeness, it has countable infima. Apply Theorem~\ref{thm:main-theorem} to conclude that $\theta_n = \top$ holds in $(k \Rightarrow H, \sqsubseteq)$. Then, Proposition~\ref{prop:cha-lj2-terms} gives $\top = \langle \theta^\dagger_n \rangle^{k \Rightarrow H}_{k \Rightarrow v}$, and so
+$$\top = \langle \theta^\dagger_n \rangle^{k \Rightarrow H}_{k \Rightarrow v} = k \Rightarrow \langle \theta^\dagger_n \rangle^H_v = \langle \chi \rangle^H_v \Rightarrow \langle \theta^\dagger_n \rangle^H_v = \langle \chi \rightarrow \theta^\dagger_n \rangle^H_v$$
+by a final application of Lemma~\ref{lem:cha-slice-valuations}. In other words, $(H, \sqsubseteq, v) \hamodels \chi \rightarrow \theta$. Since $(H, \sqsubseteq, v)$ was arbitrary, the formula $\chi \rightarrow \theta^\dagger_n$ holds in every complete Heyting algebra model.
+
+\vspace{0.5em} For the other direction, argue by contrapositive. Assume that the program coded by $n$ halts. Apply Theorem~\ref{thm:main-theorem} to obtain a finite KM-algebra $(H, \sqsubseteq)$ in which (by Proposition~\ref{prop:finite-countermodel}) $\langle \chi \rangle^H_v = \top$ but $\langle \theta^\dagger_n \rangle^H_v = \theta_n \neq \top$. Take any valuation $v$ that satisfies $v(c^\dagger) = c$ for all extended constants to obtain a complete Heyting algebra model with $(H, \sqsubseteq, v) \not\hamodels\chi \rightarrow \theta^\dagger_n$.
+\end{proof}
+\end{theorem}
+
+\begin{corollary}\label{cor:cha-syntax-not-re}
+The set of all $\mathbf{LJ2}$-formulas that hold in every complete Heyting algebra model is not recursively enumerable.
+\end{corollary}
+
+\begin{corollary}\label{cor:cha-semantics-not-complete}
+Complete Heyting algebra semantics does not satisfy weak completeness for intuitionistic second-order propositional logic.
+\begin{proof}
+By Corollary~\ref{cor:cha-syntax-not-re}, the set of all $\mathbf{LJ2}$-formulas that hold in every complete Heyting algebra model is not recursively enumerable. By Proposition~\ref{prop:cha-soundness}, the set of formulas derivable in $\mathbf{LJ2}$ is a subset, but it is recursively enumerable. Consequently, it is not the entire set, and there is some $\mathbf{LJ2}$-formula that is valid in every complete Heyting algebra but not derivable in the proof calculus of $\mathbf{LJ2}$.
+\end{proof}
+\end{corollary}
+
+\begin{body}
+Corollary~\ref{cor:cha-semantics-not-complete} gives a negative answer to the long-open weak completeness problem. It also gives a negative answer to Zdanowski's follow-up question regarding whether the gap in Geuvers' argument can be closed by constructing a completion of the Lindenbaum algebra of $\mathbf{LJ2}$ that preserves the interpretation of propositional quantifiers.
+\end{body}
+
+\begin{body}
+Given the sensitivity of second-order propositional logic to changes in metatheory (see Section 1 of~\cite{kocsis-apal}), it is interesting to contemplate whether the proof of Corollary~\ref{cor:cha-semantics-not-complete} can be carried out constructively. This can indeed be done. Use Kleene's recursion theorem to compute a program with index $\nu$ that halts exactly when $\mathbf{LJ2}$ proves the formula $\chi \rightarrow \theta^\dagger_\nu$. If this program halts, then $\chi \rightarrow \theta^\dagger_\nu$ is simultaneously derivable in $\mathbf{LJ2}$ and refutable in a finite Heyting algebra, contradicting soundness (Proposition~\ref{prop:cha-soundness}). It therefore does not halt. We can constructively upgrade this to the existence of an infinite run required in the development above. By Definition~\ref{def:minsky-config}, every configuration with a non-halting label has exactly one successor. Let $f: C \rightarrow C$ send each configuration with an instruction label to its successor, and every configuration with the halting label to itself. Then, given that the program does not halt, the recursion $\rho_\infty(n+1) := f(\rho_\infty(n))$ produces an infinite run with $\rho_\infty(0)$ as the initial state. Hence, we get that $\chi \rightarrow \theta^\dagger_\nu$ is a formula that is valid in all complete Heyting algebras, but not provable.
+\end{body}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Applications in logic}
+
+\begin{body}
+We continue with two further applications of the construction in logic. We show that adding a type of natural numbers to intuitionistic higher-order logic does not yield a conservative extension, and resolve two open questions about modal logics extended with propositional quantifiers. The result about higher-order logic shows that there is no faithful logical functor from the free topos to the ``free topos with natural numbers object'' (Corollary~\ref{cor:topos-embedding}).
+\end{body}
+
+\subsection{Higher-order logic and topoi}
+
+\begin{body}
+Here, using the fact that the inference rules of $\mathbf{LJ2}$ are available in the propositional fragment of intuitonistic higher-order logic, and that intuitionistic higher-order logic is the internal logic of topoi, we prove that there is no faithful logical functor from the free topos (without natural numbers object) to the free topos with natural numbers object.
+\end{body}
+
+\begin{body}
+We use Bell's~\cite{bell-local-set-theory} presentation of intuitionistic higher-order logic as local set theory. The types are built from $1$, $\Omega$ (the type of propositions), products and power types. Write $\mathbf{IHOL}$ for this logic, and $\mathbf{IHOL}_\mathbb{N}$ for its extension by a natural number type $\mathbb{N}$, with the usual induction and recursion principles into arbitrary types. When working in the internal language, we often elide the type of unambiguous universal quantiifers.
+\end{body}
+
+\begin{definition}\label{def:topos-translation}
+Define the \textit{$\Omega$-translation} of $\mathbf{LJ2}$-formulas in $\ell$ free variables into propositions $\Omega^\ell \rightarrow \Omega$ by the following clauses:
+\begin{align*}
+ & X^\Omega := X & \text{(for each variable $X$)} \\
+ & (\varphi \rightarrow \psi)^\Omega :=\varphi^\Omega \rightarrow \psi^\Omega,\\
+ & (\forall X.\varphi)^\Omega :=\forall X:\Omega. \varphi^\Omega.
+\end{align*}
+The free variables of $\varphi$ thus become variables of type $\Omega$ in $\varphi^\Omega$.
+\end{definition}
+
+\begin{body}
+We start by proving Lemma~\ref{lem:topos-triviality}, an internal version of Lemma~\ref{lem:relative-triviality}.
+\end{body}
+
+\begin{lemma}\label{lem:topos-triviality}
+In $\mathbf{IHOL}_\mathbb{N}$, given any family $P:\mathbb{N} \rightarrow \Omega$ of propositions, if we have both
+\begin{enumerate}
+\item $\forall X:\Omega. (\Delta^\Omega(X) \rightarrow X) \rightarrow X$ and
+\item $\forall n:\mathbb{N}. \Delta^\Omega(P(n+1)) \rightarrow P(n)$,
+\end{enumerate}
+then we also have $\forall n:\mathbb{N}. P(n)$.
+\begin{proof}
+Observe that $\Delta^\Omega$ is monotone, provably even in $\mathbf{LJ2}$, in the sense that $\forall X: \Omega. \forall Y: \Omega. (X \rightarrow Y) \rightarrow \Delta^\Omega(X) \rightarrow \Delta^\Omega(Y)$ holds.
+Take any family $P:\mathbb{N} \rightarrow \Omega$, and assume $\Delta^\Omega(\forall j. P(j))$. Take any $n : \mathbb{N}$. We need to show $P(n)$. Since $\forall j.P(j)$ implies $P(n+1)$, monotonicity gives $\Delta^\Omega(\forall j. P(j)) \rightarrow \Delta^\Omega(P(n+1))$, and the second assumption gives $P(n)$. As $n$ was arbitrary, we get
+$$\Delta^\Omega(\forall j. P(j)) \rightarrow \forall n:\mathbb{N}. P(n).$$
+The first assumption then yields the claimed result.
+\end{proof}
+\end{lemma}
+
+\begin{definition}\label{def:topos-sigma-sentence}
+For each Minsky machine $M$, define $\chi_M$ analogously to $\chi$ in Definition~\ref{def:lj2-sat-chi}, but with $\Gamma_M$ in place of $\Gamma$. For an input $r$ of $M$, let $\sigma_{M,r}$ denote the universal closure of $\chi_M\rightarrow\theta_{M,r}^\dagger$ over the variables for the extended constants. If the input of some machine $M$ is a fixed irrelevant $r$, we will write $\sigma_{M,r}$ as $\sigma_M$.
+\end{definition}
+
+\begin{proposition}\label{prop:topos-sigma-nonhalting}
+For any fixed machine $M$ and input $r$, $\mathbf{IHOL}_\mathbb{N}\vdash\neg\mathrm{Halt}_{M,r}\rightarrow\sigma_{M,r}^\Omega$.
+\begin{proof}
+Work in $\mathbf{IHOL}_\mathbb{N}$. Assume $\neg\mathrm{Halt}_{M,r}$. Let $\rho$ denote the run of $M$ on $r$, and $h$ its halting label. Note that then $\rho^L(i) \neq h$ for any $i:\mathbb{N}$. Take the variables $c^\dagger:\Omega$ corresponding to the extended constants as arbitrary parameters. Recursion with these parameters gives functions $t,v:\mathbb{N}\rightarrow\Omega$ satisfying
+\begin{align*}
+& t : \mathbb{N} \rightarrow \Omega \\
+& t(0) := T_0^{\dagger \Omega} \\
+& t(i+1) := \suc_T^{\dagger \Omega}(t(i))
+\end{align*}
+and similary
+\begin{align*}
+& v : \mathbb{N} \rightarrow \Omega \\
+& v(0) := V_0^{\dagger \Omega} \\
+& v(i+1) := \suc_V^{\dagger \Omega}(v(i))
+\end{align*}
+For each external numeral $n \in \mathbb{N}$, we have $t(n)=T_n^{\dagger \Omega}$ and similarly for $v$. Assume both $\chi_M^\Omega$ and the initial configuration formula $\mathbf{Conf}_l(T_0,V_{r_1},\dots,V_{r_k})^{\dagger \Omega}$ hold.
+By Definition~\ref{def:lj2-sat-chi}, $\chi_M^\Omega$ implies $(\varphi\sqsubseteq\psi)^{\dagger \Omega}$ for each instruction inequality $\varphi\sqsubseteq\psi$ of $\Gamma_M$. Following the same strategy as in Proposition~\ref{prop:simulation-hypotheses}, we can prove by induction that the following holds for every $i:\mathbb N$:
+$$ \bigvee_{q\in L\cup\{h\}}
+\left(\rho^L(i)=q \wedge \mathbf{Conf}_q^{\dagger \Omega}(t(i),v(\rho(i)_1),\dots,v(\rho(i)_k))\right).$$
+Note that this disjunction is finite: it ranges over the state labels of the fixed machine $M$, each indexing a different fixed term $\mathbf{Conf}_q$. Every disjunct implies $(W^\Downarrow)^{\dagger \Omega}(t(i))$, since we have the translation of the instruction inequality $\mathbf{Conf}_q(x,y_1,\dots,y_k) \sqsubseteq W^\Downarrow(x)$ in context. The disjunct for $h$ does this vacuously, since, as observed earlier, $\rho^L(i) \neq h$ for any $i:\mathbb{N}$. We thus also have
+$$\forall i:\mathbb{N}.\: \Delta^\Omega(W^{\dagger \Omega}(t(i+1))) \rightarrow W^{\dagger \Omega}(t(i)).$$
+Since $\chi_M^\Omega$ contains $\mu^\Omega$ as a conjunct, we can apply Lemma~\ref{lem:topos-triviality} to get that $W^{\dagger \Omega}(t(0))$, in other words that $W_0^{\dagger \Omega}$ holds. We proved this under the initial configuration assumption, so we have $\theta_{M,r}^{\dagger \Omega}$. Discharging the assumption $\chi_M^\Omega$ and universally quantifying over the propositional parameters immediately gives $\sigma_{M,r}^\Omega$.
+\end{proof}
+\end{proposition}
+
+\begin{theorem}\label{thm:topos-nonconservative}
+There is a sentence $\varphi$ of $\mathbf{LJ2}$ such that $\mathbf{IHOL}_\mathbb{N} \vdash \varphi^\Omega$ and $\mathbf{IHOL} \not\vdash \varphi^\Omega$.
+\begin{proof}
+Let $M$ denote a Minsky machine (we will suppress the corresponding input $r$) that performs an unbounded search on the naturals, to find one which encodes a $\mathbf{HA}$-proof of $0=1$, and halts precisely if it finds one, so that
+$$\mathbf{HA} \vdash \neg \mathrm{Halt}_{M} \leftrightarrow \mathrm{Con}(\mathbf{HA})$$
+holds. Since $\mathbf{IHOL}_\mathbb{N}$ already proves $\mathrm{Con}(\mathbf{HA})$, we must have $\mathbf{IHOL}_\mathbb{N} \vdash \neg \mathrm{Halt}_{M}$. Accordingly, by Proposition~\ref{prop:topos-sigma-nonhalting}, $\mathbf{IHOL}_\mathbb{N} \vdash \sigma_{M}^\Omega$ holds as well. Now assume for a contradiction that $\mathbf{IHOL} \vdash \sigma_{M}^\Omega$. Notice that the soundness of $\mathbf{IHOL}$ in finite downset models ($\sim$ finite set valued presheaf topoi) and the result about finite countermodels in Proposition~\ref{prop:finite-countermodel} can both be shown in Heyting arithmetic. So the assumed derivation can be turned into a proof of $\neg \mathrm{Halt}_M$ in Heyting arithmetic, which lets Heyting arithmetic  conclude its own consistency, contradicting G\"odel's second incompleteness theorem.
+\end{proof}
+\end{theorem}
+% I will eventually include a soundness proof here, but not yet...
+
+\begin{corollary}\label{cor:topos-embedding}
+There is no faithful logical functor from the free topos (without natural numbers object) to the free topos with natural numbers object.
+\begin{proof}
+Take the $\varphi$ of Theorem~\ref{thm:topos-nonconservative}. The syntactic topoi of $\mathbf{IHOL}$ and $\mathbf{IHOL}_\mathbb{N}$ are respectively the free topos, and the free topos with a natural numbers object. As the preceding results show, the interpretation $\varphi^\Omega : 1 \rightarrow \Omega$ is distinct from $\top : 1 \rightarrow \Omega$ in the former, but equal in the latter. Since logical functors preserve the interpretation of the formulas, every logical functor between these topoi identifies these two arrows, and therefore no such functor is faithful.
+\end{proof}
+\end{corollary}
+
+\subsection{Modal logic}
+
+\begin{body}
+The semantics of modal logic, extended with propositional quantifiers, encountered problems that were largely analogous to the weak completeness problem of $\mathbf{LJ2}$. Holliday~\cite{holliday-s5} proved that the modal logic $\mathbf{S5}\Pi$, which extends the classical modal logic $\mathbf{S5}$ with the $\mathbf{LJ2}$ rules for the propositional quantifiers, is complete with respect to the semantics valued in complete Boolean algebras that interprets the universal quantifier as a meet over all elements of the algebra. In the conclusion of that article, he asked:
+\begin{center}
+\textit{``Is the ${\Pi}$ [propositionally quantified] logic of all complete $\mathbf{S4}$-algebras (interior algebras) recursively axiomatizable?''}
+\end{center}
+Restricting the order relation $\sqsubseteq$ of an interior algebra to its open elements yields a complete Heyting algebra. This correspondence, combined with Theorem~\ref{thm:cha-main-theorem}, would immediately yield a negative answer to Holliday's question. We prove something stronger in this section: since the interior algebras obtained by taking downset topologies of finite posets are $\mathbf{Grz}$-algebras,  Theorem~\ref{thm:modal-main-theorem} gives the same negative answer if we replace $\mathbf{S4}$ with any normal modal logic $\mathbf{L}\subseteq\mathbf{Grz}$.
+\end{body}
+
+\begin{body}
+In his monograph, \textit{Propositional Quantifiers}, Fritz~\cite{fritz-propquant} catalogued a number of further open questions concerning semantic completeness for propositionally quantified modal logics. He highlighted the following (Open Question 6 of~\cite{fritz-propquant}) as one that will likely require new techniques:
+\begin{center}
+\textit{``Is the propositionally quantified modal logic of the class of all CBAEs [Complete Boolean Algebra Expansions] recursively enumerable?''}
+\end{center}
+In this section, we use Theorem~\ref{thm:main-theorem} to give a complete answer. For definitions, we refer the reader to the monograph cited above.
+\end{body}
+
+\begin{definition}\label{def:mod-dot-sentences}
+Let $\Upsilon$ denote the following conjunction of propositionally quantified modal sentences:
+$$ \square \top \quad\wedge\quad (\forall X. \square X \rightarrow \square\square X) \quad\wedge\quad  (\forall X. \forall Y. \square(X \wedge Y) \leftrightarrow (\square X \wedge \square Y)). $$
+When $\varphi$ is a  propositionally quantified modal formula, let $\boxdot \varphi$ denote
+$$ \varphi \wedge (\Upsilon \rightarrow \square\varphi). $$
+Intuitively, $\boxdot \varphi$ asserts that $\phi$ holds, and if $\square$ was a $\mathbf{K4}\Pi$ operator, then $\square \varphi$ would also hold.
+\end{definition}
+
+\begin{definition}\label{def:mod-dot-cbaes}
+Consider a Complete Boolean Algebra Expansion $(B,\sqsubseteq_B,\square_B)$ with one unary expansion operation $\square_B$. Put $\upsilon_B = \langle \Upsilon \rangle^B_v$ (for any $B$-valuation $v$) and define the operation $\boxdot_B : B \rightarrow B$ as
+$$ \boxdot_B(x) := x \sqcap_B (\upsilon_B \Rightarrow_B \square_B x).$$
+\end{definition}
+
+\begin{proposition}\label{prop:mod-reduction}
+Given any Complete Boolean Algebra Expansion $(B,\sqsubseteq_B,\square_B)$ with one unary expansion operation $\square_B$, the structure $(B, \sqsubseteq_B, \boxdot_B)$ is a complete interior algebra.
+\begin{proof}
+Straightforward verification using the definition of $\Upsilon$.
+\end{proof}
+\end{proposition}
+
+\begin{definition}\label{def:mod-translation}
+Define the \textit{higher-order G\"odel translation} $\varphi^\boxdot$ of $\mathbf{LJ2}$-formulas into propositionally quantified modal formulas by the following clauses:
+\begin{align*}
+ & X^\boxdot := \boxdot X & \text{(for each variable $X$)} \\
+ & (\varphi \rightarrow \psi)^\boxdot := \boxdot(\varphi^\boxdot \rightarrow \psi^\boxdot),\\
+ & (\forall X.\varphi)^\boxdot := \boxdot \forall X. \varphi^\boxdot.
+\end{align*}
+\end{definition}
+
+\begin{definition}\label{def:modal-opens}
+Given a Complete Boolean Algebra Expansion $(B,\sqsubseteq_B,\square_B)$, define its set of \textit{open elements} as $\mathcal{O}(B) = \SetComp{x \in B}{\boxdot_B(x) = x}$.
+\end{definition}
+
+\begin{proposition}\label{prop:modal-open-heyting}
+Given a Complete Boolean Algebra Expansion $(B,\sqsubseteq_B,\square_B)$, the structure $(\mathcal{O}(B), \sqsubseteq_B)$ is a complete Heyting algebra (where $\sqsubseteq_B$ is restricted to $\mathcal{O}(B)$). Moreover, for every \(\mathbf{LJ2}\)-formula $\varphi$ and every $B$-valuation $v$, we have
+$$ \langle\varphi^{\boxdot}\rangle^B_v = \langle \varphi\rangle^{\mathcal{O}(B)}_{\cdot v} $$
+where the $\mathcal{O}(B)$-valuation $\cdot v$ is defined as the one satisfying $(\cdot v)(X) := \boxdot_B (v(X))$ for all variables $X$.
+\end{proposition}
+
+\begin{theorem}\label{thm:modal-main-theorem}
+We can find a recursive sequence of propositionally quantified modal formulas $\psi_n$ such that
+\begin{enumerate}
+\item if the program coded by $n \in \mathbb{N}$ halts, then we can find a finite poset $(Q,\leq)$ and a valuation $v$ on the interior algebra $(\mathcal{P}(Q),\subseteq,\mathrm{Int}_\leq)$ of the
+downset topology on $Q$ so that $\langle\psi_n\rangle^{\mathcal{P}(Q)}_v \neq Q$, and
+\item if the program coded by $n$ does not halt, then $(B, \sqsubseteq_B, \square_B) \models \psi_n = \top$ holds for every Complete Boolean Algebra Expansion $(B, \sqsubseteq_B, \square_B)$.
+\end{enumerate}
+\begin{proof}
+Take $\theta'_n$ as in Theorem~\ref{thm:cha-main-theorem}.  We show that $\psi_n := \theta^{'\boxdot}_{n}$ does the job. First assume that the program coded by $n$ does not halt. Consider any Complete Boolean Algebra Expansion $(B, \sqsubseteq_B, \square_B)$ with one unary expansion operation $\square_B$, and consider its algebra $(\mathcal{O}(B), \sqsubseteq_B)$ of open elements. Take any $B$-valuation $v$. We have
+\begin{align*}
+\langle\psi_n\rangle^B_v & = \langle\theta'_n\rangle^{\mathcal{O}(B)}_{\cdot v} & \text{(Proposition~\ref{prop:modal-open-heyting})} \\
+& = \top_B. & \text{(Theorem~\ref{thm:cha-main-theorem})}.
+\end{align*}
+Now assume that the program coded by $n$ halts. We then have a finite poset $(Q,\leq)$ and a valuation $v$ so that $(\mathrm{Down}(Q), \sqsubseteq)$ refutes $\theta'_n$. Taking $\mathcal{P}(Q)$, let $\mathrm{Int}_\leq : \mathcal{P}(Q) \rightarrow \mathcal{P}(Q)$ denote the interior operation of the Alexandroff topology given by $\leq$. This is clearly an interior algebra, and therefore $\upsilon_{\mathcal{P}(Q)} = \top_{\mathcal{P}(Q)}$ and the interpretations of the $\square$ and $\boxdot$ operators coincide in the Complete Boolean Algebra Expansion given by $(\mathcal{P}(Q), \sqsubseteq, \mathrm{Int}_\leq)$. Consequently, by Proposition~\ref{prop:modal-open-heyting}, we have $\langle \psi_n \rangle^{\mathcal{P}(Q)}_v = \langle \theta'_n \rangle^{\mathrm{Down}(Q)}_v \neq \top$ as required.
+\end{proof}
+\end{theorem}
+
+\begin{body}
+The conclusion of Theorem~\ref{thm:modal-main-theorem} generalizes to any Complete Boolean Algebra Expansion whose signature contains a function symbol $f$ of nonzero arity, by letting $\square \varphi$ abbreviate the diagonal $f(\varphi,\ldots,\varphi)$ throughout. The answer to Open Question 6 of Fritz~\cite{fritz-propquant} is therefore completely negative: the propositionally quantified modal logic of the class of all Complete Boolean Algebra Expansions is not recursively enumerable. This includes all followup questions given there: imposing normality or additivity on the expansion operations cannot yield recursive enumerability.
+\end{body}
+
+%and an element $a\in B$, we define the \textit{slice expansion of $B$ over $a$} as the poset with underlying set
+%$$ \SetComp{y \in B}{\exists x \in B. y = a \Rightarrow x} $$
+%with order relation inherited from $(B,\sqsubseteq)$ and $\square$ operator defined as
+%$$ \square_{a \Rightarrow B} x = a \Rightarrow \square x.$$
+%We denote this Boolean algebra expansion $(a \Rightarrow B, \sqsubseteq, \square_{a \Rightarrow B})$.
+%, and the equations
+%\begin{align*}
+%& \square\top = \top \text{ and} \\
+%& \square(x \sqcap y)=\square x \sqcap \square y
+%\end{align*}
+%hold for all $x,y \in B$. We call $(B, \sqsubseteq, \square)$ an \textit{interior algebra} or $\mathbf{S4}$-algebra if additionally
+%\begin{align*}
+%& \square x \sqsubseteq x \text{ and} \\
+%& \square x \sqsubseteq \square\square x
+%\end{align*}
+%hold for all $x \in B$. We call an element $x \in B$ \textit{open} if $\square x = x$.
+
+%\begin{proposition}
+%The open elements $H = \SetComp{x \in B}{\square x = x}$ of a complete interior algebra $(B, \sqsubseteq, \square)$ constitute a complete Heyting algebra $(H, \sqsubseteq_H)$ with the operations
+%$$x \Rightarrow_H y = \square (x \Rightarrow y) \quad\text{ and }\quad \bigsqcap_{\:\:\:\:\:\:\:\:\:H} S = \square \bigsqcap_{\:\:\:\:\:\:\:\:\:B} S. $$
+%\end{proposition}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Applications to functional equations}
+
+\begin{body}
+Somewhat surprisingly, by exploiting the fact that continuity of lattice operations on a compact Hausdorff space forces the lattice to be complete, Theorem~\ref{thm:main-theorem} can be used to settle one of Taylor's~\cite{taylor-eqns} questions regarding the existence of continuous solutions to systems of functional equations.
+\end{body}
+
+\begin{body}
+Functional equations problems are quite restricted. A system can only do three things:
+\begin{enumerate}
+\item introduce unknowns: function symbols, implicitly existentially quantified,
+\item introduce variables: symbols representing individual values (as opposed to functions), implicitly universally quantified, and
+\item assert equations built from those unknowns and variables.
+\end{enumerate}
+Solving a system of functional equations amounts to instantiating its unknowns as functions (usually continuous functions of a real variable) so that every equation asserted in the system holds for all values of the variables (usually real numbers). The language of functional equations is the language of universal algebra, which formalizes the continuity requirements using the notion of \textit{compatibility}.
+\end{body}
+
+\begin{definition}\label{def:feq-compatibility}
+Given a topological space $T$ and a set of equations $\Gamma$ in the signature $\Sigma$, we call $T$ and $\Gamma$ \textit{compatible} if for each function symbol $F_i \in \Sigma$ of arity $n$ we can find a continuous map $f_i: T^n \rightarrow T$ so that the resulting $\Sigma$-structure $(T, f_i|_{i \in \Sigma}) \models \Gamma$.
+\end{definition}
+
+\begin{body}
+The notion of compatibility is nontrivial. Taylor showed that compatibility with the Klein bottle, compatibility with the figure-eight, and compatibility with spheres $S^n$ for $n \not\in \{1,3,7\}$ are all decidable~\cite{taylor-sphere-eqns}, whereas compatibility with $\mathbb{R}$ is not decidable~\cite{taylor-eqns}. Taylor's proof of the latter relies on the existence of a continuous group operation on the underlying space. Since $[0,1]$ is not homogeneous, it admits no such operation. Taylor asked whether compatibility with the closed interval $[0,1]$ was decidable. Here we replace groups with lattices, and use Theorem~\ref{thm:main-theorem} to give a negative answer.
+\end{body}
+
+\begin{body}
+For the remainder of this section, to rule out trivial cases, assume that all topological spaces have at least two points. The only real topological input we need is the classic result lattices with continuous operations are complete.
+\end{body}
+
+\begin{proposition}\label{prop:hausdorff-lattice-complete}
+Let $T$ be a compact Hausdorff space, and $\sqcap, \sqcup : T^2 \rightarrow T$ continuous maps so that $(T, \sqsubseteq)$ is a lattice. Then $(T, \sqsubseteq)$ is a complete lattice.
+\end{proposition}
+
+\subsection{Relaxation}
+
+\begin{body}
+The construction that follows, \textit{relaxation}, is somewhat delicate. It allows us to embed a finite model of a theory into $[0,1]$, without imposing its identities on the entire interval. We let the fixed points of a single continuous function $d$ determine the domain, and express each identity by two equations on a fresh auxiliary operation, in a way that permits a $C^\infty$ solution.
+\end{body}
+
+\begin{definition}\label{def:feq-relaxation}
+Take $\Gamma, \theta_n$ as in the previous applications. Let the \textit{relaxed language} $\Sigma'$ extend the language $\Sigma$ of $\Gamma$ with the following operation
+\begin{itemize}
+  \item a unary function symbol $d(x)$,
+  \item a binary function symbol $\#$ (called \textit{apartness}),
+  \item for every function symbol $f$ of arity $n$ in the language of $\Gamma$, a function symbol $h_f$ of arity $2n$, and
+  \item for every identity $\varphi = \psi$ of $\Gamma$ in $n$ free variables, a $2n$-ary function symbol $h_{\varphi=\psi}(x_1,\dots,x_n;y_1,\dots,y_n)$.
+\end{itemize}
+The theory $\Gamma'$ in the relaxed language consists of the following identities:
+\begin{enumerate}
+\item for every constant symbol $\kappa$ of $\Sigma$, the equalities $d(\kappa) = \kappa$,
+\item for every function symbol $f$ of $\Sigma$ of arity $n$, the equalities
+\begin{align*}
+   & h_{f}(x_1,\dots,x_n;x_1,\dots,x_n) = d(f(d(x_1), \dots, d(x_n))) \text{ and} \\
+   & h_{f}(x_1,\dots,x_n;d(x_1),\dots,d(x_n)) = f(d(x_1), \dots, d(x_n)),
+\end{align*}
+\item for every identity $\varphi = \psi$ of $\Gamma$ in $n$ free variables, the equalities
+\begin{align*}
+   & h_{\varphi=\psi}(x_1,\dots,x_n;x_1,\dots,x_n) = \varphi(d(x_1), \dots, d(x_n)) \text{ and} \\
+   & h_{\varphi=\psi}(x_1,\dots,x_n;d(x_1),\dots,d(x_n)) = \psi(d(x_1), \dots, d(x_n)).
+\end{align*}
+\end{enumerate}
+We call $\Gamma'$ the \textit{relaxation of $\Gamma$}, or simply \textit{the relaxed theory}. Note that clause 2 is simply the $h$-relaxed version of the closure identity $d(f(x_1,\dots,x_n)) = f(x_1,\dots,x_n)$.
+\end{definition}
+
+\begin{proposition}\label{prop:feq-relaxation-adequate}
+Take a compact Hausdorff space $T$ compatible with the relaxed theory, and let $(T, \sqsubseteq,d,\dots)$ denote the corresponding model. Define $D = \SetComp{x \in T}{d(x) = x}$ and equip it with the subspace topology inherited from $T$. Then $(D,\sqsubseteq)$ is compatible with $\Gamma$.
+\begin{proof}
+The first two classes of identities of the relaxed theory ensure that $D$ is closed under the required operations, and using $d(x) = x$, the third class of identities reduces to $\varphi(x_1,\dots,x_n) = \psi(x_1,\dots,x_n)$, so we have $(D, \sqsubseteq) \models \Gamma$. For compatibility, all we need to show is that the operations are continuous in the subspace topology. But since $T$ is Hausdorff, the diagonal is closed in $T^2$. And since $d: T \rightarrow T$ is continuous, so is the map $T \rightarrow T^2$ given by $x \mapsto (x,d(x))$. Thus $D$ is the preimage of the closed diagonal, and closed in $T$. Consequently, all required functions restrict to continuous maps on $D$.
+\end{proof}
+\end{proposition}
+
+\begin{body}\label{body:feq-inequality}
+We can represent the inequality $\theta_n \neq \top$ by two additional functional equations, using the apartness term of $\Gamma'$:
+$$\#(\top, y) = y \quad \text{ and } \quad \#(\theta_n, y) = \theta_n.$$
+In any space $T$ compatible with $\Gamma'$ and these two equations, the model either validates $\theta_n \neq \top$, or else $\theta_n = \#(\theta_n,y) = \#(\top, y) = y$ for any $y \in T$, but the latter contradicts the fact that $T$ has at least two points.
+\end{body}
+
+\subsection{Polynomial solutions}
+
+\begin{body}
+The easiest way to obtain continuous, even $C^\infty$, solutions in $[0,1]$ is via polynomials. This is particularly easy as long as $D$ has odd cardinality: to obtain a finite set $D$ as a fixed point of a polynomial $d:[0,1] \rightarrow[0,1]$, just use
+$$d(x) = x - \prod_{c \in D}(x-c). $$
+One can extend finite operation tables $D^n \rightarrow D$ to polynomials on $[0,1]$. Finding polynomials to satisfy the equations of each $h_{\varphi=\psi}$ is not so straightforward: it requires the use of the Combinatorial Nullstellensatz~\cite{alon-nullstellensatz}, which we restate for convenience as Theorem~\ref{thm:combinatorial-nullstellensatz}.
+\end{body}
+
+\begin{theorem}[Combinatorial Nullstellensatz]\label{thm:combinatorial-nullstellensatz}
+Let $A_1,\ldots,A_k$ denote finite subsets of a field. If the $k$-variable polynomial $r$ vanishes on the grid $A_1\times \dots \times A_k$, we can find $k$-variable polynomials $g_1,\ldots,g_k$ so that the equality
+$$ r=\sum_{i=1}^k g_i \prod_{a\in A_i}(x_i-a)$$
+holds.
+\end{theorem}
+
+\begin{lemma}\label{lem:feq-stoneweierstrass}
+Take polynomials $p,r:[0,1]^n \rightarrow \mathbb R$. Suppose that the value $p(x_1,\dots,x_n)$ lies in the interval $(0,1)$ at every zero $(x_1,\dots,x_n)$ of $r$. Then there exists a polynomial $p_\infty : [0,1]^n \rightarrow (0,1)$ so that $p_\infty(x_1,\dots,x_n) = p(x_1,\dots,x_n)$ at each of these zeroes.
+\begin{proof}
+Choosing $N \in \mathbb{N}$ sufficiently large, we have
+$0\leq 1-\frac{r(x_1,\dots,x_n)^2}{N} \leq1$ on $[0,1]^n$. Consider the polynomial
+$$p_N=\frac{1}{2}+ \left(p - \frac{1}{2}\right)
+\left(1 - \frac{r^2}{N}\right)^{N^2}.$$
+Then $p_N$ agrees with $p$ at zeros of $r$. Moreover, the value of $p_N$ lies between $p$ and $\frac{1}{2}$ on any input. Assume for a contradiction that for every $N$ we can find $\nu_1,\dots,\nu_n \in [0,1]^n$  so that $p_N(\nu_1,\dots,\nu_n) \not\in (0,1)$. Then $p(\nu_1,\dots,\nu_n) \not\in (0,1)$ either. Let $z_N$ denote the sequence which assigns such a point $(v_1,\dots,v_n)$ to each $N$. Using the fact that $1 + t \leq e^t$, we get
+$$ \frac{1}{2} \leq \left| p_N(z_N) - \frac{1}{2} \right| \leq \left|p(z_N) - \frac{1}{2} \right| e^{-Nr(z_N)^2}.$$
+But the function $\left|p(x_1,\dots,x_n) - \frac{1}{2} \right|$ is bounded by some $M \geq 1$ on $[0,1]^n$, so the inequality $r(z_N)^2 \leq \frac{\log(2M)}{N}$ holds, i.e. $r(z_N)$ converges to $0$ as $N$ goes to infinity. By Bolzano-Weierstrass, $z$ has a convergent subsequence, with limit $z_\infty \in [0,1]^n$. The continuity of $r$ gives $r(z_\infty) = 0$ and $p(z_\infty) \not\in (0,1)$, contradicting the hypothesis.
+\end{proof}
+\end{lemma}
+
+% Note: The lemma above is called Stone-Weierstrass since LLMs tend to suggest much more complicated Stone-Weierstrass arguments when asked to prove it. I originally found this simple proof using nonstandard analysis (Internal Set Theory), then transferred it back to a standard argument.
+%Provisionally assume that $p$ and $r$ are standard. Take an infinite $\omega \in \mathbb{N}$, and put $\varepsilon = \frac{1}{\omega}$. Since $r^2$ is standard-bounded on $[0,1]^n$, $\varepsilon r(x_1,\dots,x_n)^2 \approx 0 \leq 1$ holds everywhere. We claim that the polynomial
+%$$p_\omega = \frac{1}{2} + \left(p - \frac{1}{2}\right)(1-\varepsilon r^2)^{\omega^2}$$
+%then does the job. Clearly
+%$$p_\omega(x_1,\dots,x_n) = \frac{1}{2} + \left(p(x_1,\dots,x_n) - \frac{1}{2}\right) = p(x_1,\dots,x_n)$$
+%holds when $w(x_1, \dots, x_n) = 0$. Moreover, since $1-t\leq e^{-t}$, we have
+%$$(1 - \varepsilon r(x_1,\dots,x_n)^2)^{\omega^2}
+%\leq e^{-\omega^2 \varepsilon r(x_1\dots,x_n)^2} = e^{-\omega r(x_1\dots,x_n)^2} \approx 0,$$
+%meaning that
+%$$p_\omega(x_1,\dots,x_n) \approx \frac{1}{2} + \left(p(x_1\dots,x_n) - \frac{1}{2}\right)\cdot 0$$
+%is infinitesimally close to $\frac{1}{2}$, and therefore lies in the interval $(0,1)$.
+%We have proved that for every standard $p,r$, the required polynomial exists. This conclusion is internal, so by transfer the required polynomial exists for any $p,r$ as claimed.
+
+\begin{body}
+The interested reader could check that if the input polynomials $p,r$ of Lemma~\ref{lem:feq-stoneweierstrass} have rational coefficients, then we can in fact choose the resulting $p_\infty$ with rational coefficients as well. A simple consequence of this lemma is that any function $f : A^n \rightarrow A$ on a finite subset $A \subseteq [0,1]$  is the restriction $f'_{|A}$ of some polynomial $f' : [0,1]^n \rightarrow [0,1]$, whereas ordinary Lagrange interpolation only gives a polynomial with codomain $\mathbb{R}$.
+\end{body}
+
+\begin{proposition}\label{prop:feq-construct-h}
+Take two polynomials $p_1, p_2 : [0,1]^n \rightarrow (0,1)$, each in $n$ variables, that satisfy $p_1(x_1,\dots,x_n) = p_2(x_1,\dots,x_n)$ for all points $(x_1,\dots,x_n) \in D^n$. Then there is a polynomial $p_\infty: [0,1]^{2n} \rightarrow (0,1)$ so that 
+\begin{align*}
+ & p_\infty(x_1,\dots,x_n; x_1,\dots,x_n) = p_1(x_1,\dots,x_n) \text{ and} \\
+ & p_\infty(x_1,\dots,x_n; d(x_1), \dots, d(x_n)) = p_2(x_1,\dots,x_n)
+\end{align*}
+hold for all $(x_1,\dots,x_n) \in [0,1]^n$.
+\begin{proof}
+Use the ansatz
+$$ p(x_1,\dots,x_n; y_1,\dots, y_n) = p_1(x_1,\dots,x_n) + \sum_{i = 1}^n (x_i - y_i) g_i(x_1,\dots,x_n) $$
+where $g_i$ are polynomials yet to be chosen. Setting
+$$y_i = d(x_i) = x_i - \prod_{c \in D} (x_i - c)$$
+then immediately gives $x_i - y_i = \prod_{c \in D} (x_i - c)$, and so the second identity holds when
+$$ p_2(x_1,\dots,x_n) - p_1(x_1,\dots,x_n) = \sum_{i=1}^n g_i(x_1,\dots,x_n) \prod_{c \in D} (x_i - c).$$
+Since $p_1$ and $p_2$ agree on the grid $D^n$, the Combinatorial Nullstellensatz (Theorem~\ref{thm:combinatorial-nullstellensatz}) guarantees the existence of the required $g_i$. Apply Lemma~\ref{lem:feq-stoneweierstrass} with $r=(p-p_1)(p-p_2)$ to obtain the required $p_\infty$.
+\end{proof}
+\end{proposition}
+
+\begin{theorem}\label{thm:feq-main-theorem}
+There is a recursive sequence of systems of functional equations $\Xi_n$, all in the same unknowns and variables, indexed by codes of computable functions, such that
+\begin{enumerate}
+\item if the program coded by $n \in \mathbb{N}$ halts, then $\Xi_n$ admits polynomial solutions on $[0,1]$, and is therefore compatible with $[0,1]$, and
+\item if the program coded by $n \in \mathbb{N}$ does not halt, then $\Xi_n$ is not compatible with any compact Hausdorff space.
+\end{enumerate}
+\begin{proof}
+Let $\Xi_n$ denote the system of functional equations given by the relaxation $\Gamma'$ of $\Gamma$, extended with the two equations of Section~\ref{body:feq-inequality}.
+
+\vspace{0.5em} First assume that the program coded by $n$ does not halt, but the system $\Xi_n$ is compatible with some compact Hausdorff space $T$. Then Proposition~\ref{prop:feq-relaxation-adequate} gives a complete lattice $(D, \sqsubseteq)$ which is compatible with $\Gamma$. By Theorem~\ref{thm:main-theorem}, we have $(D, \sqsubseteq) \models \theta_n = \top$. This implies that $T$ is singleton, a contradiction. Therefore, our assumption must have been false, and if $n$ does not halt, the system $\Xi_n$ is not compatible with any compact Hausdorff space $T$.
+
+\vspace{0.5em}
+Now, if the program coded by $n$ halts, then by Theorem~\ref{thm:main-theorem} we can find a finite model $(H, \sqsubseteq)$ of $\Gamma$ so that $(H, \sqsubseteq) \models \theta_n \neq \top$. We will extend this model into a polynomial solution of $\Xi_n$. Without loss of generality, we may assume that the starting model $H$ has odd cardinality. The parity of this cardinality is determined by one plus the parity of the largest register value taken during the run. The largest register value taken during the run can be made even by choosing a universal machine that performs every instruction twice, effectively representing the integer $n$ as $2n$. Under this convention, construct the solution on the interval $[0,1]$ as follows:
+\begin{enumerate}
+  \item Identify $H$ with a subset $D \subseteq (0,1)$. Interpret $\theta_n \mapsto \frac{1}{4}$ and $\top \mapsto \frac{3}{4}$, and the other elements of $H$ as unique elements of $D$ as you wish. 
+  \item  Regard the operation tables for $\sqcap, \sqcup, \Rightarrow$ as functions $D^2 \rightarrow D$ under the identification above, and use Lemma~\ref{lem:feq-stoneweierstrass}  to construct polynomial extensions $\sqcap_\infty,\sqcup_\infty,\Rightarrow_\infty : [0,1]^2 \rightarrow (0,1)$.
+  \item Regard the operation table for $S$ as a function $D \rightarrow D$, and again use Lemma~\ref{lem:feq-stoneweierstrass} to extend it into a polynomial $S_\infty : [0,1] \rightarrow (0,1)$.
+  \item Set $d(x) = x - \prod_{c \in D}(x-c)$. Note that since the cardinality of $D\subseteq(0,1)$ is odd, $d$ takes values in $(0,1)$.
+
+  \item For each basic operation $f$ of $\Gamma$, let $f_\infty$ denote its polynomial extension constructed above. Invoke Proposition~\ref{prop:feq-construct-h} with $p_1(x_1,\dots,x_k) := d(f_\infty(d(x_1),\dots,d(x_k)))$ and $p_2(x_1,\dots,x_k) := f_\infty(d(x_1),\dots,d(x_k))$. Note that these agree on $D^k$ since $f_\infty$ extends the operation table of $f$ and $d(x) = x$ holds for every $x \in D$. The resulting polynomial is the solution for $h_f$.
+  
+  \item For each identity $\varphi = \psi$ in $\Gamma$ in $k$ variables, interpret the terms as functions $\varphi_\infty,\psi_\infty: [0,1]^k \rightarrow (0,1)$ constructed from the polynomial extensions of the basic operations above. Again, invoke Proposition~\ref{prop:feq-construct-h}, this time with $p_1(x_1,\dots,x_k) := \varphi_\infty(d(x_1),\dots,d(x_k))$ and $p_2(x_1,\dots,x_k) :=\psi_\infty(d(x_1),\dots,d(x_k))$. The two polynomials take the same values on $D^k$ since $H \models \Gamma$. The output of the proposition gives the solution for $h_{\varphi=\psi}$.
+
+  \item Finally, set $\#(x,y) = \frac{1}{4} + (1-x)(4x-1)^2\left(y - \frac{1}{4}\right)$.
+\end{enumerate}
+We only need to check that $\#(\top, y) = \frac{1}{4} + \left(1-\frac{3}{4}\right)(3-1)^2\left(y - \frac{1}{4}\right) = y$ and similarly $\#(\theta_n, y) = \frac{1}{4} = \theta_n$. This solution is polynomial, and therefore continuous, so $\Xi_n$ is compatible with $[0,1]$.
+\end{proof}
+\end{theorem}
+% My original proof of this theorem was faulty in its handling of $h_{\varphi=\psi}$. An AI model suggested the fix.
+
+\begin{body}
+Theorem~\ref{thm:feq-main-theorem} resolves Taylor's question regarding $[0,1]$ in the negative: any decision procedure for whether an arbitrary system of functional equations is compatible with $[0,1]$ could be used to solve the halting problem.
+\end{body}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Applications in abstract algebra}
+
+\begin{body}
+In this final section, we establish a particularly useful and memorable consequence of Theorem~\ref{thm:main-theorem}: if every finite distributive lattice occurs as an interval in some member of a class of complete lattices, then the common first-order theory of said class is not recursively enumerable. Unlike KM-algebras, the lattices in the class need not in general be distributive. Since this type of interval containment property is of long-standing interest in abstract and universal algebra, Theorem~\ref{thm:lattice-main-theorem} lets one use existing theorems to obtain non-recursive-enumerability results for many lattices of substructures.
+\end{body}
+
+\begin{theorem}\label{thm:lattice-main-theorem}
+If a class of complete lattices $\mathcal{K}$ satisfies the property that every finite distributive lattice occurs as an interval in some $\mathcal{K}$-lattice, then the set of statements that hold in the common first-order theory of $\mathcal{K}$-lattices is not recursively enumerable.
+\begin{proof}
+Let $\Gamma$ denote the same theory as in Theorem~\ref{thm:main-theorem}, and $\theta$ the corresponding sequence of closed terms. Note that $\Gamma$ consists of finitely many universally quantified equations, so being a model of $\Gamma$ can be expressed as a single first-order sentence. For each $n \in \mathbb{N}$, we can construct a first-order sentence $\Phi_n$ in the language of posets asserting  that ``\textit{no interval of the lattice is a model of $\Gamma$ and $\theta_n\neq\top$}''. To see that this is first-order, recall that the graphs of the Heyting algebra operations and the KM-algebra successor operation are definable by first-order formulas in the language of partial orders. We can express that an interval (set of $x$ such that $a \leq x$ and $x \leq b$) has these operations simply by asserting the totality of their graphs. Universally quantifying over the endpoints $a,b$ and the interpretations of the extended constants, we obtain the desired first-order sentence $\Phi_n$.
+
+\vspace{0.5em} First assume that the program coded by $n$ does not halt, and take any complete lattice $(L, \sqsubseteq)$. Since intervals of complete lattices are complete, if some interval $(H, \sqsubseteq)$ in $(L, \sqsubseteq)$ is a model of $\Gamma$, then it satisfies the hypotheses of Theorem~\ref{thm:main-theorem}, and therefore $(H, \sqsubseteq) \models\theta_n=\top$. Consequently, $L\models \Phi_n$. Note that distributivity of $L$ is not required: we only need to apply Theorem~\ref{thm:main-theorem} to those intervals that model $\Gamma$, and are therefore distributive.
+
+\vspace{0.5em} Now assume that the program coded by $n$ halts. Theorem~\ref{thm:main-theorem} gives a finite distributive lattice $(F, \sqsubseteq)$ so that $F \models \Gamma$ and $F \models \theta_n\neq\top$. By our hypothesis , an isomorphic copy of $(F, \sqsubseteq)$ occurs as an  interval in some $\mathcal{K}$-lattice. Thus $L \not\models \Phi_n$.
+
+\vspace{0.5em} This shows that $\Phi_n$ holds in the first-order theory of the class $\mathcal{K}$ precisely if the program coded by $n$ does not halt, so recursive enumerability of this theory would imply the decidability of the halting problem.
+\end{proof}
+\end{theorem}
+
+\begin{body}\label{body:lattice-strengthenings}
+There are two ways to immediately strengthen Theorem~\ref{thm:lattice-main-theorem}. As before, one can replace the requirement that lattices in the class $\mathcal{K}$ be with the weaker requirement that they have all countable infima. The following observation leads to a different strengthening: if the class consists of finite lattices, and is recursively enumerable up to isomorphism, then the complement of the common first-order theory is recursively enumerable. In computability-theoretic terms, one would say that the common theory of such a class is $\Pi^0_1$-complete.
+\end{body}
+
+\begin{body}
+The formulation of Theorem~\ref{thm:lattice-main-theorem} makes it particularly convenient in abstract algebraic applications, for two principal reasons:
+\begin{enumerate}
+  \item Completeness is readily satisfied by substructure lattices. Intersections of substructures are themselves substructures, and a family of subsets closed under arbitrary intersections always forms a complete lattice under inclusion.
+  \item The hypothesis of Theorem~\ref{thm:lattice-main-theorem} is itself of long-standing interest in abstract and universal algebra. A celebrated result of Pálfy~\cite{palfy-representation} states that every finite distributive lattice is isomorphic to the normal subgroup lattice of a finite solvable group. Similarly, Hochster's representation theorem for spectral spaces implies that every finite distributive lattice is isomorphic to the lattice of radical ideals of a commutative ring with identity (see Banaschewski~\cite{banaschewski-radical} for a direct algebraic proof).
+\end{enumerate}
+ We use these observations below to give a new proof of a known result about the first-order theory of subgroup lattices, and to obtain new results for lattices of radical ideals of local integral domains.
+\end{body}
+
+\subsection{Group theory}
+
+\begin{proposition}[Dudakov~\cite{dudakov-decidability}]
+The common first-order theory of (normal) subgroup lattices of groups is not recursively enumerable.
+\begin{proof}
+Subgroup and normal subgroup lattices are complete. Pálfy's representation theorem~\cite{palfy-representation} states that every finite distributive lattice occurs as the normal subgroup lattice of a finite solvable group. It follows that every finite distributive lattice occurs as an interval in the subgroup lattice of a finite group: the interval between $D_G = \SetComp{(g,h) \in G^2}{g=h}$ and $G^2$ is isomorphic to the normal subgroup lattice of $G$, by the isomorphism which associates to each subgroup $K$ containing $D_G$ the normal subgroup $\SetComp{g\in G}{(g,1) \in K}$. Thus both classes of lattices satisfy the hypothesis of Theorem~\ref{thm:lattice-main-theorem}.
+\end{proof}
+\end{proposition}
+% Radical ideals and coherent frames, Proposition 1
+% Distributive congruence lattices of finite algebras, Theorem 2.2.
+% Prime ideal structure in commutative rings, Theorem 6) 
+
+\subsection{Commutative algebra}
+
+\begin{body}
+Consider the lattice of radical ideals of a commutative ring with identity $R$, ordered by inclusion. Since the intersection of any family of radical ideals is a radical ideal, this constitutes a complete lattice.
+\end{body}
+
+\begin{lemma}\label{lem:lid-has-finite-distributives}
+Every finite distributive lattice occurs as an interval in the radical ideal lattice of some local integral domain.
+\begin{proof}
+Start with a finite distributive lattice $D$, and adjoin to it a new bottom element and a new top element, yielding a distributive lattice $\hat D$. Note that $D$ occurs as an interval in $\hat D$. By Hochster's representation theorem we can find some commutative ring with identity $R$ whose radical ideal lattice is isomorphic to $\hat D$. Since $\hat D$ has a unique coatom, $R$ is a local ring. We claim that we can choose $R$ as an integral domain. Since the bottom element of $\hat D$ is prime ($x \sqcap y=\bot$ implies that one of $x,y$ is $\bot$), the nilradical of the $R$ is a prime ideal, and quotienting by it yields an integral domain with radical ideal lattice $\hat D$.
+\end{proof}
+\end{lemma}
+
+\begin{proposition}\label{prop:lid-is-not-re}
+The common first-order theory of radical ideal lattices of local integral domains is not recursively enumerable. The same can be said about the common first-order theory of radical ideal lattices of commutative rings with identity.
+\begin{proof}
+Apply Lemma~\ref{lem:lid-has-finite-distributives} and Theorem~\ref{thm:lattice-main-theorem}.
+\end{proof}
+\end{proposition}
+
+\begin{body}
+As before, Proposition~\ref{prop:lid-is-not-re} admits a computability-theoretic strengthening: using the result explained in Section~\ref{body:lattice-strengthenings}, one gets that the common first-order theory of radical ideal lattices of local integral domains with finite prime spectrum is in fact $\Pi^0_1$-complete.
+\end{body}
+
+\paragraph{Acknowledgments.} We thank Vincent Jackson, Ian Shillito and Sam van Gool for helpful discussions and suggestions.
+
+\paragraph{Declaration of AI use.} This is the author's first attempt at producing mathematical research through sustained dialogue with large language models. Several such models from different providers were used in the course of research. The manuscript itself contains no AI-generated text.
+
+\pagebreak
+
+\bibliography{biblio}
+\bibliographystyle{plainurl}
+
+
+\end{document}

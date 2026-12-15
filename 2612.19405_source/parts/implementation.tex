@@ -1,0 +1,91 @@
+% !TeX spellcheck = en_US
+% !Tex encoding = utf8
+
+\section{Implementation}
+\label{sec:implementation}
+
+To demonstrate measuring the similarity of occupations in practice, we developed an online demo\footnotemark[1].
+The website allows users to enter two occupations; then, the lexical and semantic similarity of these occupations is calculated.
+%In addition, an API\footnote{\url{...}}
+%provides direct programmatic access for measuring similarity, enabling integration into external applications and automated workflows.
+
+\begin{figure}[tp]
+    \centering
+    \includegraphics[width=.8\textwidth]{normalization.pdf}
+    \caption{Lexical similarity before and after normalization.}
+    \label{fig:normalization}
+    \vspace{0.5em plus 0.5em}
+\end{figure}
+
+\subsection{Normalization}
+Before calculating the lexical similarity between two occupations, the textual representations are normalized in order to eliminate avoidable sources of error. In digitized historical documents, job titles may contain OCR errors; in contemporary data, such as social media content, they may contain spelling errors.
+Without normalization, these superficial differences would negatively influence the similarity measure.
+
+The normalization process converts each occupation string into a canonical form by: (i) lowercasing, (ii) unicode normalization, (iii) replacing umlauts and diacritics, (iv) removing special characters, (v) removing punctuation characters, hyphens, and brackets, and (vi) removing spaces. For example:
+
+\begin{center}
+    \textit{Data Scientist} $\quad\rightarrow\quad$ \textit{datascientist}.
+\end{center}
+
+\pagebreak[3]
+
+%\enlargethispage{1\baselineskip}
+\needspace{15\baselineskip}
+
+The normalization procedure is implemented in Python as follows:
+
+\begin{lstlisting}[style=python,caption={Normalization of occupational strings.}]
+import re
+import unicodedata
+
+def normalize_occupation(s: str) -> str:
+
+  s = s.lower().strip()                    # lowercase
+  s = s.translate(_UMLAUT_MAP)             # umlauts
+  s = unicodedata.normalize("NFKD", s)     # unicode normalization
+  s = "".join(ch for ch in s if not unicodedata.combining(ch))      # diacritics
+  s = re.sub(r"[-_/.,;:(){}\[\]]", " ", s) # special characters
+  s = re.sub(r"[^a-z0-9]", "", s)          # only alphanumeric
+  s = re.sub(r"\s", "", s).strip()         # spaces
+
+  return s
+\end{lstlisting}
+
+The normalization step reduces orthographic variations while preserving the core lexical content.
+\Cref{fig:normalization} illustrates how this increases the lexical similarity of a pair of occupations, from 61.90\,\% for the original forms to 71.43\,\% for the normalized forms.
+
+\subsection{Dimensionality Reduction and Visualization}
+
+For a meaningful visualization, it is necessary to reduce the high-dimensional occupation vectors to a three-dimensional vector space. This reduction affects only the visualization; all similarity calculations are performed in the original vector space.
+
+There are different methods for dimensionality reduction. All of them transform high-dimensional vectors into a low-dimensional layout, but they differ in how they define a \enquote{good} layout. \emph{\gls{PCA}} \citep{Pearson1901} maximizes the variance and is therefore well suited for preserving the global structure, \ie, relations between clusters; however, information about local neighborhoods can get lost.
+In contrast, \emph{t-SNE} \citep{vanderMaaten2008} primarily preserves local neighborhoods but actively distorts the global structure.
+\emph{UMAP} \citep{McInnes2018} can be understood as a compromise between these two approaches, as it aims to preserve both local and global structure.
+
+For visualization purposes, the angle between two vectors is particularly important, because cosine similarity measures the similarity of directions rather than absolute positions.
+
+For this reason, UMAP is used to obtain a three-dimensional representation of the first occupational vector. The remaining vectors are then constructed analytically so that the cosine similarity is preserved:
+
+\begin{enumerate}
+    \interlinepenalty=10000  % Avoid pagebreak within a item
+    \item Construct the first vector as an anchor using UMAP.
+    \item Construct the second vector analytically so that it has the given cosine similarity to the first vector.
+    \item In case of more than two vectors, construct the remaining vectors iteratively so that the cosine distance to all previous vectors is preserved.
+\end{enumerate}
+
+The resulting vectors are normalized to the interval $[-1, 1]$, which is the standard range of cosine similarity, where $1$ denotes identical direction, $0$ orthogonality, and $-1$ opposite direction.
+
+
+
+%\glsreset{PCA}
+%The basic idea of \gls{PCA} is to identify the principal directions of variation in the data.
+%The first principal component is chosen so that it captures as much of the variance as possible.
+%The second principal component captures the largest remaining variance under the constraint of being
+%orthogonal to the first, and so on.
+%By projecting the original occupation vectors onto the first three principal components, a three-dimensional approximation of the original vector space is obtained.
+
+
+%t-SNE
+%\emph{t-SNE} is based on two probability distributions over pairs of points. In the original high-dimensional space, each point defines a probability distribution over all other points, assigning higher probabilities to nearby points. In the low-dimensional space, a second probability distribution is constructed over the same pairs of points. This low-dimensional distribution is based on a Student $t$-distribution (where the $t$ in the name comes from).
+%The optimization objective is to make these two probability distributions as similar as possible. Consequently, t-SNE is particularly effective at preserving local neighborhoods: points that are close in the high-dimensional space are also likely to be placed close together in the low-dimensional visualization.
+%The use of the $t$-distribution also causes moderately distant points to be pushed further apart. This effect often leads to visually well-separated clusters, but it also means that the global arrangement of clusters is distorted.

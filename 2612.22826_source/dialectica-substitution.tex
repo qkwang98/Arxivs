@@ -1,0 +1,930 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage[colorlinks,linkcolor=blue,citecolor=blue]{hyperref}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{theorem}[proposition]{Theorem}
+\newtheorem{corollary}[proposition]{Corollary}
+\newtheorem{conjecture}[proposition]{Conjecture}
+\theoremstyle{definition}
+\newtheorem{definition}[proposition]{Definition}
+\newtheorem{example}[proposition]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[proposition]{Remark}
+
+\newcommand{\Dial}{\mathbf{Dial}}
+\newcommand{\Poly}{\mathbf{Poly}}
+\newcommand{\Polymo}{\Poly_{\mathsf{mono}}}
+\newcommand{\Sets}{\mathbf{Set}}
+\newcommand{\Comon}{\mathbf{Comon}}
+\newcommand{\Gir}{\mathbf{Gir}}
+\newcommand{\subst}{\mathbin{\triangleleft}}
+\newcommand{\before}{\mathbin{\triangleright}}
+\newcommand{\lolli}{\multimap}
+\newcommand{\with}{\mathbin{\&}}
+\newcommand{\parr}{\mathbin{\rotatebox[origin=c]{180}{\ensuremath{\with}}}}
+\newcommand{\rn}[1]{\ \mathsf{#1}}
+
+\title{Polynomials with Predicates:\\
+a Dialectica reading\footnote{This note grew out of the 2022 Mathematics Research Community on applied category theory,
+where one of the working groups looked at the relationship between the
+Dialectica construction and polynomials. That group's own account of it is Dorta, Jarvis and Niu~\cite{djn2023}.}}
+\author{Valeria de Paiva}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A Dialectica object is a set of witnesses, a set of challenges and a
+relation saying which witness withstands which challenge, with morphisms running forward on the witnesses and backward on the challenges.
+Forgetting the relation leaves a polynomial functor of a special kind, one with a set of directions attached to each position. Dialectica Categories (1991) give two constructions of this shape, differing over whether the backward map may see the witness or not. Under this reading the Dialectica connectives, the tensors, the two implications and the additives, are operations that the theory of polynomial functors has since renamed, with the exception of par the multiplicative disjunction. Further work on Dialectica uncovered `sequential' connectives, inspired by linear models of state, that also have polynomial shapes. We can easily put a predicate on the substitution product of polynomials, and this gives a new Dialectica sequencing connective in which the witness of the second component is chosen in the light of the challenge to the first. The two tensors are then related by a single map, the middle interchange, and everything else follows from it: a context may be given more order than it has, the sequential modality is determined rather than postulated, and whatever may be reused in parallel may be reused in sequence. This is how combining things in parallel and combining them in order are made to fit together. And, if you like the label, this is what a normal duoidal category buys. The Dialectica construction carries the structure.
+\end{abstract}
+
+\section{Dialectica constructions}
+
+The Dialectica construction reads a proposition as a two-move dialogue. The proposition is presented by a set $U$ of witnesses, a set $X$ of counterexamples or challenges, and a relation $\alpha$ saying which witness withstands which challenge, so that the proposition asserts $\exists u \in U.\,
+\forall x \in X.\, \alpha(u,x)$: some witness withstands every challenge to it. To pass from one proposition to another is to produce a witness for the second from a witness for the first, and to turn every challenge that might be raised against what was produced back into a challenge to what one started with. So the data of a morphism is a pair of maps running in opposite directions, one forward on witnesses and one backward on counterexamples, together with a condition saying that the backward map turns challenges back well.
+
+\begin{definition}[$\Dial(\mathcal{C})$, 1991]
+\label{def:DialC}
+Let $\mathcal{C}$ be a cartesian closed category with finite products. An object of the category $\Dial(\mathcal{C})$ is a triple $A = (U,X,\alpha)$ with $U$ and $X$ objects of $\mathcal{C}$ and $\alpha$ a subobject of $U \times X$, read as saying which witness $u \in U$ withstands which counterexample $x
+\in X$; we say counterexample and challenge interchangeably.
+A morphism of $\Dial(\mathcal{C})$ from $A$ to $B = (V,Y,\beta)$ is a pair
+\[
+  f \colon U \longrightarrow V, \qquad F \colon U \times Y \longrightarrow X
+\]
+in $\mathcal{C}$ such that $\langle \pi_1, F \rangle^{*}\alpha \le (f \times 1_Y)^{*}\beta$ as subobjects of $U \times Y$. In $\mathcal{C} = \Sets$ this says that $\alpha(u,F(u,y))$ implies $\beta(fu,y)$: if $u$ withstands the challenge $F(u,y)$ that $y$ was turned into, then $fu$ withstands $y$.
+Composition is $(g,G) \circ (f,F) = (g f,\ (u,z) \mapsto F(u, G(f u,
+z)))$.\footnote{The hypothesis is stronger than the category needs: finite products are enough to define $\Dial(\mathcal{C})$, and the cartesian closure is used for the structure carried by it in this note.}
+\end{definition}
+
+The comparison below is with a construction on sets, so $\mathcal{C}$ is $\Sets$ from here on and $\alpha$ is an ordinary relation.
+The Dialectica construction comes in two forms,  both introduced in \cite{depaiva1991}. They differ over what the backward map is allowed to see. In the form just defined, $F$ takes the witness $u$ as well as the challenge $y$, so the challenge it hands back may be chosen differently for different witnesses; this is the G\"odel Dialectica~\cite{depaiva1989:AMS}. In the other form $F$ is a single function $Y \to X$, fixed once and for all, and this is the Girard Dialectica~\cite{ctcs1989}, written $\Gir(\Sets)$ here. 
+
+The shape of that data, forward on one component and backward on the other, is not peculiar to the Dialectica construction, and it is worth looking at where else it occurs before returning to the predicates.
+
+\section{Polynomials and monomials}
+\label{sec:poly}
+
+A polynomial functor is a set together with a set at each of its elements. The elements are called \emph{positions} and the sets attached to them are the sets of \emph{directions} available at each position, so the datum is a set $I$ and a family $(X_i)_{i \in I}$: the same datum as a container in~\cite{containers}, or as an interface at which one may be in any of the positions $i$ and may then choose among the directions in $X_i$. It is a
+functor because it acts on a set $S$ by $S \mapsto \sum_{i \in I} S^{X_i}$, but nothing below uses that action; positions and directions are what we need. The category they form is called 
+$\Poly$~\cite{niuspivak}.
+
+A morphism of polynomials goes forward on positions and backward on
+directions. Given $(I,(X_i))$ and $(J,(Y_j))$, it consists of a function $\varphi_1 \colon I \to J$ and, for each position $i$, a function $\varphi^{\sharp}_i \colon Y_{\varphi_1 i} \to X_i$: having sent the position $i$ to the position $\varphi_1 i$, it must send each direction available there back to a direction available at $i$. The backward function is indexed by the position, so it may differ from one position to another.
+
+The notation is the reason for the name. Write $y^{X}$ for the polynomial with a single position carrying the directions $X$, and add such terms to put positions side by side, so that
+\[
+  p \ =\ \sum_{i \in I} y^{\,X_i}
+\]
+is the polynomial above; a polynomial with three positions, two of them carrying three directions and one carrying one, is $2y^{3} + y$. We write $p(1)$ for its set of positions and $p[i]$ for the directions at $i$. 
+
+Given this terminology \emph{monomials} are where the comparison with the Dialectica construction lives, and the reason is  the quantifier. A Dialectica object asserts $\exists u \in U.\, \forall x
+\in X.\, \alpha(u,x)$, and the $\forall$ ranges over the same $X$ whatever witness the $\exists$ produces: the challenges available to the opponent are fixed in advance, and only the predicate tells one witness from another. A general polynomial lets the second set vary with the first, $\exists i \in I.\, \forall x \in X_i$, which is a proposition of a different shape. 
+So the monomials are the polynomials that present propositions in the Dialectica sense, and an arbitrary polynomial is what one gets by letting the challenges depend on the witness.
+
+\begin{definition}[monomial]
+A polynomial is a \emph{monomial} when the directions do not vary with the position: $p = U y^{X}$, with $p(1) = U$ and $p[u] = X$ for every $u$. We write $\Polymo$ for the full subcategory of monomials.
+\end{definition}
+
+
+Writing the same set $X$ at every position is a matter of how the polynomial is presented. What matters is the weaker condition that the sets at the positions are all isomorphic, since a bijection at each position gives an isomorphism $y^{X} \cong
+y^{X'}$ whenever $X \cong X'$.  So a polynomial whose direction sets agree up to isomorphism is already a monomial, and fixing one set $X$ is a choice of notation, exactly as fixing the set of counterexamples of a Dialectica object is, and
+$\Polymo$ is closed under isomorphism in the sense that matters.
+
+
+Monomials are the more fundamental of the two notions. The representables
+$y^{X}$ are the building blocks; a monomial is a sum of copies of a single
+block, and a general polynomial is what one gets by setting blocks of
+different sizes side by side. So the logic lives on the building blocks: a
+Dialectica object is a sum of copies of one block carrying a predicate, and
+the connectives below never leave that class.
+
+\section{Dialectica and monomials}
+\label{sec:mono}
+
+A morphism of Dialectica objects is a forward map on witnesses and a
+backward map on challenges that may see the witness, subject to the
+condition on the predicates. Drop that condition and what is left is a
+function $f \colon U \to V$ together with a $U$-indexed family of functions
+$Y \to X$, which is a single function $F \colon U \times Y \to X$: precisely
+a morphism of monomials $U y^{X} \to V y^{Y}$.
+Call the monomial $U y^{X}$ the \emph{shape} of the Dialectica object
+$(U,X,\alpha)$: what is left of it when the predicate is forgotten. Write
+$|{-}| \colon \Dial(\Sets) \to \Polymo$ for the functor taking each object
+to its shape and each morphism to its underlying pair, which is faithful.
+
+The two theorems below are what the rest of this note rests on. Their proofs
+are a matter of reading definitions, but what they say is that every
+connective of the two constructions splits into a polynomial operation on
+the shapes and an operation on the predicates, and that the shapes stay
+inside the monomials throughout. Once the two parts are separated they can
+be varied independently: the shape can be changed while the predicate is
+kept, or the shape kept while the predicate takes its values somewhere other
+than in the boolean. So the constructions stop being a list of definitions
+to be checked one at a time and become a landscape of variations to be
+surveyed, which is what the sections below do.
+
+\begin{theorem}[connectives of the G\"odel Dialectica]
+\label{thm:closure}
+Let $A = (U,X,\alpha)$ and $B = (V,Y,\beta)$ be objects of $\Dial(\Sets)$.
+The connectives of $\Dial(\mathcal{C})$ (from ~\cite{depaiva1991}) read as follows in the canonical case $\mathcal{C} = \Sets$, and the shape of each is a monomial.
+\begin{enumerate}
+\item The Dialectica tensor $A \otimes B$ has witnesses $U \times V$ and
+  challenges $X \times Y$: a witness is a witness of each component and a  challenge is a challenge to each, so $(U \times V,\ X \times Y,\ \wedge)$.  Its unit is $I = (1,1,e)$, where $e$ is true, of shape $y$. The shape $(U \times V)y^{X \times Y}$ is what $\Poly$ calls the \emph{Dirichlet product}.
+\item The Dialectica linear implication $A \lolli B$ has for witnesses the pairs of maps $(f \colon U \to V,\ F \colon U \times Y \to X)$, which is the data of a morphism from $A$ to $B$ with the condition on predicates  not yet imposed, and for challenges the pairs $(u,y)$ of a witness of $A$  and a challenge to $B$, so $(V^{U} \times X^{U \times Y},\ U \times Y,\  \beta^{\alpha})$. A witness $(f,F)$ withstands $(u,y)$ when $u$  withstanding $F(u,y)$ implies $fu$ withstanding $y$, so the witnesses that  withstand every challenge are exactly the morphisms $A \to B$. It is the  closure of the original dialectica tensor:
+  \[
+    \Dial(\Sets)(C \otimes A,\ B) \ \cong\ \Dial(\Sets)(C,\ A \lolli B).
+  \]
+  Its shape $\bigl(V^{U} \times X^{\,U \times Y}\bigr) y^{\,U \times Y}$ is  the closure that $\Poly$ has for the same product, where the
+  corresponding adjunction holds for every polynomial $C$, monomial or not.
+\item The Dialectica additive conjunction $A \with B$ has witnesses $U
+  \times V$ and challenges $X + Y$, so $(U \times V,\ X + Y,\
+  \mathrm{choose})$: a challenge picks one component and challenges it. Its  unit is $(1,\emptyset,\emptyset)$, of shape $y^{0}$. The shape $(U \times V)y^{X+Y}$ is the  cartesian product in $\Dial(\Sets)$ and in $\Poly$.
+\item The additive disjunction $A \oplus B$ has witnesses $U + V$ and for
+  challenges the pairs of functions $(f \colon U \to X,\ g \colon V \to Y)$,  a witness $u$ of the first summand withstanding $(f,g)$ when it withstands  $f u$, and a witness $v$ of the second when it withstands $g v$; so  $(U + V,\ X^{U} \times Y^{V},\ \mathrm{ev})$, of shape  $(U+V)\,y^{\,X^{U} \times Y^{V}}$. It receives both injections, the  backward map of the first sending $(u,(f,g))$ to $f u$, and it is a weak  coproduct. Given $(h,H) \colon A \to C$ and $(k,K) \colon B \to C$ with  $C = (W,Z,\gamma)$, the map $[h,k]$ on witnesses together with the  backward map sending $z$, at either witness, to the pair  $\bigl(H({-},z),\ K({-},z)\bigr)$ is a copairing. Its composites with the  injections see $f$ only at the witness $u$ being tested, and $g$ only at  $v$, so any pair agreeing with these at that witness gives another  copairing.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Items (1), (3) and (4) are the connectives of~\cite{depaiva1991} restated,
+and in each the witnesses, the challenges and the predicate are as
+displayed. For (2) we write the predicates as valued in a lineale, as in
+Section~\ref{sec:subst}, since the argument is the same there; the
+statement is the case of the booleans, with $\wedge$ for $\otimes$,
+$\Rightarrow$ for $\lolli$, $\le$ for $\sqsubseteq$ and true for $e$. Let $C = (W,Z,\gamma)$ be any object. A morphism $C
+\otimes A \to B$ is a map $f$ on witnesses and a map $F$ on challenges,
+\[
+  f \colon W \times U \to V, \qquad F \colon (W \times U) \times Y \to Z
+  \times X,
+\]
+and, writing $F = (F_1,F_2)$, its condition is
+\[
+  \gamma\bigl(w, F_1(w,u,y)\bigr) \otimes \alpha\bigl(u, F_2(w,u,y)\bigr)
+  \ \sqsubseteq\ \beta\bigl(f(w,u), y\bigr).
+\]
+A morphism $C \to A \lolli B$ is a map on witnesses sending $w$ to a pair
+$(h_1(w), h_2(w))$ with $h_1(w) \colon U \to V$ and $h_2(w) \colon U \times
+Y \to X$, together with a map $H \colon W \times (U \times Y) \to Z$ on
+challenges, and its condition is
+\[
+  \gamma\bigl(w, H(w,u,y)\bigr) \ \sqsubseteq\ \Bigl[\ \alpha\bigl(u,
+  h_2(w)(u,y)\bigr) \lolli \beta\bigl(h_1(w)(u), y\bigr)\ \Bigr].
+\]
+Transposing in $W$ matches the two sets of data,
+\[
+  h_1(w)(u) = f(w,u), \qquad h_2(w)(u,y) = F_2(w,u,y),
+\]
+\[
+  H(w,u,y) = F_1(w,u,y),
+\]
+and matches the two conditions by residuation in the lineale, since $a
+\otimes b \sqsubseteq c$ holds exactly when $a \sqsubseteq (b \lolli c)$. Both correspondences are
+natural in $C$. Each shape is a monomial because the challenges of the
+object just constructed do not vary with its witness.
+\end{proof}
+
+
+The second construction, where the backward map is a single function $Y \to
+X$, has connectives of its own, and the same holds of them.
+
+\begin{theorem}[connectives of the Girard Dialectica]
+\label{thm:gir}
+Let $A$ and $B$ be dialectica objects as above, now taken in $\Gir(\Sets)$.
+\begin{enumerate}
+\item The cross product $A \otimes_{\Gir} B$ has witnesses $U \times V$ and  for challenges the pairs of functions $(f \colon V \to X,\ g \colon U \to  Y)$, each choosing a challenge to one component in the light of the  witness of the other; a pair $(u,v)$ withstands $(f,g)$ when $u$  withstands $f v$ and $v$ withstands $g u$, so $(U \times V,\ X^{V} \times  Y^{U},\ \mathrm{cross})$. Its unit is $I$ again. Its shape is $(U \times  V)\,y^{\,X^{V} \times Y^{U}}$.
+\item The cross product is closed, the implication having witnesses the
+  pairs $(f \colon U \to V,\ F \colon Y \to X)$ and challenges $U \times Y$, with $(f,F)$ withstanding $(u,y)$ when $u$ withstanding $F y$ implies $f u$ withstanding $y$, so $(V^{U} \times X^{Y},\ U \times Y,\  \beta^{\alpha})$. Its shape is $(V^{U} \times X^{Y})\,y^{\,U \times  Y}$; the adjunction is taken with respect to the morphisms of this  construction, whose backward maps do not see the witness.
+\item The coproduct $A \oplus B$ has witnesses $U + V$ and challenges $X
+  \times Y$, so $(U + V,\ X \times Y,\ \mathrm{choose})$, of shape
+  $(U+V)\,y^{\,X \times Y}$. Here it is a genuine coproduct: the copairing  of $(f,F)$ and $(g,G)$ has backward part $\langle F, G \rangle \colon Z  \to X \times Y$, which is available because a backward map is a single  function, and it is the only map whose composites with the projections,  the backward parts of the injections, are $F$ and $G$.
+\item The par $A \parr B$ has for witnesses the pairs of functions $(f
+  \colon Y \to U,\ g \colon X \to V)$ and for challenges the pairs $(x,y)$,  with $(f,g)$ withstanding $(x,y)$ when $f y$ withstands $x$ or $g x$  withstands $y$, so $(U^{Y} \times V^{X},\ X \times Y,\ \vee)$. Its shape is $(U^{Y} \times V^{X})\,y^{\,X \times Y}$,
+  which puts function spaces among the positions and a plain product among  the directions; we have not found that combination among the monoidal  structures listed in~\cite{spivaksummary}.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Each item is the corresponding connective of the second construction
+of~\cite{depaiva1991}, whose backward maps are single functions rather than
+families indexed by the witness; the witnesses, challenges and predicate are
+as displayed, and in each case the challenges again do not vary with the
+witness.
+\end{proof}
+
+\emph{The polynomial connectives on monomials are the Dialectica ones}, and they were written down thirty years earlier. The predicate is not something the items above add to them: it was there from the start, and it is what the functor $|{-}|$ forgets. Each connective computes it alongside the shape, $\alpha\wedge \beta$ pointwise for the tensor, $\alpha(u,F(u,y)) \Rightarrow\beta(fu,y)$ for the implication, and $\alpha$ on the left summand with $\beta$ on the right for the conjunction, so that $|{-}|$ carries each connective to the corresponding polynomial structure and the adjunction
+$\otimes \dashv \lolli$ in $\Dial(\Sets)$ is the adjunction of item (2)
+together with the residuation $\gamma \wedge \alpha \le \beta$ iff $\gamma\le (\alpha \Rightarrow \beta)$ applied pointwise.
+
+The shape of the cross product (the tensor product of $\Gir(\Sets)$) appears in $\Poly$ without a name, among the
+monoidal products collected in~\cite{spivaksummary}.
+
+\subsection{More tensors}
+\label{sec:twomore}
+The Dialectica objects allow many more monoidal bifunctors.
+Blass worked with the objects of $\Gir(\Sets)$, which he calls $\mathcal{PV}$, and defined on them a further tensor product~\cite{blass}. He
+arrives at it from the set-theoretic reading of the morphisms, where a proof
+of an inequality between three cardinal characteristics is a morphism out of
+a composite of two objects, and the composite asks a first question,
+receives an answer, and chooses the second question in the light of that
+answer.
+
+\begin{definition}[Blass, mirrored]
+\label{def:blass}
+Given $A$ and $B$ as before, let
+\[
+  A \rtimes B \ =\ \bigl(U \times V,\ X^{V} \times Y,\ \alpha(u,fv) \wedge
+  \beta(v,y)\bigr),
+\]
+a witness being a pair $(u,v)$ and a challenge a pair $(f,y)$ with $f \colon
+V \to X$, which withstand each other when $u$ withstands $f v$ and $v$
+withstands $y$.
+\end{definition}
+
+Blass runs the dependence the other way: for him the second question is
+chosen in the light of the answer to the first, so his challenges are $X
+\times Y^{U}$. The two are one operation with the roles of the components
+interchanged, and the form above, where the challenge to the first component
+is the one chosen, is the one used below.
+
+The witnesses are a plain product, but the challenges have one exponential,
+$X^{V}$ in place of $X$. The same operation is one of the two further monoidal products listed at the
+end of~\cite{djn2023}. On homogeneous polynomials over the booleans, the one
+with function spaces on both sides is the cross product of
+Theorem~\ref{thm:gir}(1), the multiplicative conjunction of the Girard
+Dialectica, where it interprets $\otimes$ and stands with the par in a de
+Morgan pair~\cite{ctcs1989,depaiva1991}; the one with a function space on a
+single side is Blass's, interpreting a reduction that asks a question, reads
+the answer, and asks a second in the light of
+it~\cite{blass}.\footnote{Dorta, Jarvis and Niu ask whether interpretations can be found for
+these two products~\cite{djn2023}. Both have had them for decades: the
+two-sided one has been the multiplicative conjunction of a model of
+classical linear logic since 1989~\cite{ctcs1989,depaiva1991}, and the
+one-sided one is Blass's sequential composition~\cite{blass}. The same paper
+identifies the homogeneous polynomials over the booleans with
+$\Dial(\Sets)$, citing~\cite{depaiva1991}.}
+
+The definition of Blass' tensor has a mirror image, and this is the
+connective that $\Poly$ has and Dialectica never considered before, although
+it knew the connective was there. What told it so is a map it already had.
+The two tensors of the thesis are related by
+\[
+  A \otimes B \longrightarrow A \otimes_{\Gir} B,
+\]
+the identity on witnesses, sending a challenge $(f,g)$ of the cross product
+back to the challenge $(f v, g u)$ at the witness $(u,v)$: the constructions
+already contained a passage from no dependence at all to dependence on both
+sides, in the challenge coordinate, and Blass's tensor is the step halfway
+along it. Linear negation carries the cross product to the par, whose
+witnesses are $U^{Y} \times V^{X}$, so the same passage exists in the
+witness coordinate, from $\otimes$ to $\parr$. Its halfway step was never
+written down, and what was missing was not the shape but a reading for it: a
+shape becomes a connective when something says what it means, and what says
+so for this one is the calculus of Section~\ref{sec:duoidal}, whose ordered
+contexts fix what ``before'' has to satisfy. Instead of letting a challenge be chosen in the light of the
+other component's witness, let a witness be chosen in the light of the other
+component's challenge.
+
+\begin{proposition}
+\label{prop:substshape}
+Given $A$ and $B$ dialectica objects, consider the bifunctor
+\begin{equation}
+\label{eq:subst}
+  A \subst B \ =\ \bigl(\,U \times V^{X},\ X \times Y,\ \alpha \subst
+  \beta\,\bigr),
+\end{equation}
+whose witnesses are a witness of $A$ together with a choice of witness of
+$B$ for each challenge to $A$, and whose challenges are a challenge $x$ to
+the first component paired with a challenge $y$ to the witness that $x$
+elicited. It is defined on the objects of $\Gir(\Sets)$, as $\rtimes$ is,
+and equally on those of $\Dial(\Sets)$, the two constructions having the
+same objects. On shapes it is the \emph{substitution product} of $\Poly$.
+\end{proposition}
+
+\begin{proof}
+A witness of the composite is a witness $u$ of $A$ together with a rule
+$\varphi$ choosing, for each challenge $x$ that may be raised against $u$, a
+witness of $B$ to be confronted next; so the witnesses are $U \times V^{X}$.
+A challenge to it names the challenge $x$ to be raised first and a challenge
+$y$ to whatever $x$ elicited, and since the challenges to $B$ do not vary
+with its witness that second choice is made from $Y$, so the challenges are
+$X \times Y$. 
+Given $(f,F) \colon A \to A'$ and $(g,G) \colon B \to B'$, the
+witness $(u,\varphi)$ is carried to $\bigl(fu,\ x' \mapsto g \varphi
+F(u,x')\bigr)$ and the challenge $(x',y')$ back to $\bigl(F(u,x'),\ G(\varphi F(u,x'),y')\bigr)$. These formulas are functorial in each argument. For $\Gir(\mathbf{Set})$, where the backward maps are functions $(F'\to X)$ and $(G'\to Y)$ independent of the witnesses, the same construction restricts to
+\[
+(u,\phi)\longmapsto
+\bigl(fu,\ x'\mapsto g\phi(Fx')\bigr),
+\qquad
+(x',y')\longmapsto(Fx',Gy'),
+\]
+so the backward map is again independent of the witness. The condition on the predicates is checked in Section~\ref{sec:subst}, where the relation
+$\alpha \subst \beta$ is given. Forgetting the predicates, the witnesses and
+challenges just computed are the positions and directions of the
+substitution product of the two monomials.
+\end{proof}
+
+The relation $\alpha \subst \beta$ is written out in
+Section~\ref{sec:subst}, where the values are allowed to lie in a lineale,
+since the two predicates are combined there in a fixed order.
+Table~\ref{tab:connectives} collects the connectives of the two
+constructions together with the two of this section, and names the
+polynomial operation carried by each shape.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{llll}
+\hline
+ & witnesses & challenges & $\Poly$ \\
+\hline
+\multicolumn{4}{l}{\emph{in $\Dial(\Sets)$}} \\
+tensor $A \otimes B$ & $U \times V$ & $X \times Y$ & Dirichlet product \\
+implication $A \lolli B$ & $V^{U} \times X^{U \times Y}$ & $U \times Y$ &
+  its closure \\
+conjunction $A \with B$ & $U \times V$ & $X + Y$ & cartesian product \\
+(weak) disjunction $A \oplus B$ & $U + V$ & $X^{U} \times Y^{V}$ & --- \\
+\hline
+\multicolumn{4}{l}{\emph{in $\Gir(\Sets)$}} \\
+tensor $A \otimes_{\Gir} B$ & $U \times V$ & $X^{V} \times Y^{U}$ & unnamed in~\cite{spivaksummary}  \\
+implication $A \lolli_{\Gir} B$ & $V^{U} \times X^{Y}$ & $U \times Y$ &
+  --- \\
+conjunction $A \with B$ & $U \times V$ & $X + Y$ & cartesian product \\
+disjunction $A \oplus B$ & $U + V$ & $X \times Y$ & --- \\
+par $A \parr B$ & $U^{Y} \times V^{X}$ & $X \times Y$ & --- \\
+\hline
+\multicolumn{4}{l}{\emph{further connectives}} \\
+Blass's $A \rtimes B$ & $U \times V$ & $X^{V} \times Y$ & unnamed in~\cite{spivaksummary} \\
+substitution $A \subst B$ & $U \times V^{X}$ & $X \times Y$ & substitution
+  product \\
+\hline
+\end{tabular}
+\caption{The connectives of the two Dialectica constructions, with Blass's
+tensor and the substitution tensor, given by their witnesses and challenges
+and by the polynomial operation on their shapes. A dash means we have not
+found the operation in the monoidal polynomial list
+in~\cite{spivaksummary}.}
+\label{tab:connectives}
+\end{table}
+
+Not every operation of $\Poly$ appears in the table. Among those omitted are the free monad, the derivative and the coproduct of $\Poly$, which do not in general preserve monomials. The two Dialectica constructions also have their own additive disjunctions, as recorded in the table.
+
+
+The Dialectica reading is not a proposal to work with polynomials with
+predicates. The predicate is one dial and the shape is another, and the shape has settings this note leaves alone. The challenges may be fixed, which is the Dialectica setting and the one used throughout; they may vary with the witness, which is the general polynomial; the witnesses may vary with the challenge, which is the same dependence read in the other direction; or neither may be fixed, which asks for two indices rather than one. Which operations work in each setting is what a comparison is for, and only the first setting is treated below.
+
+
+
+\section{Substitution tensor}
+\label{sec:subst}
+
+From here on fix a lineale $L$ and write $\Dial_L(\Sets)$ for the category of Definition~\ref{def:DialC} with $\alpha \colon U \times X \to L$ and the morphism condition $\alpha(u,F(u,y)) \sqsubseteq \beta(fu,y)$;
+Theorem~\ref{thm:closure} is about shapes and is unaffected, and
+$\Dial(\Sets)$ is the case $L = 2$. The lineale is what the predicate of
+the substitution tensor needs, since two predicates are combined there in a fixed order.
+
+In this section we want to explain the substitution tensor in Dialectica
+terms, so Equation~\eqref{eq:subst} gives the shape and here is the
+predicate. A witness of $A \subst B$ is a witness $u$ of $A$ together with a function $\varphi$ assigning a witness of $B$ to each challenge to $A$; a challenge to it is a pair $(x,y)$, a challenge $x$ to $u$ together with a challenge $y$ to the witness $\varphi x$ that $x$ elicited. So $A \subst B$ is $A$ and then $B$, with the second component's witness chosen in the light of how the first was
+attacked, and with the two challenges made in that order.
+
+\begin{definition}[$\subst$ tensor]
+For dialectica objects $A = (U,X,\alpha)$ and $B = (V,Y,\beta)$ set
+\[
+  A \subst B \ :=\ \bigl(\,U \times V^{X},\ X \times Y,\ \alpha \subst
+  \beta\,\bigr),
+\]
+\[
+  (\alpha \subst \beta)\bigl((u,\varphi),(x,y)\bigr) \ :=\ \alpha(u,x)
+  \otimes \beta(\varphi x, y),
+\]
+the tensor being that of the lineale $L$. Its nullary tensor is
+\[
+I=(1,1,e),
+\]
+where $e$ is the monoidal unit of the lineale $L$.This is the Dialectica version of the \emph{substitution tensor} of polynomials.
+\end{definition}
+
+The device of putting a function space into one of the two coordinates of a Dialectica object is Blass's, and Definition~\ref{def:blass} puts it on the challenges. What is taken up here is the other coordinate, together with the algebra that comes with it: a function space among the witnesses makes the operation on shapes the substitution product of polynomials, so that associativity, the unit and the interchange with $\otimes$ are properties of that operation rather than calculations.
+
+This is the composition product of~\cite{djn2023} at $\mathcal{C} = 2$,
+where the predicate is allowed to take its values in any monoidal category
+and the predicate of a composite is the monoidal product of the two; the
+shape is theirs and so is the predicate on it, and what
+Section~\ref{sec:duoidal} adds is the reading. No exponential is asked of that category: the positions and the directions are sets throughout, and $V^{X}$ is the $X$-indexed product of copies of $V$ taken among them. Over a base other than $\Sets$ it is a real demand, and it is one of the uses that the cartesian closure of Definition~\ref{def:DialC} is put to.
+
+\begin{proposition}
+\label{prop:subst}
+The connective $\subst$, together with its nullary tensor $I$, defines a monoidal structure on $\Dial_L(\Sets)$, and $|A \subst B| = |A| \subst |B|$. It is not
+symmetric.
+\end{proposition}
+
+\begin{proof}
+Given $(f,F) \colon A\to A'$ and $(g,G) \colon B \to B'$, the morphism
+$(f,F) \subst (g,G)$ acts by
+\[
+  (u,\varphi) \longmapsto \bigl(fu,\ x' \mapsto g\varphi F(u,x')\bigr),
+\]
+\[
+  (x',y') \longmapsto \bigl(F(u,x'),\ G(\varphi F(u,x'), y')\bigr),
+\]
+the first components being substituted one into the other as in $\Poly$.
+Writing $v := \varphi F(u,x')$, the required inequality is
+\[
+  \alpha(u,F(u,x')) \otimes \beta(v, G(v,y')) \ \sqsubseteq\
+  \alpha'(fu,x') \otimes \beta'(gv,y'),
+\]
+which follows from the two morphism conditions and monotonicity of $\otimes$
+in $L$; that identities and composites are preserved is immediate from the
+displayed formulas.
+
+For associativity, a witness of $(A \subst B) \subst C$ is a witness
+$(u,\varphi)$ of $A \subst B$ together with a rule assigning a witness of
+$C$ to each challenge $(x,y)$ raised against it, and a witness of $A \subst
+(B \subst C)$ is a witness $u$ together with a rule assigning to each
+challenge $x$ a witness of $B \subst C$. Currying in the second challenge
+matches the two, and it matches the challenges $(x,y),z$ with $x,(y,z)$; the
+two predicates are then $\bigl(\alpha(u,x) \otimes \beta(\varphi x,y)\bigr)
+\otimes \gamma(\psi(x,y),z)$ and $\alpha(u,x) \otimes \bigl(\beta(\varphi
+x,y) \otimes \gamma(\psi(x,y),z)\bigr)$, equal by associativity in $L$. For
+the unit, a witness of $I \subst A$ is a rule assigning a witness of $A$ to
+the single challenge to $I$, which is a witness of $A$, and its predicate is
+$e \otimes \alpha(v,y) = \alpha(v,y)$; a witness of $A \subst I$ is a witness
+of $A$ together with a rule with nothing to choose, and its predicate is
+$\alpha(u,x) \otimes e$. Non-commutativity is visible in the witnesses: $A
+\subst B$ has $U \times V^{X}$ and $B \subst A$ has $V \times U^{Y}$.
+\end{proof}
+
+
+
+\subsection{Relating Tensors}
+
+With every connective now written as a Dialectica object, the tensors fall
+into two chains that leave from the same place. Start from the Dialectica
+tensor $\otimes$, where neither component sees the other. Let a challenge to
+one component be chosen in the light of the witness of the other, on one
+side only, and the challenges become $X^{V} \times Y$, which is Blass's
+$\rtimes$ of Definition~\ref{def:blass}; let it happen on both sides and
+they become $X^{V} \times Y^{U}$, which is the cross product of
+Theorem~\ref{thm:gir}(1). Along this chain the witnesses stay a plain
+product. Now move the exponentials to the other coordinate instead. Let the
+witness of one component be chosen in the light of the challenge to the
+other, on one side only, and the witnesses become $U \times V^{X}$, which is
+the substitution tensor of Equation~\eqref{eq:subst}; on both sides they
+become $U^{Y} \times V^{X}$, which is the par of
+Theorem~\ref{thm:gir}(4). Along this chain the challenges stay $X
+\times Y$. The shapes are those of Table~\ref{tab:connectives}, and the
+steps are morphisms.
+
+\begin{proposition}
+\label{prop:chains}
+Two chains of tensors live naturally in the two Dialectica categories.
+\begin{enumerate}
+\item In $\Dial(\mathbf{Set})$ there are morphisms, natural in $A$ and $B$,
+$$
+A\otimes B \longrightarrow A\rtimes B
+   \longrightarrow A\otimes_{\mathrm{Gir}}B,
+$$
+which are the identity on witnesses.
+\item There are morphisms, natural in $A$ and $B$,
+$$
+A\otimes B \longrightarrow A\triangleleft B \longrightarrow A\parr B,
+$$
+which are the identity on challenges. The first of them is a morphism of
+both $\Dial(\mathbf{Set})$ and $\Gir(\mathbf{Set})$, and both $\otimes$ and
+$\triangleleft$ are bifunctors on either category, so that step of the chain
+is natural in both. The chain as a whole is a chain in $\Gir(\mathbf{Set})$,
+because the par is a connective of the Girard construction and is not a
+bifunctor on $\Dial(\mathbf{Set})$.
+\end{enumerate}
+\end{proposition}
+
+
+\begin{proof}
+For the first chain, send the challenge $(f,y)$ of $A \rtimes B$ back to the
+challenge $(f v, y)$ of $A \otimes B$ at the witness $(u,v)$, and the
+challenge $(f,g)$ of $A \otimes_{\Gir} B$ back to the challenge $(f, g u)$
+of $A \rtimes B$.  These maps depend on the witness and hence are morphisms of $\Dial(\mathbf{Set})$. In each case the predicates agree after substitution, so the Dialectica condition holds with equality.
+
+ For
+the second chain, send the witness $(u,v)$ to $(u, \mathrm{const}_v)$ and
+the witness $(u,\varphi)$ to $(\mathrm{const}_u, \varphi)$, the challenges going back unchanged. Thus the backward maps are independent of the witnesses, so both are
+morphisms of $\Gir(\mathbf{Set})$ and the first is a morphism of
+$\Dial(\mathbf{Set})$ as well. For the first map the predicates agree; for the second the required condition is
+ 
+$$
+\alpha(u,x)\wedge\beta(\phi x,y)
+   \;\Longrightarrow\;
+\alpha(u,x)\vee\beta(\phi x,y).
+$$ Naturality follows directly from the definitions of the bifunctors and the displayed maps.
+For the par this is naturality in $\Gir(\mathbf{Set})$: a par of Dialectica
+morphisms would have to produce a witness in $U'^{Y'}$ from one in $U^{Y}$,
+and the only passage from $Y'$ to $Y$ is the backward map of $B$, which asks
+for a witness of $V$ that nothing here supplies.
+\end{proof}
+
+The distinction between the two chains is thus also a distinction between the two Dialectica categories. The comparison maps in the first chain use witness-dependent backward maps, while those in the second have witness-independent backward maps. This is why the two chains live naturally in the two different Dialectica categories. The first step of the second chain is the map called $\mathsf{ser}$ in Section~\ref{sec:duoidal}.
+
+Linear negation, which sends $A = (U,X,\alpha)$ to $A^{\perp} = (X,U,\alpha^{\perp})$ with $\alpha^{\perp}(x,u) = \neg\alpha(u,x)$, is defined on the objects of both constructions and is a functor only on $\Gir(\Sets)$. On shapes it exchanges the two chains term by term: the cross product is dual to the par, Blass's $\rtimes$ is dual to the substitution tensor with its arguments interchanged, $(A \rtimes B)^{\perp}$ having the shape of $B^{\perp} \subst A^{\perp}$, and the Dialectica tensor, at the head of both, is carried to its own shape. On predicates the exchange holds only for the cross product, whose dual is the par by definition. Negation turns $\wedge$ into $\vee$, so that $(A \otimes B)^{\perp}$ is $(X \times Y,\ U \times V,\ \neg\alpha \vee \neg\beta)$ rather than $A^{\perp} \otimes B^{\perp}$, and $(A \rtimes B)^{\perp}$ is $B^{\perp} \subst A^{\perp}$ with $\vee$ in place of $\wedge$. The additives are monoidal structures too, but do not take part in either chain.
+
+\section{Modalities and Comonoids}
+\label{sec:modalities}
+
+The connectives so far are the multiplicatives and the additives, and the
+constructions carry two more. A modality says which formulas may be used
+again, and in a categorical model it is a comonad whose values carry
+comonoid structure for a tensor, the comultiplication being the map that
+splits a formula into two copies. There is one modality for each of two of
+the tensors, $\otimes$ and $\subst$, and the difference between them is a
+monoid. Reuse in parallel is unordered, and the comonoid interpreting it is
+required to be commutative, so the challenges of ${!}A$ form the free
+commutative monoid on $X$, which is the finite multisets on it. Reuse one
+after another is ordered, and no commutativity is asked of the comonoid, so
+the challenges of ${\dagger}A$ form the free monoid, which is the words on
+$X$. The earlier models make the same match from the other side: with a
+commutative connective for ``before'' the modality took the free commutative
+monoid, and the version with a non-commutative one took plain
+sequences~\cite{correa,depaiva2014}.
+
+\begin{definition}[modalities]
+\label{def:modalities}
+For $A = (U,X,\alpha)$ put
+\[
+  {!}A := \bigl(U,\ M_{\mathrm{fin}} X,\ {!}\alpha\bigr),
+  \qquad
+  {\dagger}A := \bigl(U,\ X^{*},\ {\dagger}\alpha\bigr),
+\]
+where $M_{\mathrm{fin}} X$ is the free commutative monoid on $X$, that is
+the finite multisets on it, and $X^{*}$ is the free monoid, and where ${!}\alpha(u,m)$ and ${\dagger}\alpha(u,w)$ are the
+$\otimes$-product in $L$ of the values $\alpha(u,x)$ over the entries of $m$
+and of $w$ respectively. Both act on maps by the functor applied to the
+backward component.
+\end{definition}
+
+Neither modality is new, and neither is the structure they carry.
+Definition~\ref{def:modalities} is the ${!}$ of the
+thesis~\cite{depaiva1991} together with the ${\dagger}$ that came with the
+sequencing connective of the models of state~\cite{correa,depaiva2014}.
+What was established there is more than that they are comonads: each is a \emph{linear exponential comonad}, a
+monoidal comonad whose values carry comonoid structure compatibly with the
+comonad and with the tensor, which is exactly what a model of a linear
+modality requires. The counit is given by the singleton and the
+comultiplication by the multiplication of the monad on the challenge side,
+in each case the identity on witnesses.
+
+What is wanted here is not the comonad structure but the comonoid structure
+each of them carries, since that is what a modality must have if it is to
+interpret reuse: a formula that may be used twice has to come with a map
+splitting it in two, and that map has to be a comonoid comultiplication for
+the tensor by which the two copies are combined. Each of the two modalities
+has one, for a different tensor.
+
+\begin{proposition}
+\label{prop:comonoids}
+Let $A$ be an object of $\Dial_L(\Sets)$. The following are comonoid
+structures in that category, for $\otimes$ and for $\subst$ respectively.
+\begin{enumerate}
+\item ${!}A$ is a comonoid for $\otimes$, with comultiplication the diagonal
+  on witnesses and the sum of multisets backwards, and counit the empty
+  multiset;
+\item ${\dagger}A$ is a comonoid for $\subst$, with comultiplication sending
+  $u$ to $(u,\mathrm{const}_u)$ and concatenating words backwards, and counit
+  the empty word;
+\item the abelianisation $X^{*} \to M_{\mathrm{fin}} X$ is the backward part
+  of a comonad morphism $\kappa \colon {!} \to {\dagger}$, the identity on
+  witnesses.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+In each case the predicate condition is an equality rather than an
+inequality, because the predicate of ${!}A$ at a multiset and of
+${\dagger}A$ at a word is the $\otimes$-product over the entries, and
+concatenation, multiset sum and abelianisation all preserve that product.
+The comonoid laws are then laws of the monoid of challenges. Coassociativity
+holds because concatenating three words, and adding three multisets, may be
+bracketed either way; the counit laws hold because the empty word and the
+empty multiset are neutral, the witness component being the identity or the
+diagonal in every case. For (3), the abelianisation commutes with
+concatenation and carries the empty word to the empty multiset, which is
+what makes it a map of comonoids, and it commutes with the counits and
+comultiplications of the two comonads for the same reason.
+\end{proof}
+
+The proposition is not new either. Item (1) is in the
+thesis~\cite{depaiva1991}, where ${!}$ is shown to be a linear exponential
+comonad on the Dialectica category, and items (2) and (3) are Proposition~2
+of~\cite{depaiva2014}, with the sequencing connective $\odot$ of that paper
+in place of $\subst$. What is new here is only the change of tensor: the
+witnesses of $A \subst B$ are not a plain product, so the comultiplication
+of ${\dagger}A$ has a forward part to supply as well as a backward one, and
+it is the constant map $u \mapsto \mathrm{const}_u$ that supplies it.
+
+The comonoids for $\subst$ deserve a paragraph of their own, because they
+have a reading that the comonoids for $\otimes$ do not. A comonoid for the
+substitution product in $\Poly$ is precisely a small category, by a result
+of Ahman and Uustalu~\cite{ahmanuustalu}: the positions are the objects, the
+directions at a position are the morphisms out of that object, the counit
+picks the identity at each object, and the comultiplication says where each
+morphism lands and how two of them compose. The identification is not special to $\Poly$. A comonoid for $\subst$ in
+$\Dial_L(\Sets)$ is a small category enriched in $L^{\mathrm{op}}$: the
+shape conditions give the category as before, and the predicate attaches a
+weight to each morphism, subject to
+\[
+  \gamma(u,\mathrm{id}_u) \ \sqsubseteq\ e,
+  \qquad
+  \gamma(u,\, x \cdot y) \ \sqsubseteq\ \gamma(u,x) \otimes \gamma(m_u x,\, y),
+\]
+writing $m_u x$ for the codomain of the morphism $x$ out of $u$. Both
+inequalities run this way because the counit and the comultiplication are
+morphisms out of the comonoid and the Dialectica condition lets the
+predicate only increase along a morphism, whereas enrichment asks for the
+two reverse inequalities, and that is why the base is the opposite
+lineale. This is the monomial case of the theorem of~\cite[Thm.~4.3]{djn2023}, whose enrichment
+is over an opposite for the same reason. At the trivial lineale $L=1$ the
+predicate carries nothing and both conditions hold vacuously, so what comes back is the statement of Ahman and Uustalu for monomials.
+
+Read in the other direction, with morphisms satisfying
+\[ \beta(fu,y) \sqsubseteq \alpha(u,F(u,y)), \]
+the counit and the
+comultiplication give the two reverse inequalities,
+\[
+  e \sqsubseteq \gamma(u,\mathrm{id}_u), \qquad
+  \gamma(u,x) \otimes \gamma(m_u x, y) \sqsubseteq \gamma(u, x \cdot y),
+\]
+and a comonoid for $\subst$ is a small category enriched in $L$ itself. Over
+the Lawvere quantale $([0,\infty], \geq, +, 0)$, where $\sqsubseteq$ is the
+numerical $\geq$, these say that identities weigh $0$ and that a composite
+weighs no more than its parts together, so the weights are lengths satisfying the triangle inequality along composable morphisms. The structures of Proposition~\ref{prop:comonoids} and the duoidal structure of Theorem~\ref{thm:duoidal} do not depend on the reading, since every structure map there preserves the predicate with equality; the closure of $\otimes$ is the exception, since in the reversed order it would ask for $\otimes$ to be residuated.
+
+The categories arising here have the same set of morphisms out of every
+object, since the challenges of a dialectica object do not vary with the
+witness, so what is caught is the monoids and the categories of constant
+out-degree rather than all small categories. Recovering the unrestricted
+statement asks for the challenges to depend on the witness, which is to
+leave the monomials.
+
+
+The correspondence extends to the morphisms, but not to the ones a reader
+expects. A map of $\subst$-comonoids goes forward on objects and, at each
+object, backward on the morphisms out of its image, so it is not a functor
+but a cofunctor, also called a retrofunctor. The backward direction is the one a Dialectica
+morphism has as well, which is why the two notions sit together as
+comfortably as they do, and on the enriched side the maps are enriched
+cofunctors.
+
+For ${\dagger}A$ the category is a simple one. Its objects are the witnesses
+of $A$, the morphisms out of $u$ are the words of challenges to $u$,
+composition is concatenation, and the comultiplication sends every word back
+to the same object, so there are no morphisms between distinct witnesses.
+Read as a transition system, with the objects as states and the morphisms
+out of a state as the moves available there, it is a state that no sequence
+of challenges moves away from, which is the reading of ${\dagger}$ as
+storage that survives repeated use; the enrichment records how well the
+witness withstands the sequence. For ${!}A$ the same holds with the word replaced by a multiset, so
+the record of what has been used is kept but its order is not.
+
+\section{Order and sequentiality}
+\label{sec:duoidal}
+
+Section~\ref{sec:modalities} left the two modalities side by side and unrelated. What should relate them is the statement that whatever may be
+reused in parallel may be reused in sequence: ${!}A$, which is a comonoid for $\otimes$, ought to be a comonoid for $\subst$ as well. Nothing in the definitions of the two tensors gives that, and a comonoid structure does not
+transport from one tensor to another without a map between them. The map is
+$\mathsf{ser}$, which sends $(u,v)$ to $(u,\mathrm{const}_v)$ and so makes
+the continuation ignore the challenge it is handed.
+
+The substitution connective also has an older logical motivation. In the Linear Logic Model of State (LLMS) of~\cite{correa,depaiva2014}, contexts are built with two operations: a comma, which leaves its two parts unordered, and a semicolon, which puts everything in the first part before everything in the second. A structural rule, $\mathsf{Ser}$, allows a context to be given more order while keeping the same formula occurrences. Thus the comma and semicolon generate the series-parallel orders carried by LLMS contexts.
+
+Categorically, the simplest instance of this rule is
+\[
+\mathsf{ser}_{A,B}\colon A\otimes B\longrightarrow A\subst B,
+\]
+which adds an order between two previously unordered components. More generally it gives the middle interchange
+\[
+\mathsf{int}_{A,B,C,D}\colon
+(A\subst B)\otimes(C\subst D)
+\longrightarrow
+(A\otimes C)\subst(B\otimes D),
+\]
+which resequences two ordered contexts running in parallel.
+
+Bechet, de Groote and Retoré~\cite{bechet} show that the inclusion of one
+series-parallel order in another is completely axiomatised and, once the
+two constructors share a unit and the comma is commutative and
+associative, generated by the middle interchange alone. The orders in
+question are the least class containing the point and closed under
+disjoint union and ordinal sum, which is what the comma and the semicolon
+of LLMS build. So the map to ask of a model is $\mathsf{int}$ rather than $\mathsf{ser}$, since
+$\mathsf{ser}$ and the two weak distributivities are instances of it, the first with
+$B$ and $C$ taken to be $I$, and one natural transformation is the whole
+of what the order costs. Both maps are already carried by the Dialectica
+construction.
+
+
+
+\begin{proposition}
+\label{prop:serint}
+There are morphisms in $\Dial_L(\Sets)$, natural in all arguments,
+\[
+  \mathsf{ser}_{A,B} \colon A \otimes B \longrightarrow A \subst B,
+  \qquad
+  \mathsf{int}_{A,B,C,D} \colon (A \subst B) \otimes (C \subst D)
+  \longrightarrow (A \otimes C) \subst (B \otimes D).
+\]
+\end{proposition}
+
+\begin{proof}
+For $\mathsf{ser}$, send the witness $(u,v)$ to $(u, \mathrm{const}_v)$ and
+a challenge $(x,y)$ to itself; the two predicates are then literally the
+same element $\alpha(u,x) \otimes \beta(v,y)$ of $L$. For $\mathsf{int}$,
+send the witness $\bigl((u,\varphi),(w,\psi)\bigr)$ to $\bigl((u,w),\
+(x,z) \mapsto (\varphi x, \psi z)\bigr)$ and a challenge $((x,z),(y,t))$ to
+$((x,y),(z,t))$; both predicates evaluate to $\alpha(u,x) \otimes
+\beta(\varphi x,y) \otimes \gamma(w,z) \otimes \delta(\psi z,t)$, up to the
+commutativity of $\otimes$ in $L$. For naturality, let morphisms be given in
+each argument. Both composites around the square have the same map on
+witnesses, since in either order a witness is relabelled by the given
+forward maps and then paired or curried; and the same map on challenges,
+since in either order a challenge is permuted and then carried back by the
+given backward maps. Two morphisms of $\Dial_L(\Sets)$ with the same two
+components are equal.
+\end{proof}
+
+\begin{theorem}
+\label{thm:duoidal}
+$\bigl(\Dial_L(\Sets), I, \otimes, \subst\bigr)$ is a normal duoidal
+category: a symmetric monoidal  structure $(\otimes, I)$ and a
+second monoidal structure $(\subst, I)$ on the same unit, related by the
+monoidal natural transformation $\mathsf{int}$.
+\end{theorem}
+
+\begin{proof}
+Theorem~\ref{thm:closure} gives the first tensor with its unit and its
+closure, Proposition~\ref{prop:subst} gives the second with the same unit,
+and Proposition~\ref{prop:serint} gives the interchange map. Four
+coherence conditions remain, two of associativity and two of units. The
+first says that the two routes from $((A \subst B) \otimes (C \subst D))
+\otimes (E \subst F)$ to $(A \otimes C \otimes E) \subst (B \otimes D
+\otimes F)$, one applying $\mathsf{int}$ to the left pair first and the
+other to the right pair first, agree once the associativity of $\otimes$
+is inserted. The second says the same for $\subst$: the two routes from
+$((A \subst B) \subst C) \otimes ((A' \subst B') \subst C')$ to $((A
+\otimes A') \subst (B \otimes B')) \subst (C \otimes C')$ agree once the
+associativity of $\subst$ is inserted. The two unit conditions are the
+cases of $\mathsf{int}$ in which a whole row or a whole column is the
+unit, and each asserts that the resulting map is the one the unit
+isomorphisms already give. The definition also asks for maps $I \otimes I
+\to I$ and $I \to I \subst I$ making $I$ a monoid for $\otimes$ and a
+comonoid for $\subst$, and here both are identities, all three objects
+being $(1,1,e)$ since $e \otimes e = e$, so these conditions hold
+trivially. Normality is the statement that the comparison map from the
+unit of $\otimes$ to the unit of $\subst$ is an isomorphism, and here the
+two units are the same object $I$ and the comparison is the identity.
+
+Each of the four is an equality between two morphisms of
+$\Dial_L(\Sets)$. On witnesses and on challenges both sides are built by
+pairing, projection and currying out of the same data, and so agree as
+maps of sets; the predicate at corresponding arguments is on both sides
+the same $\otimes$-product of the same values of $L$, up to the
+associativity and commutativity of $\otimes$. Since a morphism here is
+determined by its two components, the two sides are equal in each case.
+Taking $B$ and $C$ to be $I$ in $\mathsf{int}$, and using the unit
+isomorphisms, gives $\mathsf{ser}$.
+\end{proof}
+
+\begin{corollary}
+\label{cor:transfer}
+Every comonoid for $\otimes$ in $\Dial_L(\Sets)$ is a comonoid for $\subst$,
+with the same counit and with comultiplication $C \to C \otimes C
+\xrightarrow{\ \mathsf{ser}\ } C \subst C$. In particular ${!}A$ is a
+comonoid for $\subst$, its comultiplication sending $u$ to
+$(u,\mathrm{const}_u)$ and adding multisets backwards.
+\end{corollary}
+
+\begin{proof}
+The counit is available because the two tensors share the unit $I$, so the
+counit $C \to I$ of the $\otimes$-comonoid serves unchanged. For
+coassociativity, both ways round the square send a witness of $C$ to the
+same triple, since $\mathsf{ser}$ leaves the witness of each component
+untouched and only converts a pair into a rule ignoring its challenge, and
+carry a challenge back by the same composite, since $\mathsf{ser}$ is the
+identity on challenges; the predicate conditions were already checked for
+the $\otimes$-comonoid and for $\mathsf{ser}$. For ${!}A$ the composite is
+the map displayed in the statement.
+\end{proof}
+
+This discharges the debt of Section~\ref{sec:modalities}, and it is what an
+LLMS-category has to require of a model by hand: there the transfer is
+imposed, by asking for a monic $\mathsf{ser}$ that makes ${!}A$ a comonoid
+for ``before'', and here it comes with the axioms.
+
+
+\section{Conclusions}
+A Dialectica object has a shape and a predicate, and the comparison with
+polynomial functors separates them. The shape records the witnesses, the
+challenges and the ways one may depend on the other; the predicate records which witness withstands which challenge. 
+The functor $|{-}| \colon\Dial(\Sets) \to \Polymo$ keeps the shape and forgets the predicate, and it is faithful without being full, which is the precise sense in which the polynomial is what remains visible of a proposition.
+ 
+All the interesting connectives that $\Poly$ carries on monomials were
+already Dialectica connectives more than 30 years ago. They come from one piece of work, the thesis~\cite{depaiva1991}, and from the two papers that preceded it~\cite{depaiva1989:AMS,ctcs1989}: two constructions, two categories, each monoidal closed in its own right, each connective given with its predicate as part of a model of linear logic. Table~\ref{tab:connectives} is the
+summary of the comparison. Read across a row and one sees a connective, its witnesses and its challenges, and then the name the polynomial literature has for the shape that is left when the predicate is dropped.
+ 
+Substitution is the row that looks like an exception, but it is not one. The
+operation is old on both sides: it is composition of polynomials, and on the
+Dialectica side it was within reach from the start. It was set aside because
+the tensors were being kept commutative, and nothing in a model of
+intuitionistic linear logic asked for a tensor that was not. What asks for
+one is a calculus with ordered contexts, and that is what gives the
+connective its reading here. A witness of $A\subst B$ answers a challenge to $A$ with the witness of $B$ to be confronted next, and the two predicates are combined in the order the play imposes. The connective was implied by the constructions before it was written down, since the passage from no dependence $X\times Y$ to dependence on both
+sides $X^{V}\times Y^{U}$ already ran through them in the challenge coordinate, and negation puts the same passage in the witness coordinate. Once $\subst$ is there, ${\dagger}$ is its comonoid and the passage from reuse in parallel to reuse in sequence is a consequence rather than an assumption, showcasing old work of Bechet-de Groote-Retor\'e as well.
+ 
+What none of the polynomial vocabulary can say is which witness withstands which challenge, and that is what makes a proposition out of a pattern of interaction. The lesson is not that Dialectica constructions can be replaced by polynomial ones. It is that the polynomial exposes one component of a structure Dialectica has had from the beginning, and exposing it makes the patterns of dependence easier to recognise and to organise. What it cannot
+do is tell two propositions apart when they share an interaction pattern and differ in their predicates.
+
+
+Two companion notes take up what is left out here. One asks what a lens
+obliged to respect a predicate can do that a plain lens cannot, and is
+written for the bidirectional-transformations community. The other asks what
+has to be required of a monad on the challenge coordinate, and which
+functional interpretations the answer then covers.
+
+\begin{thebibliography}{9}
+
+\bibitem{blass}
+A.~Blass.
+\newblock Questions and answers --- a category arising in linear logic,
+complexity theory and set theory.
+\newblock Preprint, 1993; in \emph{Advances in Linear Logic}, London Math.
+Soc.\ Lecture Notes 222, pages 61--81, 1995.
+
+\bibitem{bechet}
+D.~Bechet, Ph.~de Groote and C.~Retor\'e.
+\newblock A complete axiomatisation for the inclusion of series-parallel
+partial orders.
+\newblock In \emph{RTA}, Sitges, 1997.
+
+\bibitem{containers}
+M.~Abbott, T.~Altenkirch and N.~Ghani.
+\newblock Containers: constructing strictly positive types.
+\newblock \emph{Theoretical Computer Science}, 342(1):3--27, 2005.
+
+\bibitem{depaiva1989:AMS}
+V.~de Paiva.
+\newblock The Dialectica categories.
+\newblock In \emph{Categories in Computer Science and Logic}, Contemporary
+Mathematics 92, American Mathematical Society, 1989.
+
+\bibitem{ahmanuustalu}
+D.~Ahman and T.~Uustalu.
+\newblock Directed containers as categories.
+\newblock In \emph{MSFP}, 2016.
+
+\bibitem{correa}
+M.~da S.~Corr\^ea, E.~H.~Haeusler and V.~de Paiva.
+\newblock A dialectica model of state.
+\newblock In \emph{CATS'96}, Melbourne, 1996.
+
+\bibitem{depaiva2014}
+V.~de Paiva.
+\newblock Linear logic model of state revisited.
+\newblock \emph{Logic Journal of the IGPL}, 22(5):791--804, 2014.
+
+\bibitem{djn2023}
+J.~Dorta, S.~Jarvis and N.~Niu.
+\newblock Monoidal structures on generalized polynomial categories.
+\newblock In \emph{Applied Category Theory 2023}, EPTCS 397, pages 84--97,
+2023.
+
+\bibitem{ctcs1989}
+V.~de Paiva.
+\newblock A dialectica-like model of linear logic.
+\newblock In \emph{Category Theory and Computer Science}, LNCS 389, pages
+341--356, 1989.
+
+\bibitem{depaiva1991}
+V.~de Paiva.
+\newblock \emph{The Dialectica Categories}.
+\newblock PhD thesis, University of Cambridge; Computer Laboratory Technical
+Report 213, 1991.
+
+\bibitem{niuspivak}
+N.~Niu and D.~I.~Spivak.
+\newblock \emph{Polynomial Functors: A Mathematical Theory of Interaction}.
+\newblock Cambridge University Press, 2025.
+
+\bibitem{spivaksummary}
+D.~I.~Spivak.
+\newblock A reference for categorical structures on $\mathbf{Poly}$.
+\newblock arXiv:2202.00534.
+
+\bibitem{shapirospivak}
+B.~T.~Shapiro and D.~I.~Spivak.
+\newblock Duoidal structures for compositional dependence.
+\newblock arXiv:2210.01962.
+
+\end{thebibliography}
+
+\end{document}

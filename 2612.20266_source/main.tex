@@ -1,0 +1,1967 @@
+\documentclass[a4paper,USenglish,cleveref,autoref,thm-restate,numberwithinsect]{lipics-v2021}
+
+%% ADDITIONAL PACKAGES 
+%==============================================================================
+% A package for drawing commutative diagrams exported from https://q.uiver.app.
+%
+% This package is currently a wrapper around the `tikz-cd` package, importing necessary TikZ
+% libraries, and defining a new TikZ style for curves of a fixed height.
+%
+% Version: 1.2.0
+% Authors:
+% - varkor (https://github.com/varkor)
+% - AndréC (https://tex.stackexchange.com/users/138900/andr%C3%A9c)
+\usepackage{tikz}
+\usepackage{tikz-cd}
+\usetikzlibrary{calc, arrows.meta} % Required for Quiver's math paths and arrowheads
+
+\usepackage{todonotes,url}
+
+\tikzset{
+  curve/.style={
+    settings={#1},
+    to path={
+      (\tikztostart)
+      .. controls ($(\tikztostart)!\qvr{pos}!(\tikztotarget)!\qvr{height}!270:(\tikztotarget)$)
+      and ($(\tikztostart)!1-\qvr{pos}!(\tikztotarget)!\qvr{height}!270:(\tikztotarget)$)
+      .. (\tikztotarget)\tikztonodes
+    }
+  },
+  settings/.code={
+    \tikzset{quiver/.cd,#1}%
+    \def\qvr##1{\pgfkeysvalueof{/tikz/quiver/##1}}% <-- Safely renamed to \qvr
+  },
+  quiver/.cd,
+  pos/.initial=0.35,
+  height/.initial=0
+}
+%==============================================================================
+
+\usepackage{bbold}
+
+%% ADDED STUFF
+
+% End examples with a hollow triangle, matching LIPIcs claimproof style
+\usepackage{etoolbox}
+\AtBeginEnvironment{example}{%
+  \pushQED{\qed}\renewcommand{\qedsymbol}{$\lhd$}}
+\AtEndEnvironment{example}{\popQED}
+
+% Run-in paragraph headings (LIPIcs' \paragraph breaks the line)
+\newcommand{\runinhead}[1]{\par\smallskip\noindent\textbf{#1}\enspace}
+
+% \DeclareMathOperator macros
+\DeclareMathOperator{\subobj}{Sub}
+\DeclareMathOperator{\hmo}{Hom}
+\DeclareMathOperator{\dom}{dom}
+\DeclareMathOperator{\cod}{cod}
+\newcommand{\wand}{\mathrel{-\!\!\ast}}
+
+\bibliographystyle{plainurl}
+
+\title{Contract Topoi for Compositional Design}
+
+\author{Andrew Y. Kang}{University of Michigan, Ann Arbor, MI, USA}{aykang@umich.edu}{https://orcid.org/0000-0003-2219-6203}{}
+
+\author{Inigo Incer}{University of Michigan, Ann Arbor, MI, USA}{iir@umich.edu}{https://orcid.org/0000-0001-7933-692X}{}
+
+\authorrunning{A. Y. Kang and I. Incer}
+
+\Copyright{Andrew Y. Kang and Inigo Incer}
+
+\ccsdesc[500]{Theory of computation~Logic and verification}
+\ccsdesc[500]{Theory of computation~Categorical semantics}
+\ccsdesc[500]{Computer systems organization~Embedded and cyber-physical systems}
+
+\keywords{Assume-guarantee contracts, Topos theory, Compositional design, Intuitionistic logic, Bunched implications}
+
+% \acknowledgements{TODO}
+
+%% Submission settings: hide the LIPIcs series/volume information.
+\hideLIPIcs
+%% Uncomment to remove line numbers (keep them for review).
+\nolinenumbers
+
+\begin{document}
+
+\maketitle
+
+%{\renewcommand\thefootnote{}\NoHyper\footnotetext{Authors are listed alphabetically. Andrew Y. Kang is the student investigator and primary author. Inigo Incer is the principal investigator and corresponding author.}\endNoHyper}
+
+\begin{abstract}
+  Assume-guarantee contracts are specifications used in the compositional design of engineering systems. Their algebraic theory arises canonically through the universal property of an adjunction and, as we observe, provides a model of the logic of Bunched Implications (BI), but is restricted to properties expressible in classical logic. In this paper, we lift the algebra of contracts to topoi, mathematical structures that provide semantics for a broad range of logics. We show that, in the arrow topos of any topos, the subobjects of each identity arrow form a Sierpi\'nski algebra, which carries analogues of contract composition and quotient that make it a BI algebra, as well as of contract merging, and, exactly when the subobject algebras of the original topos are bi-Heyting, contract separation. In the Boolean case, this algebra is isomorphic to a contract algebra and these analogues coincide with the contract operations. Consequently, the arrow topos of every Boolean topos is a contract topos over it, and this contract topos is a Stone (or De Morgan) topos.
+\end{abstract}
+
+\section{Introduction}
+%
+The logic of Bunched Implications (BI) \cite{OHearn_BI, Pym_OnBunched} extends intuitionistic logic with a multiplicative conjunction $\ast$ and its residual $\mathrel{-\!\!\ast}$. Its algebraic models, BI algebras, are Heyting algebras equipped with the structure of a commutative residuated monoid \cite{Docherty_BunchedLogics}. BI is best known through its interpretation as a logic of resources, which underlies separation logic \cite{Ishtiaq_BIAssertion, Reynolds_SeparationLogic} and, through it, static analysis tools deployed in industry \cite{OHearn_SeparationLogic}. This interpretation extends to higher-order separation logic, whose categorical models are given by BI hyperdoctrines \cite{Biering_BIHyperdoctrines}.
+
+Assume-guarantee contracts, which originated in systems engineering, provide a model of BI distinct from that of resources (Proposition~\ref{prop:contracts-are-bi}), in which $\ast$ composes the specifications of components and $\wand$ computes the specification of a missing component (Example \ref{ex:contract}). Drawing on a long line of work in computer science \cite{Abadi_ComposingSpecs, deAlfaro_InterfaceAutomata, Floyd_Meanings, Hoare_Axiomatic, Lamport_SimpleApproach, Meyer_DesignByContract}, control theory \cite{Willems_Dissipative, Zames_SmallGain}, and systems engineering \cite{Damm_RichComponents}, contracts were introduced by Benveniste et al.\ in the 2000s \cite{Benveniste_ContractSpecs} to formalize component datasheets. Contracts---pairs $(a, g)$ consisting of the \emph{assumptions} a component makes on its environment and the \emph{guarantees} it provides when those assumptions hold---have become an increasingly standard framework for compositional system
+design \cite{Benveniste_ContractsForSystemDesign, Graebener_CPS} because they: 
+%
+\begin{itemize}
+  \item give a precise form to the system-level reasoning that engineers already practice; and 
+  \item provide computationally tractable operations \cite{Incer_Pacti} that enable system-level analysis from component specifications \cite{Incer_Thesis}, for example in aerospace design \cite{Rouquette_Aero} and fault diagnosis~\cite{Graebener_CPS}. 
+\end{itemize}
+%
+Recent work has shown that contracts form a well-behaved algebra \cite{Incer_Thesis, Incer_TensorProducts}, and that this algebra is a natural construction arising through the universal property of an adjunction \cite{Incer_StoneAlgebra}. This latter result suggests that the algebra of contracts is a canonical formalization of assume-guarantee reasoning, and thus motivates its generalization beyond the classical logic setting in which it was originally developed.
+
+One domain in which such a generalization would be of interest is topos theory. This theory originated in algebraic geometry and logic \cite{SGA4_Topos, Lawvere_QuantifiersSheaves, Tierney_SheafTheory}, but has since been shown to provide alternatives to standard set-theoretic foundations of mathematics \cite{McLarty_ElementaryCategories}. At a high level, a topos is a category that generalizes the category of sets: it has products, exponentials, and subobjects, but possesses an internal logic that can be intuitionistic rather than classical. Topoi have found substantial applications in logic \cite{Bunge_ToposLogic} due to their ability to encode both syntax and semantics. Notably, topoi and their higher-dimensional analogues can model higher-order modal logic \cite{Awodey_ModalTopos}, temporal logics \cite{Schultz_TemporalTypeTheory}, and even homotopy type theory \cite{Riehl_InfinityTopos}. Since the existing theory of contracts was developed over Boolean algebras \cite{Incer_StoneAlgebra} and therefore only for classical propositional logic, lifting it into topos theory would be a natural first step in making assume-guarantee reasoning available across this broad range of logics. 
+
+The main contribution of this paper is to carry out this lifting. The key observation is that the contract algebra built from the subobjects of any object in a Boolean topos is precisely the subobject algebra of its identity arrow in the arrow topos. Neither the existing theory of contracts nor that of topoi suggests this connection on its own: contracts have so far been studied only over Boolean algebras, while subobjects in the arrow topos have not, to our knowledge, been considered as algebras of specifications.
+
+\runinhead{Contributions.} Concretely, our results are as follows.
+%
+\begin{itemize}
+  \item We observe that contract algebras are BI algebras, with composition and quotient as the multiplicative conjunction and its residual (Proposition~\ref{prop:contracts-are-bi}).
+  \item We describe the subobject classifier of $\mathcal{C}^{\to}$ as the internal order $\Sigma \rightarrowtail \Omega \times \Omega$ on $\Omega$, an internal Sierpi\'nski algebra (Lemma~\ref{lem:classifiers} and Remark~\ref{rem:sigma-order}), and deduce that for every object $d$ of every topos $\mathcal{C}$, the subobjects of $1_d$ in $\mathcal{C}^{\to}$ form the Sierpi\'nski algebra $\mathrm{S}(\subobj(d))$ (Lemma~\ref{lem:contract-bijection}). This is the general form of the key observation above: when $\mathcal{C}$ is Boolean, $\mathrm{S}(\subobj(d)) \cong \mathrm{C}(\subobj(d))$ (Proposition~\ref{prop:sierpinski-iso}).
+  \item Extending the first observation to an arbitrary topos, we identify analogues of the four contract operations on $\subobj(1_d)$: composition and quotient make it a BI algebra, merging makes it a commutative monoid, and separation exists if and only if $\subobj(d)$ is bi-Heyting (Theorem~\ref{thm:arrow-bi} and Corollary~\ref{cor:iff-biheyting}).
+  \item We define contract topoi (Definition~\ref{def:contract-topos}) and show that the arrow topos of every Boolean topos is a contract topos over it (Theorem~\ref{thm:contract-topos}), in which the analogues above coincide with the contract operations (Theorem~\ref{thm:arrow-bi}), and which is moreover a Stone topos (Theorem~\ref{thm:stone-topos}).
+  \item We propose Sierpi\'nski algebras as a generalization of contract algebras to intuitionistic logic, show that the construction is functorial, and interpret it as a form of blame-guarantee reasoning (Section~\ref{sec:conclusion}).
+\end{itemize}
+%
+\runinhead{Related work.} Our work lies at the meeting point of three lines of research. First, contracts are widely used in deductive and runtime program verification~\cite{Ahrendt_KeYBook, Hahnle_DeductiveVerification, Kirchner_FramaC, Leucker_RuntimeVerification}, reactive synthesis~\cite{Alur_PatternRefinement, Dewes_CompositionalSynthesis}, systems engineering~\cite{Blohm_ProbabilisticContracts, Cimatti_ContractsRefinement, Nuzzo_PlatformBasedDesign}, and control theory~\cite{Besselink_DrivingVariable, Saoud_ContinuousTimeAG}. The algebra of assume-guarantee contracts, surveyed in~\cite{Benveniste_ContractsForSystemDesign} and developed in~\cite{Incer_Thesis, Incer_StoneAlgebra, Incer_TensorProducts}, arises from an adjunction between Boolean algebras and a subcategory of Stone algebras; like related assume-guarantee frameworks such as interface automata~\cite{deAlfaro_InterfaceAutomata} and the composition principle of Abadi and Lamport~\cite{Abadi_ComposingSpecs}, it is classical. Second, BI has recently been given readings in which the multiplicatives express conditional independence~\cite{Bao_BunchedConditional} or the separability of quantum states~\cite{Zhou_QuantumBI}; Sierpi\'nski algebras give one in which they compose and decompose specifications, extending the BI model of contracts (Proposition~\ref{prop:contracts-are-bi}) beyond the Boolean case (Theorem~\ref{thm:arrow-bi}). Finally, the arrow category of a topos is its Artin gluing along the identity functor, which for $\mathbf{Set}$ yields the Sierpi\'nski topos~\cite{Johnstone_Elephant}; gluing is a standard tool in the metatheory of type theory~\cite{Sterling_Normalization}, and sheaf topoi have been used to model independence in verification~\cite{Simpson_SheafLogic}. In this last respect, our novelty lies not in the topos structure of $\mathcal{C}^{\to}$, but in its connection to contracts.
+%
+\runinhead{Outline.}
+%
+Section~\ref{sec:prelim} reviews the relevant classes of algebras, assume-guarantee contracts and their operations, and elementary topoi, introducing Sierpi\'nski algebras and observing that contract algebras are BI algebras along the way. Section~\ref{sec:arrow-cat} then constructs the arrow topos $\mathcal{C}^{\to}$ and its canonical functors directly, recording the explicit structure on which the rest of the paper relies. Section~\ref{sec:contract-topoi} utilizes this structure to define contract topoi and prove our main results. Finally, Section~\ref{sec:conclusion} discusses Sierpi\'nski algebras as a generalization of contracts to intuitionistic~logic.
+%
+\section{Preliminaries} \label{sec:prelim}
+This section reviews Boolean, Heyting, Stone, and BI algebras, assume-guarantee (AG) contracts, and elementary topoi. Along the way, we introduce Sierpi\'nski algebras and observe that contract algebras are BI algebras (Proposition~\ref{prop:contracts-are-bi}).
+
+\emph{Notation.}
+For algebraic logic, we write $\land$, $\lor$, $\rightarrow$, and $\neg$ for meet, join, implication, and pseudocomplement, $\top$ and $\bot$ for the greatest and least elements, and $\setminus$ for the co-Heyting difference when it exists. Contracts are written $(a, g)$ (assumptions, guarantees), while elements of Sierpi\'nski algebras are written $(b, g)$ (blame, guarantees).
+In a category, lowercase Latin letters $a, b, c, d, x, y, z$ denote objects and $f, g, h$ denote arrows; $1_d$ is the identity on $d$, $\mathbb{1}$ and $\mathbb{0}$ are the terminal and initial objects, and $!_d \colon d \to \mathbb{1}$ is the unique arrow. We write $\langle -, - \rangle$ and $\pi_1, \pi_2$ for pairing and projections, $y^x$ and $\mathrm{ev}_{y^x}$ for exponentials and evaluation, and $\top \colon \mathbb{1} \to \Omega$ for the subobject classifier. We write $\cong$ for isomorphism of objects and $\simeq$ for isomorphism of subobjects.
+The letters $\alpha, \beta, \gamma$ denote monomorphisms representing subobjects, and we often identify a subobject with its domain, writing $a$ for $\alpha \colon a \rightarrowtail d$. Operations in $\mathrm{Sub}(d)$ are written $\cap$, $\cup$, $\Rightarrow$, and $-$ to distinguish them from our notation for algebraic logic. We write $\chi_\alpha$ for the characteristic arrow of $\alpha$ and $f^*\beta$ for the inverse image of $\beta$ along $f$. 
+
+\subsection{Algebraic Logic}
+
+We introduce four classes of algebras corresponding to the algebraic semantics of four distinct propositional logics: Boolean algebras for classical logic, Heyting algebras for intuitionistic logic, Stone algebras for the logic of the weak excluded middle ($\neg p \lor \neg\neg p$), and BI algebras for the logic of Bunched Implications.
+%
+\begin{definition} \label{def:boolean-algebra}
+  A \emph{Boolean algebra} $(B, \land, \lor, \top, \bot)$ is a bounded distributive lattice equipped with a unary operation $\neg$ such that
+  %
+  \begin{displaymath}
+    x \land \neg x = \bot
+    \quad\text{and}\quad
+    x \lor \neg x = \top
+  \end{displaymath}
+  %
+  for all $x \in B$. We call $\neg x$ the \emph{complement} of $x$.
+\end{definition}
+%
+\begin{definition} \label{def:heyting-algebra}
+  A \emph{Heyting algebra} $(H, \land, \lor, \top, \bot)$ is a bounded lattice  equipped with a binary operation $\rightarrow$ such that
+  %
+  \begin{displaymath}
+    x \land y \le z \iff x \le y \rightarrow z
+  \end{displaymath}
+  %
+  for all $x, y, z \in H$. The pseudocomplement of $x \in H$ is $\neg x = x \rightarrow \bot$.
+
+  If, in addition, there exists a binary operation $\setminus$ such that 
+  %
+  \begin{displaymath}
+    x \setminus y \leq z \iff x \leq y \lor z,
+  \end{displaymath}
+  %
+  then we say that $H$ is a \emph{bi-Heyting algebra}.
+
+\end{definition}
+%
+\begin{definition}[\cite{Johnstone_DeMorgan}] \label{def:stone-algebra}
+  A \emph{Stone algebra} $(S, \land, \lor, \rightarrow, \top, \bot)$ is a Heyting algebra such that $\neg x \lor \neg\neg x = \top$ for all $x \in S$. 
+\end{definition}
+%
+\begin{definition}[\cite{Docherty_BunchedLogics}] \label{def:bi-algebra}
+  A \emph{BI algebra} $(A, \land, \lor, \rightarrow, \top, \bot, \ast, \wand, \top^{\ast})$ is a structure such that $(A, \land, \lor, \rightarrow, \top, \bot)$ is a Heyting algebra, $(A, \ast, \top^{\ast})$ is a commutative monoid, and $\ast$ is residuated by $\wand$:
+  %
+  \begin{displaymath}
+    x \ast y \le z \iff x \le y \wand z
+  \end{displaymath}
+  %
+  for all $x, y, z \in A$.
+\end{definition}
+%
+Note that $\top^*$ need not equal $\top$ in a BI algebra. In fact, we will have $\top^* \neq \top$ in the case of $\mathrm{C}(B)$ contract algebras over nontrivial Boolean algebras $B$.
+%
+\subsection{Assume-Guarantee Contracts}
+An AG contract can be understood as a formal specification with two parts: (i) a collection of assumptions made on the environment, and (ii) a collection of responsibilities to be satisfied when the assumptions made upon the environment are satisfied \cite{Incer_AlgebraicAspects}. 
+
+The original formulation of AG contracts was given in terms of the behavioral approach to system modeling \cite{Willems_Behavioral}. In behavioral modeling, a system is associated with a universe of behaviors $\mathfrak{B}$ in which components and properties are each defined as subsets of $\mathfrak{B}$. Components and properties are differentiated by interpretation: we view the elements of a component as corresponding to the observable behaviors that it exhibits, whereas we view the elements of a property as corresponding to behaviors that we find desirable. Given a component $M$ and a property $P$, we say that $M$ \emph{satisfies} $P$ and write $M \models P$ if $M \subseteq P$, i.e., if every behavior of $M$ is a behavior that we desire. Given two components $M$ and $M'$, we define their \emph{composition} to be $M \parallel M' = M \cap M'$, which we view as a component satisfying the constraints imposed by both its constituents. Additionally, we write $- P = \mathfrak{B} \setminus P$ for the complement of a property $P$.  
+
+An AG contract is given in a behavioral model as a pair $(A, G)$, where $A, G \subseteq \mathfrak{B}$ are properties \cite{Benveniste_ContractSpecs}. A component $E$ is said to be an \emph{environment} for the contract $(A, G)$ if $E \models A$. A component $M$ is said to be an \emph{implementation} for the contract $(A, G)$ if $M \parallel E \models G$ for every environment $E$ of $(A,G)$, i.e., if $M$ satisfies the guarantees $G$ when the assumptions $A$ are satisfied by the environment $E$. This last statement is equivalent to $M \subseteq G \cup -A$.
+
+Two contracts $(A,G)$ and $(A', G')$ are \emph{equivalent} if they have the same environments and the same implementations, i.e., if $A = A'$ and $G \cup -A = G' \cup -A'$. In particular, $(A, G)$ is equivalent to $(A, G \cup - A)$, which we say is in \emph{saturated} form. A contract $(A, G)$ is in saturated form if and only if $G = G \cup -A$, or equivalently $A \cup G = \mathfrak{B}$. Thus, by choosing the saturated contract to be the representative of its equivalence class, we can characterize all AG contracts over $\mathfrak{B}$ by the set
+%
+\begin{equation} \label{def:contract1}
+  \{ (A,G) \; | \; A, G \subseteq \mathfrak{B} \text{ and } A \cup G = \mathfrak{B} \}.
+\end{equation}
+%
+In engineering applications, the set-theoretic definition (\ref{def:contract1}) is typically not computationally tractable. Instead, properties are often represented in a language $L$ whose logical operations $\land$, $\lor$, and $\neg$ correspond to set-theoretic operations $\cap$, $\cup$, and $-$. We can view such an $L$ as a Boolean algebra, which motivates the following definition: 
+%
+\begin{definition}[{\cite[Def.~2.4]{Incer_StoneAlgebra}}] \label{def:contract-algebra1}
+  Let $B$ be a Boolean algebra. The contract algebra associated with $B$ is given by
+  %
+  \begin{displaymath}
+    \mathrm{C}(B) = \{ (a,g) \in B^{op} \times B \; | \; a \lor g = \top \}
+  \end{displaymath}
+  %
+  ordered by $(a,g) \leq (a',g')$ iff $a' \leq a$ and $g \leq g'$.
+\end{definition}
+%
+\begin{proposition} \label{prop:contract-alg-altdef}
+  Let $B$ be a Boolean algebra. The contract algebra associated with $B$ can also be given by
+  %
+  \begin{displaymath}
+    \mathrm{C}(B) = \{ (a,g) \in B^{op} \times B \; | \; \neg a \leq g \}.
+  \end{displaymath}
+  %
+\end{proposition}
+%
+\begin{proof}
+  It suffices to show that $a \lor g = \top$ iff $\neg a \leq g$. Indeed, if $\neg a \leq g$ then 
+  %
+  \begin{displaymath}
+    a \lor g \geq a \lor \neg a = \top,
+  \end{displaymath}
+  %
+  and if $a \lor g = \top$ then
+  %
+  \begin{align*}
+    g &= \bot \lor g = (a \land \neg a) \lor g \\
+    &= (a \lor g) \land (\neg a \lor g) \\
+    &= \top \land (\neg a \lor g) = \neg a \lor g. \qedhere
+  \end{align*}
+  %
+\end{proof}
+%
+We call $\mathrm{C}(B)$ a contract \emph{algebra}, and not simply the set of contracts over $B$, because $\mathrm{C}(B)$ is endowed with a collection of algebraic operations, many of which are useful in compositional system design. To begin, its order induces Heyting algebra structure:
+%
+\begin{proposition}[{\cite[Def.~1.1, Prop.~3.6]{Incer_StoneAlgebra}}] \label{prop:heyting}
+  The contract algebra $\mathrm{C}(B)$ is a Heyting algebra with $\top = (\bot,\top)$, $\bot = (\top,\bot)$, and 
+  %
+  \begin{align*}
+    (a,g) \land (a', g') &= (a \lor a', g \land g'), \\
+    (a,g) \lor (a', g') &= (a \land a', g \lor g'), \\
+    (a, g) \rightarrow (a', g') &= ((\neg a \land a') \lor (g \land \neg g'), \neg g \lor g').
+  \end{align*}
+  %
+  In particular, the pseudocomplement is $\neg (a,g) = (g, \neg g)$.
+\end{proposition}
+%
+\begin{proposition}[{\cite[Prop.~3.6]{Incer_StoneAlgebra}}] \label{prop:contracts-are-stone}
+  $\mathrm{C}(B)$ is a Stone algebra.
+\end{proposition}
+%
+Beyond this Heyting algebra structure, $\mathrm{C}(B)$ carries four further operations: 
+%
+\begin{definition}[\cite{Incer_Thesis}] \label{def:contract-operations}
+  On a contract algebra $\mathrm{C}(B)$, composition, quotient, merging, and separation are respectively defined by 
+  %
+  \begin{align*}
+    (a,g) \parallel (a',g') &= ((a \land a') \lor \neg (g \land g'), g \land g'), \\
+    (a,g) / (a',g') &= (a \land g', (a' \land g) \lor \neg (a \land g')),\\
+    (a,g) \bullet (a',g') &= (a \land a', (g \land g') \lor \neg (a \land a')), \\
+    (a,g) \div (a',g') &= ((a \land g') \lor \neg(a' \land g), a' \land g).
+  \end{align*}
+  %
+\end{definition}
+%
+We observe that the former two make $\mathrm{C}(B)$ into a BI algebra:
+%
+\begin{proposition} \label{prop:contracts-are-bi}
+  For a contract algebra $\mathrm{C}(B)$, the composition and quotient operations make $\mathrm{C}(B)$ into a BI algebra via the assignments $(a,g) \ast (a',g') = (a,g) \parallel (a',g')$, $(a',g') \wand (a,g) = (a,g) / (a',g')$, and $\top^* = (\top,\top)$. 
+\end{proposition}
+%
+\begin{proof}
+  By Proposition~\ref{prop:heyting}, $\mathrm{C}(B)$ is a Heyting algebra, and by~\cite{Incer_Thesis}, composition is a commutative monoid with unit $(\top,\top)$ that is residuated by quotient. These are precisely the conditions of Definition~\ref{def:bi-algebra}.
+\end{proof}
+%
+To our knowledge, the observation that contract algebras are BI algebras is new. To see what this reading means in practice, we consider an illustrative problem in compositional design.
+%
+\begin{example} \label{ex:contract}
+  %
+  Consider a signal chain consisting of an amplifier followed by an offset stage. A behavior is a triple $(u, v, y) \in \mathfrak{B} = \mathbb{R}^3$ recording the input signal $u$ of the amplifier, the intermediate signal $v$ that the amplifier passes to the offset stage, and the output signal $y$ of the offset stage. Properties are subsets of $\mathfrak{B}$, which form a Boolean algebra with respect to set-theoretic operations $\cap$, $\cup$, and $-$. For a predicate $\phi$ on $u$, $v$, and $y$, let us write $[\phi] = \{(u,v,y) \in \mathfrak{B} \mid \phi\}$, and consider the properties
+  %
+  \begin{align*}
+    A_1 &= [u \in [0,1]], & G_1 &= [v = 2u],\\
+    A_2 &= [v \in [0,2]], & G_2 &= [y = v + 1],\\
+    A &= [u \in [0,1]], & G &= [y = 2u + 1],
+  \end{align*}
+  %
+  and the saturated contracts
+  %
+  \begin{align*}
+    C_1 &= (A_1,\, G_1 \cup -A_1),\\
+    C_2 &= (A_2,\, G_2 \cup -A_2),\\
+    C &= (A,\, G \cup -A).
+  \end{align*}
+  %
+  Intuitively, $C_1$ specifies an amplifier with gain $2$ that is rated for inputs in $[0,1]$, $C_2$ specifies an offset stage that adds $1$ and is rated for inputs in $[0,2]$, and $C$ is the system-level specification of the whole chain.
+
+  \emph{Composition.} We have $C_1 \parallel C_2 \leq C$, i.e., the chain meets the system specification. By Definition~\ref{def:contract-operations}, the assumption of $C_1 \parallel C_2$ is
+  %
+  \begin{displaymath}
+    (A_1 \cap A_2) \cup -\bigl((G_1 \cup -A_1) \cap (G_2 \cup -A_2)\bigr),
+  \end{displaymath}
+  %
+  which contains $A$. Indeed, a behavior in $A$ either satisfies $v \in [0,2]$ and so lies in $A_1 \cap A_2$, or satisfies $v \notin [0,2]$, in which case $v \neq 2u$, so it violates the guarantee of $C_1$ and lies in the second part. Moreover, the guarantee $(G_1 \cup -A_1) \cap (G_2 \cup -A_2)$ of $C_1 \parallel C_2$ is contained in $G \cup -A$: on $A$, the first factor forces $v = 2u$, so $v \in [0,2]$ satisfies $A_2$, and the second factor then forces $y = v + 1 = 2u + 1$.
+
+  \emph{Quotient.} By Proposition~\ref{prop:contracts-are-bi}, $D \parallel C_1 \leq C$ iff $D \leq C / C_1$, so $C / C_1$ is the weakest specification for the second stage. By Definition~\ref{def:contract-operations}, and since $v = 2u$ turns $y = 2u + 1$ into $y = v + 1$,
+  %
+  \begin{displaymath}
+    C / C_1 = \bigl(A \cap G_1,\; G_2 \cup -(A \cap G_1)\bigr).
+  \end{displaymath}
+  %
+  The second stage may thus assume a valid input and a correct amplifier, and must guarantee $y = v + 1$. Indeed, $C_2 \leq C / C_1$.
+  %
+\end{example}
+%
+Example~\ref{ex:contract} used composition and quotient. The remaining two operations of Definition~\ref{def:contract-operations}, merging and separation, are their duals, obtained by exchanging the roles of assumptions and guarantees:
+%
+\begin{proposition}[\cite{Incer_Thesis}] \label{prop:reciprocal}
+  The reciprocal $(a, g)^{-1} = (g, a)$ is an order-reversing involution of $\mathrm{C}(B)$, and merging and separation are obtained from composition and quotient through it:
+  %
+  \begin{align*}
+    (a, g) \bullet (a', g') &= \bigl((a, g)^{-1} \parallel (a', g')^{-1}\bigr)^{-1},\\
+    (a, g) \div (a', g') &= \bigl((a, g)^{-1} / (a', g')^{-1}\bigr)^{-1}.
+  \end{align*}
+  %
+  In particular, $\bullet$ is a commutative monoid with unit $(\top,\top)$, and $\div$ is its dual residual:
+  %
+  \[
+    z \div y \leq x \iff z \leq x \bullet y.
+  \]
+  %
+\end{proposition}
+%
+\begin{proof}
+  The reciprocal is well-defined since $a \lor g = \top$ is symmetric in $a$ and $g$, and it reverses the order since $(a,g) \leq (a',g')$ iff $a' \leq a$ and $g \leq g'$. The two identities follow by direct computation from Definition \ref{def:contract-operations}, and the remaining properties follow from Proposition \ref{prop:contracts-are-bi} by applying the order-reversing involution.
+\end{proof}
+%
+It is worth noting that the ordering on $\mathrm{C}(B)$ is the refinement order of contract theory: $(a,g) \leq (a',g')$ means that $(a,g)$ refines $(a',g')$, i.e., it makes weaker assumptions and stronger guarantees. In fact, it is this ordering that carries the engineering interpretation of a contract in the classical setting. For computations over Heyting algebras (the general setting of topoi), it is worth considering an algebra in which both elements of the pair have the same order:
+%
+\begin{definition} \label{def:sierpinski}
+  Let $H$ be a Heyting algebra. The \emph{Sierpi\'nski algebra}
+ associated with $H$ is 
+  %
+  \begin{displaymath}
+    \mathrm{S}(H) = \{ (b,g) \in H \times H \;|\; b \leq g \}
+  \end{displaymath}
+  %
+  with ordering $(b,g) \leq (b',g')$ iff $b \leq b'$ and $g \leq g'$. 
+\end{definition}
+%
+The name \emph{Sierpi\'nski algebra} reflects the fact that $\mathrm{S}(H)$ is the algebra of monotone maps from the two-element chain to $H$, ordered pointwise. For $H = 2$, it is the three-element chain, which is isomorphic to the frame of open sets of the Sierpi\'nski space. 
+
+We will later see that $\mathrm{S}(H)$ is a Heyting algebra for every $H$ (Proposition \ref{prop:sierpinski-heyting}). In the case where $H = B$ is a Boolean algebra, this also follows from the proposition below:
+%
+\begin{proposition} \label{prop:sierpinski-iso}
+  Let $B$ be a Boolean algebra. Then there is an isomorphism of Heyting algebras $\mathrm{C}(B) \cong \mathrm{S}(B)$ given by the mapping 
+  %
+  \begin{displaymath}
+    (a,g) \mapsto (\neg a, g).
+  \end{displaymath}
+  %
+\end{proposition}
+%
+\begin{proof}
+  By Proposition \ref{prop:contract-alg-altdef}, $(a,g) \in \mathrm{C}(B)$ iff $\neg a \leq g$ iff $(\neg a, g) \in \mathrm{S}(B)$, so this mapping is well-defined. As such, since $\neg$ is an order-reversing involution, it is easy to see that this map is an order isomorphism and therefore a Heyting algebra isomorphism.
+\end{proof}
+%
+
+\subsection{Elementary Topoi}
+%
+Elementary topoi, introduced by Lawvere and Tierney around 1970 \cite{Lawvere_QuantifiersSheaves, Tierney_SheafTheory}, are a natural generalization of $\mathbf{Set}$ in category theory. Formally, a topos is defined as a category satisfying one of several equivalent collections of properties (we follow \cite{Goldblatt_Topoi}): 
+%
+\begin{definition}[\cite{Goldblatt_Topoi}] \label{def:topos}
+  A \emph{topos} is a cartesian closed category $\mathcal{C}$ with finite limits, finite colimits, and a subobject classifier.
+\end{definition}
+%
+\begin{proposition}[{\cite[\S4.3]{Goldblatt_Topoi}}] \label{prop:topos-altdef}
+  A category $\mathcal{C}$ is a topos if and only if it has a terminal object, pullbacks, exponentials, and a subobject classifier.
+\end{proposition}
+%
+The primary mathematical object of interest in a topos is the \emph{subobject}, which can be understood as the category-theoretic generalization of the notion of a subset: 
+%
+\begin{definition}[\cite{Goldblatt_Topoi}] \label{def:subobject}
+  A subobject of a $\mathcal{C}$-object $d$ is a monic arrow $\alpha : a \rightarrow d$ with codomain $d$. Given two subobjects $\alpha : a \rightarrow d$ and $\beta : b \rightarrow d$, we put $\alpha \subseteq \beta$ iff there is an arrow $\imath : a \rightarrow b$ such that $\beta \circ \imath = \alpha$, i.e., the following diagram
+  %
+  % https://q.uiver.app/#q=WzAsMyxbMCwwLCJhIl0sWzEsMCwiZCJdLFswLDEsImIiXSxbMCwyLCJcXGltYXRoIiwyXSxbMCwxLCJcXGFscGhhIiwwLHsic3R5bGUiOnsidGFpbCI6eyJuYW1lIjoibW9ubyJ9fX1dLFsyLDEsIlxcYmV0YSIsMix7InN0eWxlIjp7InRhaWwiOnsibmFtZSI6Im1vbm8ifX19XV0=
+  \[\begin{tikzcd}
+    a & d \\
+    b
+    \arrow["\alpha", tail, from=1-1, to=1-2]
+    \arrow["\imath"', from=1-1, to=2-1]
+    \arrow["\beta"', tail, from=2-1, to=1-2]
+  \end{tikzcd}\]
+  %
+  commutes. Moreover, if $\imath : a \rightarrow b$ is an isomorphism, then we say that $\alpha$ and $\beta$ are isomorphic subobjects and write $\alpha \simeq \beta$. 
+\end{definition}
+%
+In $\mathbf{Set}$, the subsets of each $\mathbf{Set}$-object form a Boolean algebra with respect to the standard set-theoretic operations $\cup$, $\cap$, and $-$. Analogously, the subobjects of an object of a topos form a Heyting algebra with respect to operations $\cup$, $\cap$, and $\Rightarrow$.
+%
+\begin{proposition}[\cite{Goldblatt_Topoi}]
+  The relation $\alpha \subseteq \beta$ given in Definition~\ref{def:subobject} is a partial order up to isomorphic subobjects (i.e., if $\alpha \subseteq \beta$ and $\beta \subseteq \alpha$, then $\alpha \simeq \beta$).
+\end{proposition}
+%
+\begin{proposition}[\cite{Goldblatt_Topoi}] \label{prop:subobj-is-heyting}
+  Let $\subobj(d)$ denote the subobjects of a $\mathcal{C}$-object $d$ up to subobject isomorphism. Then $\subobj(d)$ forms a Heyting algebra. That is, for any two subobjects $\alpha : a \rightarrow d$ and $\beta : b \rightarrow d$, there exist subobjects 
+  %
+  % https://q.uiver.app/#q=WzAsNixbMCwwLCJhIFxcY2FwIGIiXSxbMSwwLCJkIl0sWzIsMCwiYSBcXGN1cCBiIl0sWzMsMCwiZCJdLFs0LDAsImEgXFxSaWdodGFycm93IGIiXSxbNSwwLCJkIl0sWzAsMSwiXFxhbHBoYSBcXGNhcCBcXGJldGEiLDAseyJzdHlsZSI6eyJ0YWlsIjp7Im5hbWUiOiJtb25vIn19fV0sWzIsMywiXFxhbHBoYSBcXGN1cCBcXGJldGEiLDAseyJzdHlsZSI6eyJ0YWlsIjp7Im5hbWUiOiJtb25vIn19fV0sWzQsNSwiXFxhbHBoYSBcXFJpZ2h0YXJyb3cgXFxiZXRhIiwwLHsic3R5bGUiOnsidGFpbCI6eyJuYW1lIjoibW9ubyJ9fX1dXQ==
+  \[\begin{tikzcd}
+    {a \cap b} & d & {a \cup b} & d & {a \Rightarrow b} & d
+    \arrow["{\alpha \cap \beta}", tail, from=1-1, to=1-2]
+    \arrow["{\alpha \cup \beta}", tail, from=1-3, to=1-4]
+    \arrow["{\alpha \Rightarrow \beta}", tail, from=1-5, to=1-6]
+  \end{tikzcd}\]
+  %
+  corresponding respectively to the meet, join, and relative pseudocomplement of $\alpha$ and $\beta$. 
+  %
+\end{proposition}
+%
+\begin{proposition}[\cite{Goldblatt_Topoi}] \label{prop:subobj-heyting}
+  Given two subobjects $\alpha : a \rightarrow d$ and $\beta : b \rightarrow d$, their meet can be computed by the pullback
+  %
+  % https://q.uiver.app/#q=WzAsNCxbMCwwLCJhIFxcY2FwIGIiXSxbMiwwLCJiIl0sWzIsMiwiZCJdLFswLDIsImEiXSxbMywyLCJcXGFscGhhIiwyLHsic3R5bGUiOnsidGFpbCI6eyJuYW1lIjoibW9ubyJ9fX1dLFsxLDIsIlxcYmV0YSIsMCx7InN0eWxlIjp7InRhaWwiOnsibmFtZSI6Im1vbm8ifX19XSxbMCwxXSxbMCwzXSxbMCwyLCJcXGFscGhhIFxcY2FwIFxcYmV0YSIsMCx7InN0eWxlIjp7InRhaWwiOnsibmFtZSI6Im1vbm8ifX19XV0=
+  \[\begin{tikzcd}
+    {a \cap b} && b \\
+    \\
+    a && d
+    \arrow[from=1-1, to=1-3]
+    \arrow[from=1-1, to=3-1]
+    \arrow["{\alpha \cap \beta}", tail, from=1-1, to=3-3]
+    \arrow["\beta", tail, from=1-3, to=3-3]
+    \arrow["\alpha"', tail, from=3-1, to=3-3]
+  \end{tikzcd}\]
+  %
+  and their join by the epi-monic factorization 
+  %
+  % https://q.uiver.app/#q=WzAsMyxbMCwwLCJhICsgYiJdLFsyLDAsImQiXSxbMSwxLCJhIFxcY3VwIGIiXSxbMCwxLCJbXFxhbHBoYSwgXFxiZXRhXSJdLFswLDIsIiIsMCx7InN0eWxlIjp7ImhlYWQiOnsibmFtZSI6ImVwaSJ9fX1dLFsyLDEsIlxcYWxwaGEgXFxjdXAgXFxiZXRhIiwyLHsic3R5bGUiOnsidGFpbCI6eyJuYW1lIjoibW9ubyJ9fX1dXQ==
+  \[\begin{tikzcd}
+    {a + b} && d \\
+    & {a \cup b}
+    \arrow["{[\alpha, \beta]}", from=1-1, to=1-3]
+    \arrow[two heads, from=1-1, to=2-2]
+    \arrow["{\alpha \cup \beta}"', tail, from=2-2, to=1-3]
+  \end{tikzcd}\]
+  %
+\end{proposition}
+%
+The above presentation of subobjects is considered \emph{external} to the extent that it refers to a set of equivalence classes $\subobj(d)$ that might not exist as an object of $\mathcal{C}$. This motivates the requirement of a \emph{subobject classifier}, which provides an \emph{internal} representation for the data of subobjects.
+%
+\begin{definition}[\cite{Goldblatt_Topoi}]
+  Let $\mathcal{C}$ be a category with a terminal object. Then, we say that a $\mathcal{C}$-object $\Omega$ and a $\mathcal{C}$-arrow $\top : \mathbb{1} \rightarrow \Omega$ form a subobject classifier for $\mathcal{C}$ if the following axiom holds: for every monic arrow $\alpha : a \rightarrow d$, there exists a unique arrow $\chi_\alpha : d \rightarrow \Omega$ such that
+  %
+  % https://q.uiver.app/#q=WzAsNCxbMSwxLCJcXE9tZWdhIl0sWzAsMSwiXFxtYXRoYmJ7MX0iXSxbMCwwLCJhIl0sWzEsMCwiZCJdLFsyLDMsIlxcYWxwaGEiXSxbMiwxXSxbMSwwLCJcXHRvcCIsMl0sWzMsMCwiXFxjaGlfXFxhbHBoYSJdXQ==
+  \[\begin{tikzcd}
+    a & d \\
+    {\mathbb{1}} & \Omega
+    \arrow["\alpha", from=1-1, to=1-2]
+    \arrow[from=1-1, to=2-1]
+    \arrow["{\chi_\alpha}", from=1-2, to=2-2]
+    \arrow["\top"', from=2-1, to=2-2]
+  \end{tikzcd}\]
+  %
+  is a pullback square. 
+\end{definition}
+%
+\begin{example}
+  %
+  The category $\mathbf{Set}$ is a topos: it has finite limits and colimits, the exponential $B^A$ is the set of functions from $A \rightarrow B$, and the subobject classifier is the two-element set $\Omega = \{0, 1\}$ with $\top : \mathbb{1}  \rightarrow \Omega$ picking out $1$. A subobject of a set $D$ is (up to isomorphism) a subset $A \subseteq D$, whose characteristic function $\chi_A : D \rightarrow \Omega$ sends $x$ to $1$ iff $x \in A$. The subobject algebra $\mathrm{Sub}(D)$ is the power set of $D$, which is a Boolean algebra with respect to $\cup$, $\cap$, and $-$.
+  %
+\end{example}
+%
+\begin{proposition}[\cite{Goldblatt_Topoi}] \label{prop:correspondence}
+  Let $\alpha : a \rightarrow d$ and $\beta : b \rightarrow d$ be monic arrows. Then $\alpha \simeq \beta$ iff $\chi_\alpha = \chi_\beta$. 
+\end{proposition}
+%
+\begin{corollary} \label{cor:internal-subobj}
+  $\subobj(d) \cong \mathcal{C}(d, \Omega) \cong \mathcal{C}(\mathbb{1}, \Omega^d)$. Thus, the subobjects of $d$ internally correspond to the $\mathcal{C}$-object $\Omega^d$.  
+\end{corollary}
+%
+This representation of subobjects is helpful insofar as it provides internal machinery for computing the Heyting algebra operations of each subobject algebra.
+%
+\begin{proposition}[\cite{Goldblatt_Topoi}] \label{prop:subobj-char}
+  Let $\mathcal{C}$ be a topos. There exist $\mathcal{C}$-arrows $\cup, \cap, \Rightarrow : \Omega \times \Omega \rightarrow \Omega$ and $\neg : \Omega \rightarrow \Omega$ such that the Heyting algebra operations of any $\subobj(d)$ can be computed via the following pullback diagrams:
+  %
+  % https://q.uiver.app/#q=WzAsMTYsWzMsMSwiXFxtYXRoYmJ7MX0iXSxbNCwxLCJcXE9tZWdhIl0sWzQsMCwiZCJdLFszLDAsImEgXFxjYXAgYiJdLFs5LDAsIi1hIl0sWzEwLDAsImQiXSxbOSwxLCJcXG1hdGhiYnsxfSJdLFsxMCwxLCJcXE9tZWdhIl0sWzYsMSwiXFxtYXRoYmJ7MX0iXSxbNywxLCJcXE9tZWdhIl0sWzcsMCwiZCJdLFs2LDAsImEgXFxSaWdodGFycm93IGIiXSxbMCwxLCJcXG1hdGhiYnsxfSJdLFsxLDEsIlxcT21lZ2EiXSxbMSwwLCJkIl0sWzAsMCwiYSBcXGN1cCBiIl0sWzAsMSwiXFx0b3AiLDJdLFsyLDEsIlxcY2FwIFxcY2lyYyBcXGxhbmdsZSBcXGNoaV9cXGFscGhhLCBcXGNoaV9cXGJldGEgXFxyYW5nbGUiXSxbMywwXSxbMywyLCJcXGFscGhhIFxcY2FwIFxcYmV0YSJdLFs2LDcsIlxcdG9wIiwyXSxbNCw2XSxbNCw1LCItXFxhbHBoYSJdLFs1LDcsIlxcbmVnIFxcY2lyYyBcXGNoaV9cXGFscGhhIl0sWzgsOSwiXFx0b3AiLDJdLFsxMCw5LCJcXFJpZ2h0YXJyb3cgXFxjaXJjIFxcbGFuZ2xlIFxcY2hpX1xcYWxwaGEsIFxcY2hpX1xcYmV0YSBcXHJhbmdsZSJdLFsxMSw4XSxbMTEsMTAsIlxcYWxwaGEgXFxSaWdodGFycm93IFxcYmV0YSJdLFsxMiwxMywiXFx0b3AiLDJdLFsxNCwxMywiXFxjdXAgXFxjaXJjIFxcbGFuZ2xlIFxcY2hpX1xcYWxwaGEsIFxcY2hpX1xcYmV0YSBcXHJhbmdsZSJdLFsxNSwxMl0sWzE1LDE0LCJcXGFscGhhIFxcY3VwIFxcYmV0YSJdXQ==
+  \[\begin{tikzcd}[sep=scriptsize]
+    {a \cup b} & d && {a \cap b} & d && {a \Rightarrow b} & d && {-a} & d \\
+    {\mathbb{1}} & \Omega && {\mathbb{1}} & \Omega && {\mathbb{1}} & \Omega && {\mathbb{1}} & \Omega
+    \arrow["{\alpha \cup \beta}", from=1-1, to=1-2]
+    \arrow[from=1-1, to=2-1]
+    \arrow["{\cup \circ \langle \chi_\alpha, \chi_\beta \rangle}", from=1-2, to=2-2]
+    \arrow["{\alpha \cap \beta}", from=1-4, to=1-5]
+    \arrow[from=1-4, to=2-4]
+    \arrow["{\cap \circ \langle \chi_\alpha, \chi_\beta \rangle}", from=1-5, to=2-5]
+    \arrow["{\alpha \Rightarrow \beta}", from=1-7, to=1-8]
+    \arrow[from=1-7, to=2-7]
+    \arrow["{\Rightarrow \circ \langle \chi_\alpha, \chi_\beta \rangle}", from=1-8, to=2-8]
+    \arrow["{-\alpha}", from=1-10, to=1-11]
+    \arrow[from=1-10, to=2-10]
+    \arrow["{\neg \circ \chi_\alpha}", from=1-11, to=2-11]
+    \arrow["\top"', from=2-1, to=2-2]
+    \arrow["\top"', from=2-4, to=2-5]
+    \arrow["\top"', from=2-7, to=2-8]
+    \arrow["\top"', from=2-10, to=2-11]
+  \end{tikzcd}\]
+  %
+\end{proposition}
+%
+We conclude this exposition by remarking that while \emph{all} subobject algebras of \emph{all} topoi are Heyting algebras, there exist topoi whose subobject algebras have stronger structure. We will need the following classes:
+%
+\begin{definition}[\cite{Goldblatt_Topoi, Johnstone_DeMorgan}]
+  Let $\mathcal{C}$ be a topos. We say that $\mathcal{C}$ is a Boolean topos if for every $\mathcal{C}$-object $d$, the subobject algebra $\subobj(d)$ is a Boolean algebra. Similarly, we say that $\mathcal{C}$ is a Stone topos if for every $\mathcal{C}$-object $d$, the subobject algebra $\subobj(d)$ is a Stone algebra; such topoi are also called De Morgan topoi. 
+\end{definition}
+%
+\begin{example}
+  The arrow category $\mathbf{Set}^{\to}$ (Definition~\ref{def:arrow-cat}) has functions $f : C \rightarrow D$ as objects and commuting squares as morphisms, and is again a topos (Section~\ref{sec:arrow-cat}). A subobject of $f$ is a pair of subsets $A \subseteq C$ and $B \subseteq D$ with $f(A) \subseteq B$, classified by the projection $\pi_2 : \{(0,0), (0,1), (1,1)\} \rightarrow \{0,1\}$. In particular, the subobjects of $1_\mathbb{1} : \mathbb{1} \rightarrow \mathbb{1}$ form the three-element chain $(\mathbb{0} \rightarrow \mathbb{0}) \subseteq (\mathbb{0} \rightarrow \mathbb{1}) \subseteq (\mathbb{1} \rightarrow \mathbb{1})$, which is not a Boolean algebra, so $\mathbf{Set}^{\to}$ is a Stone topos (Theorem~\ref{thm:stone-topos}) but not a Boolean one.
+\end{example}
+%
+\section{Arrow Categories} \label{sec:arrow-cat}
+%
+We eventually seek to show that, given any Boolean topos $\mathcal{C}$, there exists a topos $\mathcal{D}$ which is a contract topos over it. To that end, this section will study a particular category-theoretic construction in the context of topos theory.
+%
+\begin{definition}[\cite{Goldblatt_Topoi}] \label{def:arrow-cat}
+  Let $\mathcal{C}$ be a category. Then the arrow category of $\mathcal{C}$, denoted $\mathcal{C}^\rightarrow$, is the category whose objects are $\mathcal{C}$-arrows  $f : a \rightarrow b$ and whose morphisms are commutative diagrams: 
+  %
+  % https://q.uiver.app/#q=WzAsNCxbMCwwLCJhIl0sWzEsMCwiYyJdLFswLDEsImIiXSxbMSwxLCJkIl0sWzAsMiwiZiIsMl0sWzEsMywiZyJdLFswLDEsInAiXSxbMiwzLCJxIiwyXV0=
+  \[\begin{tikzcd}
+    a & c \\
+    b & d
+    \arrow["p", from=1-1, to=1-2]
+    \arrow["f"', from=1-1, to=2-1]
+    \arrow["g", from=1-2, to=2-2]
+    \arrow["q"', from=2-1, to=2-2]
+  \end{tikzcd}\]
+  %
+\end{definition}
+%
+It will become apparent, once the notion of contract topoi is formalized in Section \ref{sec:contract-topoi}, that the arrow category of a Boolean topos $\mathcal{C}$ is indeed a contract topos over it. 
+%
+\subsection{Arrow Topoi}
+%
+We will begin our study of arrow categories by showing that the arrow category $\mathcal{C}^\rightarrow$ of any topos $\mathcal{C}$ is itself a topos. This fact is well known: $\mathcal{C}^\to$ is the Artin gluing of $\mathcal{C}$ along the identity functor~\cite{Johnstone_Elephant}, and it can also be viewed as the category of functors from the two-object category $\bullet \to \bullet$ into $\mathcal{C}$, so its finite limits are computed componentwise~\cite{Riehl_Context}. We give a direct construction since the rest of the paper requires its explicit structure: the subobject classifier is $\pi_2 \circ e \colon \Sigma \to \Omega$, where $\Sigma$ is the internal order on $\Omega$ (Lemma~\ref{lem:classifiers} and Remark~\ref{rem:sigma-order}); thus $\Sigma$ is an internal Sierpi\'nski algebra, which is the source of the connection with contracts in Section~4 (Lemma~\ref{lem:contract-bijection}). 
+%
+\begin{lemma} \label{lem:limits}
+  Let $\mathcal{C}$ be a topos. Then $\mathcal{C}^\rightarrow$ has a terminal object and pullbacks. 
+\end{lemma}
+%
+\begin{proof}
+  The terminal object is given by the following construction: 
+  %
+  % https://q.uiver.app/#q=WzAsMixbMCwwLCJcXG1hdGhiYnsxfSJdLFsxLDAsIlxcbWF0aGJiezF9Il0sWzAsMV1d
+  \[\begin{tikzcd}
+    {\mathbb{1}} & {\mathbb{1}}
+    \arrow[from=1-1, to=1-2]
+  \end{tikzcd}\]
+  %
+  The pullback of a cospan $\alpha \rightarrow \gamma \leftarrow \beta$, where $\alpha : a \rightarrow a'$, $\beta : b \rightarrow b'$ and $\gamma : g \rightarrow g'$ are $\mathcal{C}^\rightarrow$-objects can be constructed from the componentwise pullbacks $p$ and $p'$ in the underlying category $\mathcal{C}$ 
+  %
+  % https://q.uiver.app/#q=WzAsOCxbMiwzLCJnIl0sWzMsMiwiZyciXSxbMCwzLCJhIl0sWzEsMiwiYSciXSxbMCwxLCJwIl0sWzEsMCwicCciXSxbMiwxLCJiIl0sWzMsMCwiYiciXSxbNSw3XSxbNCw2XSxbNCw1LCIiLDEseyJzdHlsZSI6eyJib2R5Ijp7Im5hbWUiOiJkYXNoZWQifX19XSxbNiw3LCJcXGJldGEiXSxbMiwzLCJcXGFscGhhIl0sWzAsMSwiXFxnYW1tYSIsMl0sWzIsMF0sWzMsMV0sWzYsMF0sWzcsMV0sWzUsM10sWzQsMl1d
+  \[\begin{tikzcd}[sep=scriptsize]
+    & {p'} && {b'} \\
+    p && b \\
+    & {a'} && {g'} \\
+    a && g
+    \arrow[from=1-2, to=1-4]
+    \arrow[from=1-2, to=3-2]
+    \arrow[from=1-4, to=3-4]
+    \arrow[dashed, from=2-1, to=1-2]
+    \arrow[from=2-1, to=2-3]
+    \arrow[from=2-1, to=4-1]
+    \arrow["\beta", from=2-3, to=1-4]
+    \arrow[from=2-3, to=4-3]
+    \arrow[from=3-2, to=3-4]
+    \arrow["\alpha", from=4-1, to=3-2]
+    \arrow[from=4-1, to=4-3]
+    \arrow["\gamma"', from=4-3, to=3-4]
+  \end{tikzcd}\]
+  %
+  where the dotted arrow is given by the universal property of the rear pullback in $\mathcal{C}$. 
+\end{proof}
+%
+\begin{corollary}[\cite{Riehl_Context}] \label{cor:components}
+  A square in $\mathcal{C}^\rightarrow$ is a pullback (resp. a product diagram, a monomorphism) iff its components are such in $\mathcal{C}$.
+\end{corollary}
+%
+\begin{proof}
+  Since pullbacks are unique up to isomorphism, it follows by Lemma \ref{lem:limits} that a square in $\mathcal{C}^\rightarrow$ is a pullback iff its components are pullbacks in $\mathcal{C}$. Products are pullbacks over the terminal object, which is also componentwise (Lemma~\ref{lem:limits}), so they are characterized componentwise as well. Finally, in any category, a morphism $f : a \rightarrow b$ is monic iff the square 
+  %
+  % https://q.uiver.app/#q=WzAsNCxbMSwxLCJiIl0sWzAsMSwiYSJdLFsxLDAsImEiXSxbMCwwLCJhIl0sWzMsMSwiMV9hIiwyXSxbMSwwLCJmIiwyXSxbMiwwLCJmIl0sWzMsMiwiMV9hIl1d
+  \[\begin{tikzcd}
+    a & a \\
+    a & b
+    \arrow["{1_a}", from=1-1, to=1-2]
+    \arrow["{1_a}"', from=1-1, to=2-1]
+    \arrow["f", from=1-2, to=2-2]
+    \arrow["f"', from=2-1, to=2-2]
+  \end{tikzcd}\]
+  %
+  is a pullback. Since this square for a morphism of $\mathcal{C}^\rightarrow$ has as its components the corresponding squares for the components of that morphism, monomorphisms are also characterized componentwise.
+\end{proof}
+%
+\begin{lemma} \label{lem:exponentials}
+  Let $\mathcal{C}$ be a topos. Then $\mathcal{C}^\rightarrow$ has exponentiation. Explicitly, the exponentiation of $\mathcal{C}^\rightarrow$-objects $f : a \rightarrow x$ and $g : b \rightarrow y$ arises as $g^f$ in the following pullback diagram 
+  %
+  % https://q.uiver.app/#q=WzAsNCxbMCwwLCJwIl0sWzEsMCwieV54Il0sWzEsMSwieV5hIl0sWzAsMSwiYl5hIl0sWzMsMiwiZ15hIiwyXSxbMSwyLCJ5XmYiXSxbMCwxLCJnXmYiXSxbMCwzLCJcXHRoZXRhIiwyXV0=
+  \[\begin{tikzcd}
+    p & {y^x} \\
+    {b^a} & {y^a}
+    \arrow["{g^f}", from=1-1, to=1-2]
+    \arrow["\theta"', from=1-1, to=2-1]
+    \arrow["{y^f}", from=1-2, to=2-2]
+    \arrow["{g^a}"', from=2-1, to=2-2]
+  \end{tikzcd}\]
+  %
+  where $g^a$ and $y^f$ are defined by the diagrams: 
+  %
+  % https://q.uiver.app/#q=WzAsOCxbMCwwLCJiXmEgXFx0aW1lcyBhIl0sWzEsMCwiYiJdLFsxLDEsInkiXSxbMCwxLCJ5XmEgXFx0aW1lcyBhIl0sWzMsMCwieV54IFxcdGltZXMgYSJdLFs0LDAsInleeCBcXHRpbWVzIHgiXSxbNCwxLCJ5Il0sWzMsMSwieV5hIFxcdGltZXMgYSJdLFswLDMsImdeYSBcXHRpbWVzMV9hIiwyLHsic3R5bGUiOnsiYm9keSI6eyJuYW1lIjoiZGFzaGVkIn19fV0sWzAsMSwiZXZfe2JeYX0iXSxbMSwyLCJnIl0sWzMsMiwiZXZfe3leYX0iLDJdLFswLDJdLFs3LDYsImV2X3t5XmF9IiwyXSxbNSw2LCJldl97eV54fSJdLFs0LDUsIjFfe3leeH0gXFx0aW1lcyBmIl0sWzQsNywieV5mIFxcdGltZXMgMV9hIiwyLHsic3R5bGUiOnsiYm9keSI6eyJuYW1lIjoiZGFzaGVkIn19fV0sWzQsNl1d
+  \[\begin{tikzcd}
+    {b^a \times a} & b && {y^x \times a} & {y^x \times x} \\
+    {y^a \times a} & y && {y^a \times a} & y
+    \arrow["{ev_{b^a}}", from=1-1, to=1-2]
+    \arrow["{g^a \times1_a}"', dashed, from=1-1, to=2-1]
+    \arrow[from=1-1, to=2-2]
+    \arrow["g", from=1-2, to=2-2]
+    \arrow["{1_{y^x} \times f}", from=1-4, to=1-5]
+    \arrow["{y^f \times 1_a}"', dashed, from=1-4, to=2-4]
+    \arrow[from=1-4, to=2-5]
+    \arrow["{ev_{y^x}}", from=1-5, to=2-5]
+    \arrow["{ev_{y^a}}"', from=2-1, to=2-2]
+    \arrow["{ev_{y^a}}"', from=2-4, to=2-5]
+  \end{tikzcd}\]
+  %
+\end{lemma}
+%
+\begin{proof}
+  See Appendix \ref{app:section3}.
+\end{proof}
+%
+\begin{lemma} \label{lem:classifiers}
+  Let $\mathcal{C}$ be a topos. Then $\mathcal{C}^\rightarrow$ has a subobject classifier. Explicitly, the data of the subobject classifier is contained in the diagram  
+  %
+  % https://q.uiver.app/#q=WzAsNCxbMCwwLCJcXG1hdGhiYnsxfSJdLFswLDEsIlxcbWF0aGJiezF9Il0sWzEsMCwiXFxTaWdtYSJdLFsxLDEsIlxcT21lZ2EiXSxbMiwzLCJcXHBpXzIgXFxjaXJjIGUiXSxbMCwyLCJcXHRvcCciXSxbMSwzLCJcXHRvcCIsMl0sWzAsMV1d
+  \[\begin{tikzcd}
+    {\mathbb{1}} & \Sigma \\
+    {\mathbb{1}} & \Omega
+    \arrow["{\top'}", from=1-1, to=1-2]
+    \arrow[from=1-1, to=2-1]
+    \arrow["{\pi_2 \circ e}", from=1-2, to=2-2]
+    \arrow["\top"', from=2-1, to=2-2]
+  \end{tikzcd}\]
+  %
+  where $e$ and $\top'$ arise through the equalizer diagram 
+  %
+  % https://q.uiver.app/#q=WzAsNCxbMCwxLCJcXFNpZ21hIl0sWzEsMSwiXFxPbWVnYSBcXHRpbWVzIFxcT21lZ2EiXSxbMiwxLCJcXE9tZWdhIl0sWzEsMCwiXFxtYXRoYmJ7MX0iXSxbMCwxLCJlIiwwLHsic3R5bGUiOnsidGFpbCI6eyJuYW1lIjoibW9ubyJ9fX1dLFsxLDIsIlxccGlfMSIsMCx7Im9mZnNldCI6LTF9XSxbMSwyLCJcXGNhcCIsMix7Im9mZnNldCI6MX1dLFszLDEsIlxcbGFuZ2xlIFxcdG9wLCBcXHRvcCBcXHJhbmdsZSJdLFszLDAsIlxcdG9wJyIsMl1d
+  \[\begin{tikzcd}
+    & {\mathbb{1}} & \\
+    \Sigma & {\Omega \times \Omega} & \Omega
+    \arrow["{\top'}"', from=1-2, to=2-1]
+    \arrow["{\langle \top, \top \rangle}", from=1-2, to=2-2]
+    \arrow["e", tail, from=2-1, to=2-2]
+    \arrow["{\pi_1}", shift left, from=2-2, to=2-3]
+    \arrow["\cap"', shift right, from=2-2, to=2-3]
+  \end{tikzcd}\]
+  %
+\end{lemma}
+%
+\begin{proof}
+  See Appendix \ref{app:section3}.
+\end{proof}
+%
+
+\begin{remark} \label{rem:sigma-order}
+Since $e$ equalizes $\pi_1$ and $\cap$, an arrow $\langle \chi_\alpha, \chi_\beta \rangle \colon d \to \Omega \times \Omega$ factors through $\Sigma$ iff the subobjects $\alpha$ and $\beta$ satisfy $\alpha \subseteq \beta$ (Propositions~\ref{prop:correspondence} and~\ref{prop:subobj-char}). Hence $\Sigma$ is the internal order on $\Omega$, and $\mathcal{C}(d, \Sigma) \cong \mathrm{S}(\subobj(d))$ for every $\mathcal{C}$-object $d$.  
+\end{remark}
+
+%
+\begin{theorem} \label{thm:arrow-topos}
+  Let $\mathcal{C}$ be a topos. Then $\mathcal{C}^\rightarrow$ is also a topos.
+\end{theorem}
+%
+\begin{proof}
+  This follows immediately from Proposition \ref{prop:topos-altdef} and Lemmas \ref{lem:limits}, \ref{lem:exponentials}, and \ref{lem:classifiers}.
+\end{proof}
+%
+\subsection{Arrow Functors}
+%
+We are now equipped to study three canonical functors between the topoi $\mathcal{C}$ and $\mathcal{C}^\rightarrow$. To motivate this section, we first introduce \emph{logical functors} and \emph{geometric morphisms} which respectively capture the notions of preserving logical and geometric structure.
+%
+\begin{definition}[\cite{Johnstone_Elephant}] \label{def:logical-functor}
+  Let $\mathcal{C}$ and $\mathcal{D}$ be topoi. A functor $F \colon \mathcal{C} \rightarrow \mathcal{D}$ is a \emph{logical functor} if it preserves finite limits (i.e., the terminal object and pullbacks) and power objects $\Omega^d$ (i.e., exponentials and the subobject classifier).
+\end{definition}
+%
+\begin{definition}[\cite{Johnstone_Elephant}]
+  Let $\mathcal{C}$ and $\mathcal{D}$ be topoi. Then a geometric morphism $F : \mathcal{C} \rightarrow \mathcal{D}$ is a pair of adjoint functors $(F^* \dashv F_*)$ 
+  %
+  \begin{align*}
+    F_* : \mathcal{C} &\rightarrow \mathcal{D}, \\
+    F^* : \mathcal{D} &\rightarrow \mathcal{C}
+  \end{align*}
+  %
+  such that $F^* : \mathcal{D} \rightarrow \mathcal{C}$ preserves finite limits. 
+
+  If $F^*$ is a logical functor, then we say that $F$ is an atomic geometric morphism. If $F^*$ has a left adjoint $F_!$, then $F$ is an essential geometric morphism. 
+  %
+\end{definition}
+%
+With motivation established, we present our three canonical functors and establish their basic properties. 
+%
+\begin{definition} \label{def:inv-image}
+  Let $\mathcal{C}$ be a category and let $\mathcal{C}^\rightarrow$ be its associated arrow category. Then there exists a functor $\Delta : \mathcal{C} \rightarrow \mathcal{C}^\rightarrow$ defined by sending each $\mathcal{C}$-object $d$ to the $\mathcal{C}^\rightarrow$-object 
+  %
+  % https://q.uiver.app/#q=WzAsMixbMCwwLCJkIl0sWzEsMCwiZCJdLFswLDEsIjFfZCJdXQ==
+  \[\begin{tikzcd}
+    d & d
+    \arrow["{1_d}", from=1-1, to=1-2]
+  \end{tikzcd}\]
+  %
+  and by sending each $\mathcal{C}$-morphism $f : c \rightarrow d$ to the $\mathcal{C}^\rightarrow$-morphism
+  %
+  % https://q.uiver.app/#q=WzAsNCxbMSwwLCJkIl0sWzEsMSwiZCJdLFswLDAsImMiXSxbMCwxLCJjIl0sWzAsMSwiMV9kIl0sWzIsMywiMV9jIiwyXSxbMiwwLCJmIl0sWzMsMSwiZiIsMl1d
+  \[\begin{tikzcd}
+    c & d \\
+    c & d
+    \arrow["f", from=1-1, to=1-2]
+    \arrow["{1_c}"', from=1-1, to=2-1]
+    \arrow["{1_d}", from=1-2, to=2-2]
+    \arrow["f"', from=2-1, to=2-2]
+  \end{tikzcd}\]
+  %
+\end{definition}
+%
+\begin{proposition} \label{prop:inv-image-prev-limits}
+  Let $\mathcal{C}$ be a topos. Then the functor $\Delta : \mathcal{C} \rightarrow \mathcal{C}^\rightarrow$ given in Definition \ref{def:inv-image} preserves finite limits (i.e., terminal objects and pullbacks). 
+\end{proposition}
+%
+\begin{proof}
+  By Lemma~\ref{lem:limits}, the terminal object of $\mathcal{C}^\rightarrow$ is $1_{\mathbb{1}} = \Delta(\mathbb{1})$, and $\Delta$ sends a pullback square in $\mathcal{C}$ to a square whose two components are two copies of that same pullback, which is a pullback by Corollary~\ref{cor:components}.
+\end{proof}
+%
+\begin{definition}
+  Let $\mathcal{C}$ be a category and let $\mathcal{C}^\rightarrow$ be its associated arrow category. Then there exists a functor $\dom : \mathcal{C}^\rightarrow \rightarrow \mathcal{C}$ given by sending each $\mathcal{C}^\rightarrow$-object 
+  %
+  % https://q.uiver.app/#q=WzAsMixbMCwwLCJhIl0sWzEsMCwiYiJdLFswLDEsImYiXV0=
+  \[\begin{tikzcd}
+    a & b
+    \arrow["f", from=1-1, to=1-2]
+  \end{tikzcd}\]
+  %
+  to the $\mathcal{C}$-object $a$, and sending each $\mathcal{C}^\rightarrow$-morphism 
+  %
+  % https://q.uiver.app/#q=WzAsNCxbMCwwLCJhIl0sWzAsMSwiYiJdLFsxLDAsImMiXSxbMSwxLCJkIl0sWzAsMSwiZiIsMl0sWzIsMywiZyJdLFswLDIsImkiXSxbMSwzLCJqIiwyXV0=
+  \[\begin{tikzcd}
+    a & c \\
+    b & d
+    \arrow["i", from=1-1, to=1-2]
+    \arrow["f"', from=1-1, to=2-1]
+    \arrow["g", from=1-2, to=2-2]
+    \arrow["j"', from=2-1, to=2-2]
+  \end{tikzcd}\]
+  %
+  to the $\mathcal{C}$-morphism $i : a \rightarrow c$. 
+  %
+\end{definition}
+%
+\begin{definition} \label{def:inv-image-l-adjoint}
+  Let $\mathcal{C}$ be a category and let $\mathcal{C}^\rightarrow$ be its associated arrow category. Then there exists a functor $\cod : \mathcal{C}^\rightarrow \rightarrow \mathcal{C}$ given by sending each $\mathcal{C}^\rightarrow$-object 
+  %
+  % https://q.uiver.app/#q=WzAsMixbMCwwLCJhIl0sWzEsMCwiYiJdLFswLDEsImYiXV0=
+  \[\begin{tikzcd}
+    a & b
+    \arrow["f", from=1-1, to=1-2]
+  \end{tikzcd}\]
+  %
+  to the $\mathcal{C}$-object $b$, and sending each $\mathcal{C}^\rightarrow$-morphism 
+  %
+  % https://q.uiver.app/#q=WzAsNCxbMCwwLCJhIl0sWzAsMSwiYiJdLFsxLDAsImMiXSxbMSwxLCJkIl0sWzAsMSwiZiIsMl0sWzIsMywiZyJdLFswLDIsImkiXSxbMSwzLCJqIiwyXV0=
+  \[\begin{tikzcd}
+    a & c \\
+    b & d
+    \arrow["i", from=1-1, to=1-2]
+    \arrow["f"', from=1-1, to=2-1]
+    \arrow["g", from=1-2, to=2-2]
+    \arrow["j"', from=2-1, to=2-2]
+  \end{tikzcd}\]
+  %
+  to the $\mathcal{C}$-morphism $j : b \rightarrow d$. 
+  %
+\end{definition}
+%
+\begin{proposition} \label{prop:logical-functor}
+  Let $\mathcal{C}$ be a topos. Then the functor $\cod : \mathcal{C}^\rightarrow \rightarrow \mathcal{C}$ given in Definition \ref{def:inv-image-l-adjoint} is a logical functor. 
+\end{proposition}
+%
+\begin{proof}
+  By Definition~\ref{def:logical-functor}, we must show that $\cod$ preserves finite limits (i.e., terminal objects and pullbacks), exponentials, and the subobject classifier. These respectively follow from inspection of our constructions in Lemmas \ref{lem:limits}, \ref{lem:exponentials}, and  \ref{lem:classifiers}.
+\end{proof}
+%
+Next, we observe that our three functors can be related via straightforward adjunctions.
+%
+\begin{proposition} \label{prop:adjoint1}
+  The functors $\Delta : \mathcal{C} \leftrightarrows \mathcal{C}^\rightarrow :\dom$ are adjoint. 
+\end{proposition}
+%
+\begin{proof}
+  See Appendix~\ref{app:section3}.
+\end{proof}
+%
+\begin{proposition} \label{prop:adjoint2}
+  The functors $\cod : \mathcal{C}^\rightarrow \leftrightarrows \mathcal{C} :\Delta$ are adjoint.
+\end{proposition}
+%
+\begin{proof}
+  See Appendix~\ref{app:section3}.
+\end{proof}
+%
+This shows that our three functors relate $\mathcal{C}$ and $\mathcal{C}^\rightarrow$ in the following fundamental sense: 
+%
+\begin{theorem} \label{thm:adjoint-triple}
+  The functors $\cod$, $\Delta$, and $\dom$ form an adjoint triple
+  %
+  \begin{displaymath}
+    (\cod \dashv \Delta \dashv \dom) : \mathcal{C}^\rightarrow \rightarrow \mathcal{C}.
+  \end{displaymath}
+  %
+  Moreover, if $\mathcal{C}$ is a topos, then $(\Delta \dashv \dom)$ is an essential geometric morphism and $(\cod \dashv \Delta)$ is an atomic geometric morphism.
+  %
+\end{theorem}
+%
+\begin{proof}
+  This follows from Propositions \ref{prop:inv-image-prev-limits}, \ref{prop:logical-functor}, \ref{prop:adjoint1}, and \ref{prop:adjoint2}.
+\end{proof}
+%
+\section{Contract Topoi} \label{sec:contract-topoi}
+%
+This section contains our main results. We first define contract topoi and show that the arrow topos of every Boolean topos is a contract topos over it, which is moreover a Stone topos. We then turn to arbitrary topoi, identifying analogues of the contract operations on the subobjects of identity arrows in the arrow topos.
+%
+\subsection{Contract Subobjects} \label{subsec:contract-subobj}
+%
+Recalling that topoi are typically classified in categorical logic with respect to the structure of their subobjects, we define contract topoi analogously by requiring contract structure in the subobjects of the target category.
+%
+\begin{definition} \label{def:contract-topos}
+  Let $\mathcal{C}$ be a Boolean topos. A functor $F : \mathcal{C} \rightarrow \mathcal{D}$ between topoi is a (topos) contract functor if for every $\mathcal{C}$-object $d$ with subobject algebra $\subobj(d)$, we have a Heyting algebra isomorphism:
+  %
+  \begin{displaymath}
+    \mathrm{C}(\subobj(d)) \cong \subobj(F(d)).
+  \end{displaymath}
+  %
+  If $F : \mathcal{C} \rightarrow \mathcal{D}$ is a contract functor, we say that $\mathcal{D}$ is a contract topos over $\mathcal{C}$. 
+  %
+\end{definition}
+%
+We now show that the arrow topos $\mathcal{C}^\rightarrow$ is a contract topos over $\mathcal{C}$. Indeed, it suffices to study our functor $\Delta : \mathcal{C} \rightarrow \mathcal{C}^\rightarrow$ from Theorem \ref{thm:adjoint-triple}, which maps each $\mathcal{C}$-object $d$ to the $\mathcal{C}^\rightarrow$-object~$1_d$. 
+%
+\begin{lemma} \label{lem:contract-bijection}
+  For any topos $\mathcal{C}$ with associated arrow topos $\mathcal{C}^\rightarrow$, consider a $\mathcal{C}$-object $d$ and its corresponding $\mathcal{C}^\rightarrow$-object $1_d : d \rightarrow d$. Then, there is an order isomorphism between the Sierpi\'nski algebra $\mathrm{S}(\subobj(d)) = \{ (\beta, \gamma) \in \subobj(d) \times \subobj(d) \;|\; \beta \subseteq \gamma \}$ and $\subobj(1_d)$ given by sending the subobjects $\beta : b \rightarrow d$ and $\gamma : g \rightarrow d$ with $\beta \subseteq \gamma$ to the subobject 
+  %
+  % https://q.uiver.app/#q=WzAsNCxbMCwwLCJiIl0sWzEsMCwiZCJdLFswLDEsImciXSxbMSwxLCJkIl0sWzAsMSwiXFxiZXRhIiwwLHsic3R5bGUiOnsidGFpbCI6eyJuYW1lIjoibW9ubyJ9fX1dLFswLDIsIlxcaW1hdGgiLDJdLFsyLDMsIlxcZ2FtbWEiLDIseyJzdHlsZSI6eyJ0YWlsIjp7Im5hbWUiOiJtb25vIn19fV0sWzEsMywiMV9kIl1d
+  \[\begin{tikzcd}
+    b & d \\
+    g & d
+    \arrow["\beta", tail, from=1-1, to=1-2]
+    \arrow["\imath"', from=1-1, to=2-1]
+    \arrow["{1_d}", from=1-2, to=2-2]
+    \arrow["\gamma"', tail, from=2-1, to=2-2]
+  \end{tikzcd}\]
+  %
+  of $1_d$, where $\imath: b \rightarrow g$ is the unique arrow with $\gamma \circ \imath = \beta$. In particular, $\mathrm{S}(\subobj(d))$ is a Heyting algebra and this isomorphism is a Heyting algebra isomorphism.
+  %
+\end{lemma}
+%
+\begin{proof}
+  To begin, suppose that $(\beta,\gamma) \in \mathrm{S}(\subobj(d))$. Then, by Definition \ref{def:sierpinski}, we have that $\beta \subseteq \gamma$ so by Definition \ref{def:subobject} there must exist a unique morphism $\imath: b \rightarrow g$ making 
+  %
+  % https://q.uiver.app/#q=WzAsMyxbMCwwLCJiIl0sWzEsMCwiZCJdLFswLDEsImciXSxbMCwxLCJcXGJldGEiLDAseyJzdHlsZSI6eyJ0YWlsIjp7Im5hbWUiOiJtb25vIn19fV0sWzAsMiwiXFxpbWF0aCIsMl0sWzIsMSwiXFxnYW1tYSIsMix7InN0eWxlIjp7InRhaWwiOnsibmFtZSI6Im1vbm8ifX19XV0=
+  \[\begin{tikzcd}
+    b & d \\
+    g
+    \arrow["\beta", tail, from=1-1, to=1-2]
+    \arrow["\imath"', from=1-1, to=2-1]
+    \arrow["\gamma"', tail, from=2-1, to=1-2]
+  \end{tikzcd}\]
+  %
+  commute. This diagram is equivalent to the diagram above so our mapping is well-defined. It is then easy to see that this map is bijective, order-preserving, and order-reflecting by routine checks. And so, since $\subobj(1_d)$ is a Heyting algebra by Proposition \ref{prop:subobj-is-heyting} and Theorem \ref{thm:arrow-topos}, then this order isomorphism is a Heyting algebra isomorphism. 
+
+  Alternatively, one may identify the bijection by computing:
+  %
+  \begin{align*}
+    \mathrm{Sub}(1_d) &\cong \mathcal{C}^{\to}(1_d, \pi_2 \circ e) && \text{(Lemma~\ref{lem:classifiers} and Corollary~\ref{cor:internal-subobj})} \\
+    &\cong \mathcal{C}(d, \Sigma) && \text{(Proposition~\ref{prop:adjoint1})} \\
+    &\cong \mathrm{S}(\mathrm{Sub}(d)) && \text{(Remark~\ref{rem:sigma-order}).} \qedhere
+  \end{align*}
+  %
+\end{proof}
+%
+\begin{theorem} \label{thm:contract-topos}
+  Let $\mathcal{C}$ be a Boolean topos. Then the functor $\Delta$ participating in the geometric morphisms of Theorem \ref{thm:adjoint-triple} is a contract functor; thus, $\mathcal{C}^\rightarrow$ is a contract topos over $\mathcal{C}$. In particular,
+  %
+  \begin{displaymath}
+    \mathrm{C}(\subobj(d)) \cong \subobj(\Delta(d)).
+  \end{displaymath}
+  %
+\end{theorem}
+%
+\begin{proof}
+  This follows immediately from the observation that $\Delta(d) = 1_d$ and the results of Proposition \ref{prop:sierpinski-iso} and Lemma \ref{lem:contract-bijection}.
+\end{proof}
+%
+\subsection{Stone Subobjects}
+%
+It is known by Proposition \ref{prop:contracts-are-stone} that the contract algebra $\mathrm{C}(B)$ associated with a Boolean algebra $B$ is a Stone algebra. Having established that $\mathcal{C}^\rightarrow$ is a contract topos over the Boolean topos $\mathcal{C}$, we would hope for a similar topos-theoretic result. In other words, we seek to show that for a Boolean topos $\mathcal{C}$, it is the case that $\mathcal{C}^\rightarrow$ is a Stone topos. 
+
+To establish this fact, it will be necessary to develop machinery for the computation of the meet, join, and pseudocomplement in the subobject algebra $\subobj(g)$ of a $\mathcal{C}^\to$-object $g : c \rightarrow d$. To begin, observe that the meets and joins in $\subobj(g)$ can be computed componentwise from the standard characterization of meets and joins in arbitrary topoi (Proposition~\ref{prop:subobj-heyting}).
+%
+\begin{proposition} \label{prop:glb-lub}
+  For any two subobjects of $g : c \rightarrow d$ in $\mathcal{C}^\rightarrow$
+  %
+  % https://q.uiver.app/#q=WzAsOCxbMCwwLCJhIl0sWzAsMSwiYiJdLFsxLDAsImMiXSxbMSwxLCJkIl0sWzMsMCwiYSciXSxbMywxLCJiJyJdLFs0LDAsImMiXSxbNCwxLCJkIl0sWzAsMSwiZiIsMl0sWzIsMywiZyJdLFswLDIsIlxcYWxwaGEiLDAseyJzdHlsZSI6eyJ0YWlsIjp7Im5hbWUiOiJtb25vIn19fV0sWzEsMywiXFxiZXRhIiwyLHsic3R5bGUiOnsidGFpbCI6eyJuYW1lIjoibW9ubyJ9fX1dLFs0LDUsImYnIiwyXSxbNiw3LCJnIl0sWzQsNiwiXFxhbHBoYSciLDAseyJzdHlsZSI6eyJ0YWlsIjp7Im5hbWUiOiJtb25vIn19fV0sWzUsNywiXFxiZXRhJyIsMix7InN0eWxlIjp7InRhaWwiOnsibmFtZSI6Im1vbm8ifX19XV0=
+  \[\begin{tikzcd}
+    a & c && {a'} & c \\
+    b & d && {b'} & d
+    \arrow["\alpha", tail, from=1-1, to=1-2]
+    \arrow["f"', from=1-1, to=2-1]
+    \arrow["g", from=1-2, to=2-2]
+    \arrow["{\alpha'}", tail, from=1-4, to=1-5]
+    \arrow["{f'}"', from=1-4, to=2-4]
+    \arrow["g", from=1-5, to=2-5]
+    \arrow["\beta"', tail, from=2-1, to=2-2]
+    \arrow["{\beta'}"', tail, from=2-4, to=2-5]
+  \end{tikzcd}\]
+  %
+  their GLB and LUB are given respectively by the subobjects 
+  %
+  % https://q.uiver.app/#q=WzAsOCxbMCwwLCJhIFxcY2FwIGEnIl0sWzAsMSwiYiBcXGNhcCBiJyJdLFsyLDAsImMiXSxbMiwxLCJkIl0sWzQsMCwiYSBcXGN1cCBhJyJdLFs0LDEsImIgXFxjdXAgYiciXSxbNiwwLCJjIl0sWzYsMSwiZCJdLFswLDEsImYgXFxjYXAgZiciLDJdLFsyLDMsImciXSxbMCwyLCJcXGFscGhhIFxcY2FwIFxcYWxwaGEnIiwwLHsic3R5bGUiOnsidGFpbCI6eyJuYW1lIjoibW9ubyJ9fX1dLFsxLDMsIlxcYmV0YSBcXGNhcCBcXGJldGEnIiwyLHsic3R5bGUiOnsidGFpbCI6eyJuYW1lIjoibW9ubyJ9fX1dLFs0LDUsImYgXFxjdXAgZiciLDJdLFs2LDcsImciXSxbNCw2LCJcXGFscGhhIFxcY3VwIFxcYWxwaGEnIiwwLHsic3R5bGUiOnsidGFpbCI6eyJuYW1lIjoibW9ubyJ9fX1dLFs1LDcsIlxcYmV0YSBcXGN1cCBcXGJldGEnIiwyLHsic3R5bGUiOnsidGFpbCI6eyJuYW1lIjoibW9ubyJ9fX1dXQ==
+  \[\begin{tikzcd}
+    {a \cap a'} && c && {a \cup a'} && c \\
+    {b \cap b'} && d && {b \cup b'} && d
+    \arrow["{\alpha \cap \alpha'}", tail, from=1-1, to=1-3]
+    \arrow["{f \cap f'}"', from=1-1, to=2-1]
+    \arrow["g", from=1-3, to=2-3]
+    \arrow["{\alpha \cup \alpha'}", tail, from=1-5, to=1-7]
+    \arrow["{f \cup f'}"', from=1-5, to=2-5]
+    \arrow["g", from=1-7, to=2-7]
+    \arrow["{\beta \cap \beta'}"', tail, from=2-1, to=2-3]
+    \arrow["{\beta \cup \beta'}"', tail, from=2-5, to=2-7]
+  \end{tikzcd}\]
+  %
+\end{proposition}
+%
+\begin{proof}
+  Limits and colimits in $\mathcal{C}^\rightarrow$ are computed componentwise \cite{Riehl_Context}, so by Proposition \ref{prop:subobj-heyting}, the GLB and LUB arise respectively from the following pullback and epi-monic factorization diagrams: 
+  %
+  % https://q.uiver.app/#q=WzAsMTQsWzAsNCwiYSJdLFsxLDMsImIiXSxbMiw0LCJjIl0sWzMsMywiZCJdLFsyLDEsImEnIl0sWzMsMCwiYiciXSxbMCwxLCJhIFxcY2FwIGEnIl0sWzEsMCwiYiBcXGNhcCBiJyJdLFs1LDEsImEgKyBhJyJdLFs2LDAsImIrYiciXSxbOCwwLCJkIl0sWzcsMSwiYyJdLFs2LDQsImEgXFxjdXAgYSciXSxbNywzLCJiIFxcY3VwIGInIl0sWzAsMiwiXFxhbHBoYSIsMSx7InN0eWxlIjp7InRhaWwiOnsibmFtZSI6Im1vbm8ifX19XSxbMSwzLCJcXGJldGEiLDEseyJsYWJlbF9wb3NpdGlvbiI6MzAsInN0eWxlIjp7InRhaWwiOnsibmFtZSI6Im1vbm8ifX19XSxbNCwyLCJcXGFscGhhJyIsMSx7InN0eWxlIjp7InRhaWwiOnsibmFtZSI6Im1vbm8ifX19XSxbNSwzLCJcXGJldGEnIiwxLHsic3R5bGUiOnsidGFpbCI6eyJuYW1lIjoibW9ubyJ9fX1dLFsyLDMsImciLDFdLFs0LDUsImYnIiwxXSxbMCwxLCJmIiwxXSxbNiw3XSxbNiwwXSxbNywxXSxbNyw1XSxbNiw0XSxbNywzLCJcXGJldGEgXFxjYXAgXFxiZXRhJyIsMSx7ImxhYmVsX3Bvc2l0aW9uIjoyMCwic3R5bGUiOnsidGFpbCI6eyJuYW1lIjoibW9ubyJ9fX1dLFs2LDIsIlxcYWxwaGEgXFxjYXAgXFxhbHBoYSciLDEseyJsYWJlbF9wb3NpdGlvbiI6MjAsInN0eWxlIjp7InRhaWwiOnsibmFtZSI6Im1vbm8ifX19XSxbOCw5LCJmICsgZiciXSxbOCwxMSwiW1xcYWxwaGEsXFxhbHBoYSddIiwxXSxbOSwxMCwiW1xcYmV0YSxcXGJldGEnXSIsMV0sWzExLDEwLCJnIiwxXSxbMTIsMTMsImYgXFxjdXAgZiciLDJdLFs5LDEzLCIiLDAseyJzdHlsZSI6eyJoZWFkIjp7Im5hbWUiOiJlcGkifX19XSxbOCwxMiwiIiwxLHsic3R5bGUiOnsiaGVhZCI6eyJuYW1lIjoiZXBpIn19fV0sWzEyLDExLCJcXGFscGhhIFxcY3VwIFxcYWxwaGEnIiwxLHsic3R5bGUiOnsidGFpbCI6eyJuYW1lIjoibW9ubyJ9fX1dLFsxMywxMCwiXFxiZXRhIFxcY3VwIFxcYmV0YSciLDEseyJzdHlsZSI6eyJ0YWlsIjp7Im5hbWUiOiJtb25vIn19fV1d
+  \[\begin{tikzcd}[sep=scriptsize]
+    & {b \cap b'} && {b'} &&& {b+b'} && d \\
+    {a \cap a'} && {a'} &&& {a + a'} && c \\
+    \\
+    & b && d &&&& {b \cup b'} \\
+    a && c &&&& {a \cup a'}
+    \arrow[from=1-2, to=1-4]
+    \arrow[from=1-2, to=4-2]
+    \arrow["{\beta \cap \beta'}"{description, pos=0.2}, tail, from=1-2, to=4-4]
+    \arrow["{\beta'}"{description}, tail, from=1-4, to=4-4]
+    \arrow["{[\beta,\beta']}"{description}, from=1-7, to=1-9]
+    \arrow[two heads, from=1-7, to=4-8]
+    \arrow[from=2-1, to=1-2]
+    \arrow[from=2-1, to=2-3]
+    \arrow[from=2-1, to=5-1]
+    \arrow["{\alpha \cap \alpha'}"{description, pos=0.2}, tail, from=2-1, to=5-3]
+    \arrow["{f'}"{description}, from=2-3, to=1-4]
+    \arrow["{\alpha'}"{description}, tail, from=2-3, to=5-3]
+    \arrow["{f + f'}", from=2-6, to=1-7]
+    \arrow["{[\alpha,\alpha']}"{description}, from=2-6, to=2-8]
+    \arrow[two heads, from=2-6, to=5-7]
+    \arrow["g"{description}, from=2-8, to=1-9]
+    \arrow["\beta"{description, pos=0.3}, tail, from=4-2, to=4-4]
+    \arrow["{\beta \cup \beta'}"{description}, tail, from=4-8, to=1-9]
+    \arrow["f"{description}, from=5-1, to=4-2]
+    \arrow["\alpha"{description}, tail, from=5-1, to=5-3]
+    \arrow["g"{description}, from=5-3, to=4-4]
+    \arrow["{\alpha \cup \alpha'}"{description}, tail, from=5-7, to=2-8]
+    \arrow["{f \cup f'}"', from=5-7, to=4-8]
+  \end{tikzcd}\]
+  %
+  This proves the desired result.
+  %
+\end{proof}
+%
+Now, for the pseudocomplement, it is necessary to introduce a generalization of the set-theoretic concept of the inverse image.
+%
+\begin{definition}
+  Let $f : c \rightarrow d$ be a $\mathcal{C}$-morphism and let $\beta : b \rightarrow d$ be a subobject of $d$ in $\mathcal{C}$. Then, we say that the inverse image is the subobject $f^*\beta: f^*b \rightarrow c$ of $c$ arising from the pullback 
+  %
+  % https://q.uiver.app/#q=WzAsNCxbMSwwLCJjIl0sWzEsMSwiZCJdLFswLDEsImIiXSxbMCwwLCJmXipiIl0sWzAsMSwiZiJdLFsyLDEsIlxcYmV0YSIsMl0sWzMsMiwiZl9iIiwyXSxbMywwLCJmXipcXGJldGEiXV0=
+  \[\begin{tikzcd}
+    {f^*b} & c \\
+    b & d
+    \arrow["{f^*\beta}", from=1-1, to=1-2]
+    \arrow["{f_b}"', from=1-1, to=2-1]
+    \arrow["f", from=1-2, to=2-2]
+    \arrow["\beta"', from=2-1, to=2-2]
+  \end{tikzcd}\]
+  %
+\end{definition}
+%
+\begin{lemma} \label{lem:invimg-char}
+  The characteristic function of the subobject $f^*\beta: f^*b \rightarrow c$ is given by $\chi_{f^*\beta} = \chi_\beta \circ f$. 
+\end{lemma}
+%
+\begin{proof}
+  Consider the diagram 
+  %
+  % https://q.uiver.app/#q=WzAsNixbMSwwLCJjIl0sWzEsMSwiZCJdLFswLDEsImIiXSxbMCwwLCJmXipiIl0sWzAsMiwiXFxtYXRoYmJ7MX0iXSxbMSwyLCJcXE9tZWdhIl0sWzAsMSwiZiJdLFsyLDEsIlxcYmV0YSIsMl0sWzMsMiwiZl9iIiwyXSxbMywwLCJmXipcXGJldGEiXSxbNCw1LCJcXHRvcCIsMl0sWzIsNF0sWzEsNSwiXFxjaGlfXFxiZXRhIl1d
+  \[\begin{tikzcd}
+    {f^*b} & c \\
+    b & d \\
+    {\mathbb{1}} & \Omega
+    \arrow["{f^*\beta}", from=1-1, to=1-2]
+    \arrow["{f_b}"', from=1-1, to=2-1]
+    \arrow["f", from=1-2, to=2-2]
+    \arrow["\beta"', from=2-1, to=2-2]
+    \arrow[from=2-1, to=3-1]
+    \arrow["{\chi_\beta}", from=2-2, to=3-2]
+    \arrow["\top"', from=3-1, to=3-2]
+  \end{tikzcd}\]
+  %
+  and invoke the pullback lemma (see Lemma \ref{lem:pullback-lemma}) to show that the outer diagram is a pullback (since the top and bottom squares are pullbacks). Then $\chi_{f^*\beta} = \chi_\beta \circ f$ by properties of $\Omega$. 
+\end{proof}
+%
+\begin{corollary} \label{cor:neg-invimg-commutes}
+  The subobjects $f^*(-\beta) : f^*(-b) \rightarrow c$ and $-f^*\beta: -f^*b \rightarrow c$ are isomorphic subobjects, i.e., $f^*(-\beta) \simeq -f^*\beta$. 
+\end{corollary}
+%
+\begin{proof}
+  This follows from computing 
+  %
+  \begin{align*}
+    \chi_{f^*(-\beta)} &= \chi_{- \beta} \circ f \\
+    &= \neg \circ \chi_\beta \circ f \\
+    &= \neg \circ \chi_{f^*\beta} \\
+    &= \chi_{-f^*\beta},
+  \end{align*}
+  %
+  and invoking Proposition \ref{prop:correspondence}.
+  %
+\end{proof}
+%
+\begin{lemma} \label{lem:invimg-subobj}
+  Consider a subobject 
+  %
+  % https://q.uiver.app/#q=WzAsNCxbMCwwLCJhIl0sWzAsMSwiYiJdLFsxLDAsImMiXSxbMSwxLCJkIl0sWzAsMV0sWzIsMywiZiJdLFsxLDMsIlxcYmV0YSIsMix7InN0eWxlIjp7InRhaWwiOnsibmFtZSI6Im1vbm8ifX19XSxbMCwyLCJcXGFscGhhIiwwLHsic3R5bGUiOnsidGFpbCI6eyJuYW1lIjoibW9ubyJ9fX1dXQ==
+  \[\begin{tikzcd}
+    a & c \\
+    b & d
+    \arrow["\alpha", tail, from=1-1, to=1-2]
+    \arrow[from=1-1, to=2-1]
+    \arrow["f", from=1-2, to=2-2]
+    \arrow["\beta"', tail, from=2-1, to=2-2]
+  \end{tikzcd}\]
+  %
+  in $\mathcal{C}^\rightarrow$. Then $\alpha \subseteq f^*\beta$ as subobjects of $c$ in $\mathcal{C}$.
+  %
+\end{lemma}
+%
+\begin{proof}
+  We have the pullback diagram
+  %
+  % https://q.uiver.app/#q=WzAsNSxbMSwxLCJiIl0sWzIsMCwiYyJdLFsyLDEsImQiXSxbMCwwLCJhIl0sWzEsMCwiZl4qYiJdLFsxLDIsImYiXSxbMCwyLCJcXGJldGEiLDIseyJzdHlsZSI6eyJ0YWlsIjp7Im5hbWUiOiJtb25vIn19fV0sWzMsMF0sWzMsNCwiIiwwLHsib2Zmc2V0IjoxLCJzdHlsZSI6eyJib2R5Ijp7Im5hbWUiOiJkYXNoZWQifX19XSxbNCwxLCJmXipcXGJldGEiLDAseyJvZmZzZXQiOjF9XSxbNCwwLCJmX2IiXSxbMywxLCJcXGFscGhhIiwwLHsiY3VydmUiOi00LCJzdHlsZSI6eyJ0YWlsIjp7Im5hbWUiOiJtb25vIn19fV1d
+  \[\begin{tikzcd}
+    a & {f^*b} & c \\
+    & b & d
+    \arrow[shift right, dashed, from=1-1, to=1-2]
+    \arrow["\alpha", curve={height=-24pt}, tail, from=1-1, to=1-3]
+    \arrow[from=1-1, to=2-2]
+    \arrow["{f^*\beta}", shift right, from=1-2, to=1-3]
+    \arrow["{f_b}", from=1-2, to=2-2]
+    \arrow["f", from=1-3, to=2-3]
+    \arrow["\beta"', tail, from=2-2, to=2-3]
+  \end{tikzcd}\]
+  %
+  which establishes the desired result. 
+  %
+\end{proof}
+%
+\begin{proposition} \label{prop:arrow-pseudocomplement}
+  For any subobject 
+  %
+  % https://q.uiver.app/#q=WzAsNCxbMCwwLCJhIl0sWzAsMSwiYiJdLFsxLDAsImMiXSxbMSwxLCJkIl0sWzAsMSwiaCIsMl0sWzIsMywiZiJdLFsxLDMsIlxcYmV0YSIsMix7InN0eWxlIjp7InRhaWwiOnsibmFtZSI6Im1vbm8ifX19XSxbMCwyLCJcXGFscGhhIiwwLHsic3R5bGUiOnsidGFpbCI6eyJuYW1lIjoibW9ubyJ9fX1dXQ==
+  \[\begin{tikzcd}
+    a & c \\
+    b & d
+    \arrow["\alpha", tail, from=1-1, to=1-2]
+    \arrow["h"', from=1-1, to=2-1]
+    \arrow["f", from=1-2, to=2-2]
+    \arrow["\beta"', tail, from=2-1, to=2-2]
+  \end{tikzcd}\]
+  %
+  in the arrow topos $\mathcal{C}^\rightarrow$ of a topos $\mathcal{C}$, its pseudocomplement is given as the subobject corresponding to the diagram 
+  %
+  % https://q.uiver.app/#q=WzAsNCxbMCwwLCJmXiooLWIpIl0sWzAsMSwiLWIiXSxbMiwwLCJjIl0sWzIsMSwiZCJdLFswLDEsIi1oIiwyXSxbMiwzLCJmIl0sWzEsMywiLVxcYmV0YSIsMix7InN0eWxlIjp7InRhaWwiOnsibmFtZSI6Im1vbm8ifX19XSxbMCwyLCJmXiooLVxcYmV0YSkiLDAseyJzdHlsZSI6eyJ0YWlsIjp7Im5hbWUiOiJtb25vIn19fV1d
+  \[\begin{tikzcd}
+    {f^*(-b)} && c \\
+    {-b} && d
+    \arrow["{f^*(-\beta)}", tail, from=1-1, to=1-3]
+    \arrow["{-h}"', from=1-1, to=2-1]
+    \arrow["f", from=1-3, to=2-3]
+    \arrow["{-\beta}"', tail, from=2-1, to=2-3]
+  \end{tikzcd}\]
+  %
+\end{proposition}
+%
+\begin{proof}
+  See Appendix~\ref{app:section4}.
+\end{proof}
+%
+With the requisite machinery developed, the final result follows directly from topos-theoretic computations.
+%
+\begin{theorem} \label{thm:stone-topos}
+  If $\mathcal{C}$ is a Stone topos, then $\mathcal{C}^\rightarrow$ is a Stone topos. In particular, if $\mathcal{C}$ is a Boolean topos, then $\mathcal{C}^\rightarrow$ is a Stone topos.
+\end{theorem}
+%
+\begin{proof}
+  Fix a $\mathcal{C}^\rightarrow$-object $f : c \rightarrow d$. We seek to show that $\subobj(f : c \rightarrow d)$ is a Stone algebra. To do so, we will verify the weak law of the excluded middle, which states that for a subobject $h : a \rightarrow b$ of $f : c \rightarrow d$, we have that: 
+  %
+  \begin{displaymath}
+    -h \cup --h \simeq f.
+  \end{displaymath}
+  %
+  We show this as follows. Observe that for the subobject 
+  %
+  % https://q.uiver.app/#q=WzAsNCxbMCwwLCJhIl0sWzAsMSwiYiJdLFsxLDAsImMiXSxbMSwxLCJkIl0sWzAsMSwiaCIsMl0sWzIsMywiZiJdLFsxLDMsIlxcYmV0YSIsMix7InN0eWxlIjp7InRhaWwiOnsibmFtZSI6Im1vbm8ifX19XSxbMCwyLCJcXGFscGhhIiwwLHsic3R5bGUiOnsidGFpbCI6eyJuYW1lIjoibW9ubyJ9fX1dXQ==
+  \[\begin{tikzcd}
+    a & c \\
+    b & d
+    \arrow["\alpha", tail, from=1-1, to=1-2]
+    \arrow["h"', from=1-1, to=2-1]
+    \arrow["f", from=1-2, to=2-2]
+    \arrow["\beta"', tail, from=2-1, to=2-2]
+  \end{tikzcd}\]
+  %
+  identified with $h$, we have by Proposition \ref{prop:arrow-pseudocomplement} that its pseudocomplement $-h$ is given by 
+  %
+  % https://q.uiver.app/#q=WzAsNCxbMCwwLCJmXiooLWIpIl0sWzAsMSwiLWIiXSxbMiwwLCJjIl0sWzIsMSwiZCJdLFswLDEsIi1oIiwyXSxbMiwzLCJmIl0sWzEsMywiLVxcYmV0YSIsMix7InN0eWxlIjp7InRhaWwiOnsibmFtZSI6Im1vbm8ifX19XSxbMCwyLCJmXiooLVxcYmV0YSkiLDAseyJzdHlsZSI6eyJ0YWlsIjp7Im5hbWUiOiJtb25vIn19fV1d
+  \[\begin{tikzcd}
+    {f^*(-b)} && c \\
+    {-b} && d
+    \arrow["{f^*(-\beta)}", tail, from=1-1, to=1-3]
+    \arrow["{-h}"', from=1-1, to=2-1]
+    \arrow["f", from=1-3, to=2-3]
+    \arrow["{-\beta}"', tail, from=2-1, to=2-3]
+  \end{tikzcd}\]
+  %
+  and therefore that $--h$ is given by 
+  %
+  % https://q.uiver.app/#q=WzAsNCxbMCwwLCJmXiooLS1iKSJdLFswLDEsIi0tYiJdLFsyLDAsImMiXSxbMiwxLCJkIl0sWzAsMSwiLS1oIiwyXSxbMiwzLCJmIl0sWzEsMywiLS1cXGJldGEiLDIseyJzdHlsZSI6eyJ0YWlsIjp7Im5hbWUiOiJtb25vIn19fV0sWzAsMiwiZl4qKC0tXFxiZXRhKSIsMCx7InN0eWxlIjp7InRhaWwiOnsibmFtZSI6Im1vbm8ifX19XV0=
+  \[\begin{tikzcd}
+    {f^*(--b)} && c \\
+    {--b} && d
+    \arrow["{f^*(--\beta)}", tail, from=1-1, to=1-3]
+    \arrow["{--h}"', from=1-1, to=2-1]
+    \arrow["f", from=1-3, to=2-3]
+    \arrow["{--\beta}"', tail, from=2-1, to=2-3]
+  \end{tikzcd}\]
+  %
+  Now, since $\mathcal{C}$ is a Stone topos, then $\subobj(c)$ and $\subobj(d)$ are Stone algebras, so by Corollary \ref{cor:neg-invimg-commutes} we can compute componentwise that  
+  %
+  \begin{align*}
+    f^*(-\beta) \cup f^*(--\beta) \simeq -f^*\beta \cup --f^*\beta \simeq 1_c \qquad \text{and} \qquad  -\beta \cup -- \beta \simeq 1_d,
+  \end{align*}
+  %
+  so we conclude that $-h \cup --h \simeq f$.
+\end{proof}
+
+\subsection{Operations on Subobjects}
+%
+Lemma \ref{lem:contract-bijection} establishes that, for any topos $\mathcal{C}$, the subobjects of each identity arrow $1_d$ in $\mathcal{C}^\rightarrow$ correspond to the Sierpi\'nski algebra $\mathrm{S}(\subobj(d))$. We now show that this algebra carries analogues of the operations of contract algebras.
+%
+\begin{proposition} \label{prop:sierpinski-heyting}
+  The Sierpi\'nski algebra $\mathrm{S}(H)$ is a Heyting algebra with respect to the operations:
+  %
+  \begin{align*}
+        (b, g) \land (b', g') &= (b \land b', g \land g'), \\
+        (b,g) \lor (b',g') &= (b \lor b', g \lor g'), \\
+        (b, g) \rightarrow (b',g') &= ((b \rightarrow b') \land (g \rightarrow g'), g \rightarrow g').
+  \end{align*}
+  %
+\end{proposition}
+%
+\begin{proof}
+  Meets and joins are computed componentwise since $\mathrm{S}(H)$ is closed under those of $H \times H$. For the $\rightarrow$ operation, note by componentwise computations that if $(x,y) \land (b,g) \leq (b',g')$, then we must have that $x \leq b \rightarrow b'$ and $y \leq g \rightarrow g'$. And so, since $x \leq y$, we get that $x \leq (b \rightarrow b') \land (g \rightarrow g')$ and $y \leq g \rightarrow g'$, which is readily verified to be maximal. 
+\end{proof}
+%
+\begin{proposition} \label{prop:sierpinski-compose}
+  Let $H$ be a Heyting algebra. Then $\mathrm{S}(H)$ is a BI algebra with 
+  %
+  \begin{align*}
+    (b,g) \ast (b',g') &= ((b \land g') \lor (b' \land g), g \land g'), \\
+    (b,g) \wand (b',g') &= (g \rightarrow b', (b \rightarrow b') \land (g \rightarrow g')), \\
+    \top^* &= (\bot, \top).
+  \end{align*}
+  %
+  Moreover, for a Boolean algebra $B$, these operations correspond to composition and quotient under the isomorphism $\mathrm{C}(B) \cong \mathrm{S}(B)$ of Proposition \ref{prop:sierpinski-iso}.
+  %
+\end{proposition}
+%
+\begin{proof}
+  To begin, let us show that $(\mathrm{S}(H), \ast, \top^*)$ is a commutative monoid. The product $(b,g) \ast (b',g')$ lies in $\mathrm{S}(H)$ because $b \land g', b' \land g \leq g \land g'$ since $b \leq g$ and $b' \leq g'$. The unit law and commutativity are immediate, and for associativity it suffices to verify that both bracketings of a triple product equal 
+  %
+  \begin{displaymath}
+  \bigl((b \land g' \land g'') \lor (b' \land g \land g'') \lor
+  (b'' \land g \land g'),\; g \land g' \land g''\bigr).
+  \end{displaymath}
+  %
+  Now, consider $\wand$. The pair $(b,g) \wand (b',g')$ lies in $\mathrm{S}(H)$ because $g \rightarrow b' \leq b \rightarrow b', g \rightarrow g'$ because $b \leq g$ and $b' \leq g'$. To see that $\wand$ is the residual, note that for any $(x,y) \in \mathrm{S}(H)$:
+  %
+  \begin{align*}
+    (x,y) \ast (b,g) \leq (b',g') 
+    &\iff x \land g, y \land b \leq b' \text{ and } y \land g \leq g' \\
+    &\iff x \leq g \rightarrow b' \text{ and } y \leq (b \rightarrow b') \land (g \rightarrow g') \\
+    &\iff (x,y) \leq (b,g) \wand (b',g').
+  \end{align*}
+  %
+  Finally, let $H = B$ be Boolean and let $\varphi(a,g) = (\neg a, g)$ be the isomorphism $\mathrm{C}(B) \cong \mathrm{S}(B)$ of Proposition \ref{prop:sierpinski-iso}. Writing
+  $b = \neg a$ and $b' = \neg a'$, we compute for composition that
+  %
+  \begin{align*}
+    \varphi\bigl((a,g) \parallel (a',g')\bigr) 
+    &= \varphi\bigl((a \land a') \lor \neg(g \land g'),\; g \land g'\bigr)\\
+    &= \bigl((b \lor b') \land g \land g',\; g \land g'\bigr) \\
+    &= \bigl((b \land g') \lor (b' \land g),\; g \land g'\bigr) \\
+    &= (b,g) \ast (b',g').
+  \end{align*}
+  %
+  Similarly, we compute for quotient that 
+  %
+  \begin{align*}
+    \varphi\bigl((a',g')/(a,g)\bigr) 
+    &= \varphi\bigl(a' \land g,\; (a \land g') \lor \neg(a' \land g)\bigr)\\
+    &= \bigl(\neg g \lor b',\; \neg g \lor (\neg b \land g') \lor b'\bigr) \\
+    &= \bigl(g \rightarrow b',\; (b \rightarrow b') \land (g \rightarrow g')\bigr) \\
+    &= (b,g) \mathrel{-\!\!\ast} (b',g').
+  \end{align*}
+  %
+  This shows that these operations correspond to composition and quotient. 
+  %
+\end{proof}
+%
+\begin{proposition} \label{prop:sierpinski-merge}
+  Let $H$ be a Heyting algebra. Then $\mathrm{S}(H)$ is a commutative monoid with unit $(\bot,\top)$ under
+  %
+  \begin{displaymath}
+    (b,g) \bullet (b',g') = \bigl(b \lor b',\; (g \land g') \lor (b \lor b')\bigr).
+  \end{displaymath}
+  %
+  The dual residual of $\bullet$ exists iff $H$ is a bi-Heyting algebra, in which case it is given~by 
+  %
+  \begin{displaymath}
+    (b,g) \div (b',g') = \bigl((b \setminus b') \lor (g \setminus g'),\; g \setminus b'\bigr).
+  \end{displaymath}
+  %
+  Moreover, for a Boolean algebra $B$, these operations correspond to merging and separation under the isomorphism $\mathrm{C}(B) \cong \mathrm{S}(B)$ of Proposition \ref{prop:sierpinski-iso}.
+  %
+\end{proposition}
+%
+\begin{proof}
+  %
+  To begin, let us show that $(\mathrm{S}(H), \bullet, (\bot,\top))$ is a commutative monoid. The product $(b,g) \bullet (b',g')$ lies in $\mathrm{S}(H)$ because $b \lor b' \leq (g \land g') \lor b \lor b'$. The unit law and commutativity are immediate, and for associativity it suffices to verify that both bracketings of a triple product equal
+  %
+  \begin{displaymath}
+    \bigl(b \lor b' \lor b'',\; (g \land g' \land g'') \lor (b \lor b' \lor b'')\bigr),
+  \end{displaymath}
+  %
+  using $b \land g'' \leq b$ and $b' \land g'' \leq b'$.
+
+  Now, suppose $H$ is bi-Heyting and consider $\div$. The pair $(b,g) \div (b',g')$ lies in $\mathrm{S}(H)$ because $b \setminus b' \leq g \setminus b'$ and $g \setminus g' \leq g \setminus b'$, since $b \leq g$ and $b' \leq g'$. To see that $\div$ is the dual residual, note that for any $(x,y) \in \mathrm{S}(H)$, we have (using $b' \leq g'$ and $x \leq y$ in the second step) that:
+  %
+  \begin{align*}
+    (b,g) \leq (x,y) \bullet (b',g')
+    &\iff b \leq x \lor b' \text{ and } g \leq (y \land g') \lor x \lor b'\\
+    &\iff b \leq x \lor b' \text{ and } g \leq (g' \lor x) \land (b' \lor y) \\
+    &\iff b \leq x \lor b',\ g \leq g' \lor x, \text{ and } g \leq b' \lor y\\
+    &\iff b \setminus b' \leq x,\ g \setminus g' \leq x, \text{ and } g \setminus b' \leq y\\
+    &\iff (b,g) \div (b',g') \leq (x,y).
+  \end{align*}
+  %
+  Conversely, suppose that $\div$ exists. We show that $b \setminus b'$ exists for all $b, b' \in H$. To this end, define $(x_0, y_0) = (b, b) \div (b', b')$, so that $(x_0, y_0)$ is the least $(x, y) \in \mathrm{S}(H)$ satisfying $(b, b) \le (x, y) \bullet (b', b')$.
+
+  For any $(x, y) \in \mathrm{S}(H)$, we have $y \land b' \le b'$, and therefore
+  %
+  \begin{displaymath}
+    (x, y) \bullet (b', b') = (x \lor b',\ x \lor b').
+  \end{displaymath}
+  %
+  Thus $(x, y)$ is a solution iff $b \le x \lor b'$. Since $(x_0, y_0)$ is a solution, $b \le x_0 \lor b'$. Moreover, every $x$ with $b \le x \lor b'$ yields the solution $(x, x)$, so $x_0 \le x$. Hence $x_0$ is the least $x$ with $b \le x \lor b'$, that is, $b \setminus b' = x_0$, and $H$ is bi-Heyting.
+  
+  Finally, let $H = B$ be Boolean, so that $B$ is bi-Heyting with $x \setminus y = x \land \neg y$, and let $\varphi(a,g) = (\neg a, g)$ be the isomorphism of Proposition \ref{prop:sierpinski-iso}.  Writing $b = \neg a$ and $b' = \neg a'$, we have $b \leq g$ and $b' \leq g'$ by saturation. For merging,
+  \begin{align*}
+    \varphi\bigl((a,g) \bullet (a',g')\bigr)
+    &= \varphi\bigl(a \land a',\; (g \land g') \lor \neg(a \land a')\bigr)\\
+    &= \bigl(\neg a \lor \neg a',\; (g \land g') \lor \neg a \lor \neg a'\bigr)\\
+    &= \bigl(b \lor b',\; (g \land g') \lor (b \lor b')\bigr)\\
+    &= (b,g) \bullet (b',g').
+  \end{align*}
+  For separation,
+  \begin{align*}
+    \varphi\bigl((a,g) \div (a',g')\bigr)
+    &= \varphi\bigl((g' \land a) \lor \neg(g \land a'),\; g \land a'\bigr)\\
+    &= \bigl((\neg g' \lor \neg a) \land g \land a',\; g \land a'\bigr)\\
+    &= \bigl((\neg g' \lor b) \land g \land \neg b',\; g \land \neg b'\bigr)\\
+    &= \bigl((g \land \neg g') \lor (b \land \neg b'),\; g \land \neg b'\bigr)\\
+    &= \bigl((b \setminus b') \lor (g \setminus g'),\; g \setminus b'\bigr)\\
+    &= (b,g) \div (b',g').
+  \end{align*}
+  This shows that these operations correspond to merging and separation. 
+  %
+\end{proof}
+%
+\begin{theorem} \label{thm:arrow-bi}
+  %
+  Let $\mathcal{C}$ be a topos with associated arrow topos $\mathcal{C}^{\to}$, and let $d$ be a $\mathcal{C}$-object. Identifying subobjects of the $\mathcal{C}^{\to}$-object $\Delta(d) = 1_d$ with pairs $(b, g) \in \mathrm{S}(\mathrm{Sub}(d))$ as in Lemma \ref{lem:contract-bijection}, $\mathrm{Sub}(1_d)$ is a BI algebra with
+  \begin{align*}
+    (b, g) \ast (b', g') &= \bigl((b \cap g') \cup (b' \cap g),\; g \cap g'\bigr),\\
+    (b, g) \mathrel{-\!\!\ast} (b', g') &= \bigl(g \Rightarrow b',\; (b \Rightarrow b') \cap (g \Rightarrow g')\bigr),\\
+    \top^{\ast} &= (\bot, \top),
+  \end{align*}
+  %
+  and a commutative monoid with unit $(\bot, \top)$ under
+  %
+  \begin{displaymath}
+    (b, g) \bullet (b', g') = \bigl(b \cup b',\; (g \cap g') \cup (b \cup b')\bigr).
+  \end{displaymath}
+  %
+  Moreover, if $\mathrm{Sub}(d)$ is a bi-Heyting algebra (e.g., when $\mathcal{C}$ is Boolean), then
+  %
+  \begin{displaymath}
+    (b, g) \div (b', g') = \bigl((b \setminus b') \cup (g \setminus g'),\; g \setminus b'\bigr)
+  \end{displaymath}
+  %
+  is the dual residual of $\bullet$. Finally, if $\mathcal{C}$ is Boolean, then the chain of isomorphisms $\mathrm{C}(\mathrm{Sub}(d)) \cong \mathrm{S}(\mathrm{Sub}(d)) \cong \mathrm{Sub}(1_d)$ sends composition, quotient, merging, and separation to $\ast$, $\mathrel{-\!\!\ast}$, $\bullet$, and $\div$ respectively.
+  %
+\end{theorem}
+%
+\begin{proof}
+  Apply Propositions \ref{prop:sierpinski-heyting}, \ref{prop:sierpinski-compose}, and \ref{prop:sierpinski-merge} to $H = \mathrm{Sub}(d)$ and transport along the isomorphism of Lemma \ref{lem:contract-bijection}. When $\mathcal{C}$ is Boolean, $\mathrm{Sub}(d)$ is a Boolean algebra, so the final claim follows from Theorem \ref{thm:contract-topos} and the Boolean cases of Propositions \ref{prop:sierpinski-compose} and~\ref{prop:sierpinski-merge}.
+\end{proof}
+%
+\begin{corollary} \label{cor:iff-biheyting}
+  Let $\mathcal{C}$ be a topos and consider the $\mathcal{C}^\rightarrow$-object $1_d$. Then $\subobj(1_d)$ admits separation as an operation iff $\subobj(d)$ is a bi-Heyting algebra.
+\end{corollary}
+%
+\begin{proof}
+  This follows from Lemma \ref{lem:contract-bijection} and Proposition \ref{prop:sierpinski-merge}.
+\end{proof}
+%
+\begin{example}
+  Separation exists in every presheaf topos, but not in the topos of sheaves on $\mathbb{R}$ \cite{MacLane_Sheaves}. In a presheaf topos, subobjects are computed componentwise, so $\subobj(d)$ is a complete sublattice of a power set and hence bi-Heyting \cite{Reyes_BiHeyting}. In sheaves on $\mathbb{R}$, $\subobj(\mathbb{1}) \cong \mathcal{O}(\mathbb{R})$, and the difference $\mathbb{R} \backslash (\mathbb{R} \backslash \{ 0 \})$ would be the smallest open set containing $0$, which does not exist.   
+\end{example}
+%
+\section{Discussion} \label{sec:conclusion}
+%
+Our objective in this paper was to determine the extent to which the algebraic theory of assume-guarantee contracts could be ported to topoi. 
+
+For an arbitrary topos $\mathcal{C}$, the subobjects of each identity arrow $1_d$ in $\mathcal{C}^\rightarrow$ form a Sierpi\'nski algebra $\mathrm{S}(\subobj(d))$ (Lemma~\ref{lem:contract-bijection}), which carries analogues of all four contract operations:  composition and quotient make it a BI algebra, merging makes it a commutative monoid, and separation exists exactly when $\subobj(d)$ is bi-Heyting (Theorem \ref{thm:arrow-bi} and Corollary \ref{cor:iff-biheyting}). When $\mathcal{C}$ is Boolean, these analogues are exactly the contract operations, so that $\mathcal{C}^\rightarrow$ is a contract topos over $\mathcal{C}$ (Theorem \ref{thm:contract-topos}) whose subobject algebras of identity arrows are contract algebras together with their composition, quotient, merging, and separation (Theorem \ref{thm:arrow-bi}). Moreover, $\mathcal{C}^\rightarrow$ is a Stone topos, as is the arrow topos of any Stone topos (Theorem \ref{thm:stone-topos}). 
+
+This shows that a Boolean topos, like a Boolean algebra  \cite{Incer_StoneAlgebra}, has an associated contract structure that is Stone, namely $\mathcal{C}^\rightarrow$. In addition, $\mathcal{C}^\rightarrow$ is related to $\mathcal{C}$ by the adjoint triple of Theorem \ref{thm:adjoint-triple}, in analogy with the adjunction that makes contract algebras canonical in the algebraic setting \cite{Incer_StoneAlgebra}. Once contracts are placed in the arrow topos, these properties become instances of general topos-theoretic facts. We take this as evidence that the arrow topos is a natural setting for contracts. In particular, it is a setting in which several practical extensions of contracts may be studied uniformly, such as contracts for hyperproperties~\cite{Incer_Hypercontracts} or contracts in temporal logics~\cite{Narter_GR1Contracts}.
+
+These results suggest taking the Sierpi\'nski algebra $\mathrm{S}(H)$ of Definition \ref{def:sierpinski} as the natural candidate for an algebra of contracts over a Heyting algebra $H$. By Propositions \ref{prop:sierpinski-heyting}--\ref{prop:sierpinski-merge}, $\mathrm{S}(H)$ is a Heyting algebra and a BI algebra, carries merging, and carries separation when $H$ is bi-Heyting. As we now show, the construction is moreover functorial:
+%
+\begin{proposition}
+  Let $\mathbf{Heyt}$ be the category of Heyting algebras. We can view $\mathrm{S} : \mathbf{Heyt} \rightarrow \mathbf{Heyt}$ as an endofunctor given by sending $H$ to $\mathrm{S}(H)$ and each Heyting algebra morphism $f$ to $\mathrm{S}f = f \times f$. 
+\end{proposition}
+%
+\begin{proof}
+  This follows from the fact that a Heyting algebra morphism preserves $\leq$ and the fact that operations on $\mathrm{S}(H)$ are defined in terms of the underlying operations on $H$. 
+\end{proof}
+%
+These facts suggest that Sierpi\'nski algebras are a natural \emph{mathematical} generalization of contract algebras. Read as specifications, however, these algebras turn ``assume-guarantee'' reasoning into ``blame-guarantee'' reasoning. In particular, a pair $(b,g) \in \mathrm{S}(H)$ can be interpreted in the style of intuitionistic logic as stating that a component which can construct evidence $b$ blaming the environment can be excused from satisfying its guarantees $g$. The fact that Sierpi\'nski algebras and contract algebras coincide over Boolean algebras $B$, captured in the isomorphism of Proposition \ref{prop:sierpinski-iso}, can thus be understood as corresponding to the intuition that, in classical logic, blame is precisely the failure to satisfy assumptions.
+
+The intuitionistic setting also separates structure that coincides classically. Over a Boolean algebra, merging and separation of contract algebras are obtained (Proposition \ref{prop:reciprocal}) from composition and quotient through the reciprocal $(a, g) \mapsto (g, a)$, which in Sierpi\'nski algebras becomes $(b, g) \mapsto (\neg g, \neg b)$. Over a general Heyting algebra this map is no longer an involution, and the two pairs of operations become independent: composition and quotient exist in every $\mathrm{S}(H)$, whereas separation exists if and only if $H$ is bi-Heyting (Proposition~\ref{prop:sierpinski-merge}).
+
+Assigning blame when a specification is violated is a central concern in many engineering settings \cite{Gossler_BlamingRealTime, Gossler_BlamingFramework, Graebener_CPS}, which motivates further investigations of Sierpi\'nski algebras, for example of whether the analogues of composition, quotient, merging, and separation admit convincing blame-guarantee readings. Nevertheless, it is worth also asking whether there exists a \emph{direct} generalization of assume-guarantee contracts to intuitionistic logic, and if so, to what extent it differs from intuitionistic blame-guarantee reasoning.
+
+\section*{Use of Generative AI}
+%
+Generative AI tools were used to review drafts, check proofs for errors or gaps, suggest references and examples, and assist in rewriting and condensing text. All theoretical results were developed by the authors, who take full responsibility for the paper.
+
+\bibliography{refs}
+
+
+\appendix
+
+\section{Standard Lemmas}
+%
+This appendix recalls two standard lemmas used in Section \ref{sec:contract-topoi} and Appendix \ref{app:section3}.
+%
+\begin{lemma}[Pullback Lemma \cite{Goldblatt_Topoi}] \label{lem:pullback-lemma}
+  %
+  Consider a commuting diagram:
+  %
+  % https://q.uiver.app/#q=WzAsNixbMCwwLCJcXGJ1bGxldCJdLFsxLDAsIlxcYnVsbGV0Il0sWzAsMSwiXFxidWxsZXQiXSxbMSwxLCJcXGJ1bGxldCJdLFswLDIsIlxcYnVsbGV0Il0sWzEsMiwiXFxidWxsZXQiXSxbMiwzXSxbMiw0XSxbNCw1XSxbMyw1XSxbMCwyXSxbMCwxXSxbMSwzXV0=
+  \[\begin{tikzcd}
+    \bullet & \bullet \\
+    \bullet & \bullet \\
+    \bullet & \bullet
+    \arrow[from=1-1, to=1-2]
+    \arrow[from=1-1, to=2-1]
+    \arrow[from=1-2, to=2-2]
+    \arrow[from=2-1, to=2-2]
+    \arrow[from=2-1, to=3-1]
+    \arrow[from=2-2, to=3-2]
+    \arrow[from=3-1, to=3-2]
+  \end{tikzcd}\]
+  %
+  Then the following must be true:
+  %
+  \begin{itemize}
+    \item If the two small squares are pullbacks, then the outer square is a pullback.
+    \item If the outer square and the bottom square are pullbacks, then the top square is also a pullback.
+  \end{itemize}
+\end{lemma}
+%
+%
+\begin{lemma}[\cite{Goldblatt_Topoi}] \label{lem:char-glb}
+  The morphism $\cap : \Omega \times \Omega \rightarrow \Omega$ arises from the following pullback diagram:
+  %
+  % https://q.uiver.app/#q=WzAsNCxbMCwwLCJcXG1hdGhiYnsxfSJdLFsxLDAsIlxcT21lZ2EgXFx0aW1lcyBcXE9tZWdhIl0sWzEsMSwiXFxPbWVnYSJdLFswLDEsIlxcbWF0aGJiezF9Il0sWzMsMiwiXFx0b3AiLDJdLFsxLDIsIlxcY2FwIl0sWzAsMSwiXFxsYW5nbGUgXFx0b3AsIFxcdG9wIFxccmFuZ2xlIl0sWzAsM11d
+  \[\begin{tikzcd}
+    {\mathbb{1}} & {\Omega \times \Omega} \\
+    {\mathbb{1}} & \Omega
+    \arrow["{\langle \top, \top \rangle}", from=1-1, to=1-2]
+    \arrow[from=1-1, to=2-1]
+    \arrow["\cap", from=1-2, to=2-2]
+    \arrow["\top"', from=2-1, to=2-2]
+  \end{tikzcd}\]
+  %
+\end{lemma}
+%
+\section{Proofs for Section 3} \label{app:section3}
+%
+This appendix includes proofs deferred from Section \ref{sec:arrow-cat}.
+%
+\begin{proof}[Proof of Lemma~\ref{lem:exponentials}]
+  Since $\mathcal{C}^{\to}$ is the gluing of $\mathcal{C}$ along the identity functor, the construction below is a special case of the exponential in a gluing category~\cite[{Prop.~7.7.12}]{Taylor_PracticalFoundations}. We give the details for completeness.
+
+  Let $f : a \rightarrow x$ and $g : b \rightarrow y$ be $\mathcal{C}^\rightarrow$-objects (and therefore also $\mathcal{C}$-arrows). Then, we can define $\mathcal{C}$-arrows $g^a$ and $y^f$ as follows through the universal property of exponentials in $\mathcal{C}$: 
+  %
+  % https://q.uiver.app/#q=WzAsOCxbMCwwLCJiXmEgXFx0aW1lcyBhIl0sWzEsMCwiYiJdLFsxLDEsInkiXSxbMCwxLCJ5XmEgXFx0aW1lcyBhIl0sWzMsMCwieV54IFxcdGltZXMgYSJdLFs0LDAsInleeCBcXHRpbWVzIHgiXSxbNCwxLCJ5Il0sWzMsMSwieV5hIFxcdGltZXMgYSJdLFswLDMsImdeYSBcXHRpbWVzMV9hIiwyLHsic3R5bGUiOnsiYm9keSI6eyJuYW1lIjoiZGFzaGVkIn19fV0sWzAsMSwiZXZfe2JeYX0iXSxbMSwyLCJnIl0sWzMsMiwiZXZfe3leYX0iLDJdLFswLDJdLFs3LDYsImV2X3t5XmF9IiwyXSxbNSw2LCJldl97eV54fSJdLFs0LDUsIjFfe3leeH0gXFx0aW1lcyBmIl0sWzQsNywieV5mIFxcdGltZXMgMV9hIiwyLHsic3R5bGUiOnsiYm9keSI6eyJuYW1lIjoiZGFzaGVkIn19fV0sWzQsNl1d
+  \[\begin{tikzcd}
+    {b^a \times a} & b && {y^x \times a} & {y^x \times x} \\
+    {y^a \times a} & y && {y^a \times a} & y
+    \arrow["{ev_{b^a}}", from=1-1, to=1-2]
+    \arrow["{g^a \times1_a}"', dashed, from=1-1, to=2-1]
+    \arrow[from=1-1, to=2-2]
+    \arrow["g", from=1-2, to=2-2]
+    \arrow["{1_{y^x} \times f}", from=1-4, to=1-5]
+    \arrow["{y^f \times 1_a}"', dashed, from=1-4, to=2-4]
+    \arrow[from=1-4, to=2-5]
+    \arrow["{ev_{y^x}}", from=1-5, to=2-5]
+    \arrow["{ev_{y^a}}"', from=2-1, to=2-2]
+    \arrow["{ev_{y^a}}"', from=2-4, to=2-5]
+  \end{tikzcd}\]
+  %
+  We claim that the exponentiation of $f$ and $g$ in $\mathcal{C}^\rightarrow$ arises as the object $g^f : p \rightarrow y^x$ in the following pullback diagram 
+  %
+  % https://q.uiver.app/#q=WzAsNCxbMCwwLCJwIl0sWzEsMCwieV54Il0sWzEsMSwieV5hIl0sWzAsMSwiYl5hIl0sWzMsMiwiZ15hIiwyXSxbMSwyLCJ5XmYiXSxbMCwxLCJnXmYiXSxbMCwzLCJcXHRoZXRhIiwyXV0=
+  \[\begin{tikzcd}
+    p & {y^x} \\
+    {b^a} & {y^a}
+    \arrow["{g^f}", from=1-1, to=1-2]
+    \arrow["\theta"', from=1-1, to=2-1]
+    \arrow["{y^f}", from=1-2, to=2-2]
+    \arrow["{g^a}"', from=2-1, to=2-2]
+  \end{tikzcd}\]
+  %
+  where the associated evaluation morphism $EV: g^f \times f \rightarrow g$ is given as the diagram 
+  %
+  % https://q.uiver.app/#q=WzAsNCxbMCwwLCJwIFxcdGltZXMgYSJdLFsyLDAsImIiXSxbMCwyLCJ5XnggXFx0aW1lcyB4Il0sWzIsMiwieSJdLFsyLDMsImV2X3t5Xnh9IiwyXSxbMCwxLCJldl97Yl5hfSBcXGNpcmMgKFxcdGhldGEgXFx0aW1lcyAxX2EpIl0sWzAsMiwiZ15mIFxcdGltZXMgZiIsMl0sWzEsMywiZyJdXQ==
+  \[\begin{tikzcd}
+    {p \times a} && b \\
+    \\
+    {y^x \times x} && y
+    \arrow["{ev_{b^a} \circ (\theta \times 1_a)}", from=1-1, to=1-3]
+    \arrow["{g^f \times f}"', from=1-1, to=3-1]
+    \arrow["g", from=1-3, to=3-3]
+    \arrow["{ev_{y^x}}"', from=3-1, to=3-3]
+  \end{tikzcd}\]
+  %
+  which commutes by the definitions of $g^a$ and $y^f$, and the above pullback square. 
+
+  To show that this construction is indeed the exponential, we will show that if we have a $\mathcal{C}^\rightarrow$-object $h : c \rightarrow z$ and a $\mathcal{C}^\rightarrow$-morphism $\varphi: h \times f \rightarrow g$, then there must exist a unique arrow $\hat{\varphi} : h \rightarrow g^f$ giving the following diagram in $\mathcal{C}^\rightarrow$
+  %
+  % https://q.uiver.app/#q=WzAsMyxbMCwxLCJoIFxcdGltZXMgZiJdLFsxLDAsImciXSxbMCwwLCJnXmYgXFx0aW1lcyBmIl0sWzIsMSwiRVYiXSxbMCwxLCJcXHZhcnBoaSIsMl0sWzAsMiwiXFxoYXR7XFx2YXJwaGl9IFxcdGltZXMgMV9mIiwwLHsic3R5bGUiOnsiYm9keSI6eyJuYW1lIjoiZGFzaGVkIn19fV1d
+  \[\begin{tikzcd}
+    {g^f \times f} & g \\
+    {h \times f}
+    \arrow["EV", from=1-1, to=1-2]
+    \arrow["{\hat{\varphi} \times 1_f}", dashed, from=2-1, to=1-1]
+    \arrow["\varphi"', from=2-1, to=1-2]
+  \end{tikzcd}\]
+  %
+  or equivalently, the following diagram in $\mathcal{C}$
+  %
+  % https://q.uiver.app/#q=WzAsNixbMiwwLCJwIFxcdGltZXMgYSJdLFs0LDAsImIiXSxbMiwyLCJ5XnggXFx0aW1lcyB4Il0sWzQsMiwieSJdLFswLDAsImMgXFx0aW1lcyBhIl0sWzAsMiwieiBcXHRpbWVzIHgiXSxbMiwzLCJldl97eV54fSIsMl0sWzAsMSwiZXZfe2JeYX0gXFxjaXJjIChcXHRoZXRhIFxcdGltZXMgMV9hKSIsMCx7ImxhYmVsX3Bvc2l0aW9uIjo0MH1dLFswLDIsImdeZiBcXHRpbWVzIGYiLDJdLFsxLDMsImciXSxbNCwwLCJcXGhhdHtcXHZhcnBoaX1fYyBcXHRpbWVzIDFfYSIsMCx7InN0eWxlIjp7ImJvZHkiOnsibmFtZSI6ImRhc2hlZCJ9fX1dLFs1LDIsIlxcaGF0e1xcdmFycGhpfV96IFxcdGltZXMgMV94IiwyLHsic3R5bGUiOnsiYm9keSI6eyJuYW1lIjoiZGFzaGVkIn19fV0sWzQsNSwiaCBcXHRpbWVzIGYiLDJdLFs0LDEsIlxcdmFycGhpX2MiLDAseyJjdXJ2ZSI6LTV9XSxbNSwzLCJcXHZhcnBoaV96IiwyLHsiY3VydmUiOjV9XV0=
+  \[\begin{tikzcd}[sep=scriptsize]
+    {c \times a} && {p \times a} && b \\
+    \\
+    {z \times x} && {y^x \times x} && y
+    \arrow["{\hat{\varphi}_c \times 1_a}", dashed, from=1-1, to=1-3]
+    \arrow["{\varphi_c}", curve={height=-30pt}, from=1-1, to=1-5]
+    \arrow["{h \times f}"', from=1-1, to=3-1]
+    \arrow["{ev_{b^a} \circ (\theta \times 1_a)}"{pos=0.4}, from=1-3, to=1-5]
+    \arrow["{g^f \times f}"', from=1-3, to=3-3]
+    \arrow["g", from=1-5, to=3-5]
+    \arrow["{\hat{\varphi}_z \times 1_x}"', dashed, from=3-1, to=3-3]
+    \arrow["{\varphi_z}"', curve={height=30pt}, from=3-1, to=3-5]
+    \arrow["{ev_{y^x}}"', from=3-3, to=3-5]
+  \end{tikzcd}\]
+  %
+  To begin, observe that $\hat{\varphi_z}$ must exist and be unique by universal property of the exponential $y^x$ in $\mathcal{C}$. To determine the existence and uniqueness of $\hat{\varphi_c}$ (and hence the existence and uniqueness of $\hat{\varphi}$), simply consider the exponential diagram 
+  %
+  % https://q.uiver.app/#q=WzAsNCxbMCwwLCJjXFx0aW1lcyBhIl0sWzEsMCwicCBcXHRpbWVzIGEiXSxbMiwwLCJiXmEgXFx0aW1lcyBhIl0sWzMsMCwiYiJdLFsyLDMsImV2X3tiXmF9IiwyXSxbMCwzLCJcXHZhcnBoaV9jIiwwLHsiY3VydmUiOi00fV0sWzEsMiwiXFx0aGV0YSBcXHRpbWVzIDFfYSJdLFswLDIsIlxccHNpIFxcdGltZXMgMV9hIiwyLHsiY3VydmUiOjMsInN0eWxlIjp7ImJvZHkiOnsibmFtZSI6ImRhc2hlZCJ9fX1dXQ==
+  \[\begin{tikzcd}
+    {c\times a} & {p \times a} & {b^a \times a} & b
+    \arrow["{\psi \times 1_a}"', curve={height=18pt}, dashed, from=1-1, to=1-3]
+    \arrow["{\varphi_c}", curve={height=-24pt}, from=1-1, to=1-4]
+    \arrow["{\theta \times 1_a}", from=1-2, to=1-3]
+    \arrow["{ev_{b^a}}"', from=1-3, to=1-4]
+  \end{tikzcd}\]
+  %
+  and the pullback diagram 
+  %
+  % https://q.uiver.app/#q=WzAsNSxbMCwwLCJjIl0sWzEsMSwicCJdLFsyLDEsInleeCJdLFsyLDIsInleYSJdLFsxLDIsImJeYSJdLFs0LDMsImdeYSIsMl0sWzIsMywieV5mIl0sWzEsMiwiZ15mIl0sWzEsNCwiXFx0aGV0YSIsMl0sWzAsMiwiXFxoYXR7XFx2YXJwaGlfen0gXFxjaXJjIGgiLDAseyJjdXJ2ZSI6LTJ9XSxbMCw0LCJcXHBzaSIsMix7ImN1cnZlIjozfV0sWzAsMSwiXFxoYXR7XFx2YXJwaGl9X2MiLDIseyJzdHlsZSI6eyJib2R5Ijp7Im5hbWUiOiJkYXNoZWQifX19XV0=
+  \[\begin{tikzcd}
+    c && \\
+    & p & {y^x} \\
+    & {b^a} & {y^a}
+    \arrow["{\hat{\varphi}_c}"', dashed, from=1-1, to=2-2]
+    \arrow["{\hat{\varphi_z} \circ h}", curve={height=-12pt}, from=1-1, to=2-3]
+    \arrow["\psi"', curve={height=18pt}, from=1-1, to=3-2]
+    \arrow["{g^f}", from=2-2, to=2-3]
+    \arrow["\theta"', from=2-2, to=3-2]
+    \arrow["{y^f}", from=2-3, to=3-3]
+    \arrow["{g^a}"', from=3-2, to=3-3]
+  \end{tikzcd}\]
+  %
+  where the fact that $g^a \circ \psi = y^f \circ \hat{\varphi_z} \circ h$ follows from the universal property of exponentials in consideration of the diagrams
+  %
+  % https://q.uiver.app/#q=WzAsMTAsWzAsMCwiYyBcXHRpbWVzIGEiXSxbMSwxLCJiXmEgXFx0aW1lcyBhIl0sWzMsMSwiYiJdLFszLDIsInkiXSxbMSwyLCJ5XmEgXFx0aW1lcyBhIl0sWzUsMCwiYyBcXHRpbWVzIGEiXSxbOCwyLCJ5Il0sWzYsMSwieV54IFxcdGltZXMgYSJdLFs4LDEsInleeCBcXHRpbWVzIHgiXSxbNiwyLCJ5XmEgXFx0aW1lcyBhIl0sWzQsMywiZXZfe3leYX0iLDJdLFsxLDIsImV2X3tiXmF9Il0sWzIsMywiZyJdLFsxLDQsImdeYSBcXHRpbWVzMV9hIiwyXSxbMCwxLCJcXHBzaSBcXHRpbWVzIDFfYSIsMl0sWzAsMiwiXFx2YXJwaGlfYyIsMCx7ImN1cnZlIjotMn1dLFswLDQsIihnXmEgXFxjaXJjIFxccHNpKSBcXHRpbWVzIDFfYSIsMix7ImN1cnZlIjo0LCJzdHlsZSI6eyJib2R5Ijp7Im5hbWUiOiJkYXNoZWQifX19XSxbNyw4LCIxX3t5Xnh9IFxcdGltZXMgZiJdLFs4LDYsImV2X3t5Xnh9Il0sWzksNiwiZXZfe3leYX0iLDJdLFs3LDksInleZiBcXHRpbWVzIDFfYSIsMl0sWzUsNywiKFxcaGF0e1xcdmFycGhpX3p9IFxcY2lyYyBoKSBcXHRpbWVzIDFfYSJdLFs1LDgsIihcXGhhdHtcXHZhcnBoaV96fSBcXHRpbWVzIDFfeCkgXFxjaXJjIChoIFxcdGltZXMgZikiLDAseyJjdXJ2ZSI6LTN9XSxbNSw5LCIoeV5mIFxcY2lyYyBcXGhhdHtcXHZhcnBoaV96fSBcXGNpcmMgaCkgXFx0aW1lcyAxX2EiLDIseyJjdXJ2ZSI6NSwic3R5bGUiOnsiYm9keSI6eyJuYW1lIjoiZGFzaGVkIn19fV1d
+  \[\begin{tikzcd}
+    {c \times a} &&&&& {c \times a} &&& \\
+    & {b^a \times a} && b &&& {y^x \times a} && {y^x \times x} \\
+    & {y^a \times a} && y &&& {y^a \times a} && y
+    \arrow["{\psi \times 1_a}"', from=1-1, to=2-2]
+    \arrow["{\varphi_c}", curve={height=-12pt}, from=1-1, to=2-4]
+    \arrow["{(g^a \circ \psi) \times 1_a}"', curve={height=24pt}, dashed, from=1-1, to=3-2]
+    \arrow["{(\hat{\varphi_z} \circ h) \times 1_a}", from=1-6, to=2-7]
+    \arrow["{(\hat{\varphi_z} \times 1_x) \circ (h \times f)}", curve={height=-18pt}, from=1-6, to=2-9]
+    \arrow["{(y^f \circ \hat{\varphi_z} \circ h) \times 1_a}"', curve={height=30pt}, dashed, from=1-6, to=3-7]
+    \arrow["{ev_{b^a}}", from=2-2, to=2-4]
+    \arrow["{g^a \times1_a}"', from=2-2, to=3-2]
+    \arrow["g", from=2-4, to=3-4]
+    \arrow["{1_{y^x} \times f}", from=2-7, to=2-9]
+    \arrow["{y^f \times 1_a}"', from=2-7, to=3-7]
+    \arrow["{ev_{y^x}}", from=2-9, to=3-9]
+    \arrow["{ev_{y^a}}"', from=3-2, to=3-4]
+    \arrow["{ev_{y^a}}"', from=3-7, to=3-9]
+  \end{tikzcd}\]
+  %
+  with the additional observation that 
+  %
+  \begin{align*}
+    g \circ \varphi_c &= \varphi_z \circ (h \times f) \\
+    &= ev_{y^x} \circ (\hat{\varphi_z} \times 1_x) \circ (h \times f). \qedhere
+  \end{align*}
+  %
+\end{proof}
+
+\begin{proof}[Proof of Lemma~\ref{lem:classifiers}]
+  %
+  Let $\Omega$ be the subobject classifier of $\mathcal{C}$. We define an object $\Sigma$ and a morphism $e : \Sigma \rightarrow \Omega \times \Omega$ to be given as the equalizer of the diagram 
+  %
+  % https://q.uiver.app/#q=WzAsMyxbMCwwLCJcXFNpZ21hIl0sWzEsMCwiXFxPbWVnYSBcXHRpbWVzIFxcT21lZ2EiXSxbMiwwLCJcXE9tZWdhIl0sWzAsMSwiZSIsMCx7InN0eWxlIjp7InRhaWwiOnsibmFtZSI6Im1vbm8ifX19XSxbMSwyLCJcXHBpXzEiLDAseyJvZmZzZXQiOi0xfV0sWzEsMiwiXFxjYXAiLDIseyJvZmZzZXQiOjF9XV0=
+  \[\begin{tikzcd}
+    \Sigma & {\Omega \times \Omega} & \Omega
+    \arrow["e", tail, from=1-1, to=1-2]
+    \arrow["{\pi_1}", shift left, from=1-2, to=1-3]
+    \arrow["\cap"', shift right, from=1-2, to=1-3]
+  \end{tikzcd}\]
+  %
+  We can then define a morphism $\top' : \mathbb{1} \rightarrow \Sigma$ to be the unique morphism arising from the universal property of the equalizer in the diagram:
+  %
+  % https://q.uiver.app/#q=WzAsNCxbMCwxLCJcXFNpZ21hIl0sWzEsMSwiXFxPbWVnYSBcXHRpbWVzIFxcT21lZ2EiXSxbMiwxLCJcXE9tZWdhIl0sWzEsMCwiXFxtYXRoYmJ7MX0iXSxbMCwxLCJlIiwwLHsic3R5bGUiOnsidGFpbCI6eyJuYW1lIjoibW9ubyJ9fX1dLFsxLDIsIlxccGlfMSIsMCx7Im9mZnNldCI6LTF9XSxbMSwyLCJcXGNhcCIsMix7Im9mZnNldCI6MX1dLFszLDEsIlxcbGFuZ2xlIFxcdG9wLCBcXHRvcCBcXHJhbmdsZSJdLFszLDAsIlxcdG9wJyIsMl1d
+  \[\begin{tikzcd}
+    & {\mathbb{1}} & \\
+    \Sigma & {\Omega \times \Omega} & \Omega
+    \arrow["{\top'}"', from=1-2, to=2-1]
+    \arrow["{\langle \top, \top \rangle}", from=1-2, to=2-2]
+    \arrow["e", tail, from=2-1, to=2-2]
+    \arrow["{\pi_1}", shift left, from=2-2, to=2-3]
+    \arrow["\cap"', shift right, from=2-2, to=2-3]
+  \end{tikzcd}\]
+  %
+  Observe that this morphism gives us the following commuting diagrams:
+  %
+  % https://q.uiver.app/#q=WzAsOCxbMywwLCJcXG1hdGhiYnsxfSJdLFszLDEsIlxcbWF0aGJiezF9Il0sWzQsMCwiXFxTaWdtYSJdLFs0LDEsIlxcT21lZ2EiXSxbMCwwLCJcXG1hdGhiYnsxfSJdLFswLDEsIlxcbWF0aGJiezF9Il0sWzEsMCwiXFxTaWdtYSJdLFsxLDEsIlxcT21lZ2EiXSxbMiwzLCJcXHBpXzIgXFxjaXJjIGUiXSxbMCwyLCJcXHRvcCciXSxbMSwzLCJcXHRvcCIsMl0sWzAsMV0sWzYsNywiXFxwaV8xIFxcY2lyYyBlIl0sWzQsNiwiXFx0b3AnIl0sWzUsNywiXFx0b3AiLDJdLFs0LDVdXQ==
+  \[\begin{tikzcd}
+    {\mathbb{1}} & \Sigma && {\mathbb{1}} & \Sigma \\
+    {\mathbb{1}} & \Omega && {\mathbb{1}} & \Omega
+    \arrow["{\top'}", from=1-1, to=1-2]
+    \arrow[from=1-1, to=2-1]
+    \arrow["{\pi_1 \circ e}", from=1-2, to=2-2]
+    \arrow["{\top'}", from=1-4, to=1-5]
+    \arrow[from=1-4, to=2-4]
+    \arrow["{\pi_2 \circ e}", from=1-5, to=2-5]
+    \arrow["\top"', from=2-1, to=2-2]
+    \arrow["\top"', from=2-4, to=2-5]
+  \end{tikzcd}\]
+  % 
+  In fact, the left diagram is a pullback square. To see this, consider the diagram:  
+  %
+  % https://q.uiver.app/#q=WzAsNSxbMSwxLCJcXG1hdGhiYnsxfSJdLFsxLDIsIlxcbWF0aGJiezF9Il0sWzIsMSwiXFxTaWdtYSJdLFsyLDIsIlxcT21lZ2EiXSxbMCwwLCJ4Il0sWzIsMywiXFxwaV8xIFxcY2lyYyBlIl0sWzAsMiwiXFx0b3AnIl0sWzEsMywiXFx0b3AiLDJdLFswLDFdLFs0LDAsIiFfeCIsMCx7InN0eWxlIjp7ImJvZHkiOnsibmFtZSI6ImRhc2hlZCJ9fX1dLFs0LDEsIiFfeCIsMix7ImN1cnZlIjoyfV0sWzQsMiwiZiIsMCx7ImN1cnZlIjotMn1dXQ==
+  \[\begin{tikzcd}
+    x && \\
+    & {\mathbb{1}} & \Sigma \\
+    & {\mathbb{1}} & \Omega
+    \arrow["{!_x}", dashed, from=1-1, to=2-2]
+    \arrow["f", curve={height=-12pt}, from=1-1, to=2-3]
+    \arrow["{!_x}"', curve={height=12pt}, from=1-1, to=3-2]
+    \arrow["{\top'}", from=2-2, to=2-3]
+    \arrow[from=2-2, to=3-2]
+    \arrow["{\pi_1 \circ e}", from=2-3, to=3-3]
+    \arrow["\top"', from=3-2, to=3-3]
+  \end{tikzcd}\]
+  %
+  We will show that $f = \top' \circ !_x$. To do so, observe that by properties of the equalizer $e$ and by consideration of the outer commuting square in the above diagram, we have that 
+  %
+  \begin{align*}
+    \top \circ !_x &= \pi_1 \circ e \circ f \\
+    &= \cap \circ e \circ f, 
+  \end{align*}
+  %
+  so by consideration of the pullback (see Lemma \ref{lem:char-glb})
+  %
+  % https://q.uiver.app/#q=WzAsNSxbMCwwLCJ4Il0sWzEsMSwiXFxtYXRoYmJ7MX0iXSxbMiwxLCJcXE9tZWdhIFxcdGltZXMgXFxPbWVnYSJdLFsyLDIsIlxcT21lZ2EiXSxbMSwyLCJcXG1hdGhiYnsxfSJdLFs0LDMsIlxcdG9wIiwyXSxbMiwzLCJcXGNhcCJdLFsxLDIsIlxcbGFuZ2xlIFxcdG9wLCBcXHRvcCBcXHJhbmdsZSJdLFsxLDRdLFswLDQsIiFfeCIsMix7ImN1cnZlIjoyfV0sWzAsMSwiIV94IiwyXSxbMCwyLCJlIFxcY2lyYyBmIiwwLHsiY3VydmUiOi0yfV1d
+  \[\begin{tikzcd}
+    x && \\
+    & {\mathbb{1}} & {\Omega \times \Omega} \\
+    & {\mathbb{1}} & \Omega
+    \arrow["{!_x}"', from=1-1, to=2-2]
+    \arrow["{e \circ f}", curve={height=-12pt}, from=1-1, to=2-3]
+    \arrow["{!_x}"', curve={height=12pt}, from=1-1, to=3-2]
+    \arrow["{\langle \top, \top \rangle}", from=2-2, to=2-3]
+    \arrow[from=2-2, to=3-2]
+    \arrow["\cap", from=2-3, to=3-3]
+    \arrow["\top"', from=3-2, to=3-3]
+  \end{tikzcd}\]
+  %
+  we get that $e \circ f = \langle \top, \top \rangle \circ !_x = e \circ \top' \circ !_x$. And so, we conclude that $f = \top' \circ !_x$ (since $e$ is monic) as desired. 
+  
+  We claim that the subobject classifier in $\mathcal{C}^\rightarrow$ is given by the $\mathcal{C}^\rightarrow$-object $\pi_2 \circ e : \Sigma \rightarrow \Omega$ and the $\mathcal{C}^\rightarrow$-morphism: 
+  %
+  % https://q.uiver.app/#q=WzAsNCxbMCwwLCJcXG1hdGhiYnsxfSJdLFswLDEsIlxcbWF0aGJiezF9Il0sWzEsMCwiXFxTaWdtYSJdLFsxLDEsIlxcT21lZ2EiXSxbMiwzLCJcXHBpXzIgXFxjaXJjIGUiXSxbMCwyLCJcXHRvcCciXSxbMSwzLCJcXHRvcCIsMl0sWzAsMV1d
+  \[\begin{tikzcd}
+    {\mathbb{1}} & \Sigma \\
+    {\mathbb{1}} & \Omega
+    \arrow["{\top'}", from=1-1, to=1-2]
+    \arrow[from=1-1, to=2-1]
+    \arrow["{\pi_2 \circ e}", from=1-2, to=2-2]
+    \arrow["\top"', from=2-1, to=2-2]
+  \end{tikzcd}\]
+  %
+  To see this, consider the cube diagram 
+  %
+  % https://q.uiver.app/#q=WzAsOCxbMiwzLCJcXFNpZ21hIl0sWzMsMiwiXFxPbWVnYSJdLFswLDMsIlxcbWF0aGJiezF9Il0sWzEsMiwiXFxtYXRoYmJ7MX0iXSxbMiwxLCJjIl0sWzMsMCwiZCJdLFswLDEsImEiXSxbMSwwLCJiIl0sWzAsMSwiXFxwaV8yIFxcY2lyYyBlIiwxXSxbMiwwLCJcXHRvcCciLDFdLFszLDEsIlxcdG9wIiwxLHsibGFiZWxfcG9zaXRpb24iOjMwfV0sWzIsM10sWzQsNSwiZyIsMV0sWzYsNywiZiIsMV0sWzcsNSwiXFxiZXRhIiwxLHsic3R5bGUiOnsidGFpbCI6eyJuYW1lIjoibW9ubyJ9fX1dLFs2LDQsIlxcYWxwaGEiLDEseyJsYWJlbF9wb3NpdGlvbiI6NzAsInN0eWxlIjp7InRhaWwiOnsibmFtZSI6Im1vbm8ifX19XSxbNCwwLCJcXHBzaSIsMSx7ImxhYmVsX3Bvc2l0aW9uIjozMH1dLFs1LDEsIlxcY2hpX1xcYmV0YSIsMV0sWzcsM10sWzYsMl1d
+  \[\begin{tikzcd}[sep=scriptsize]
+    & b && d \\
+    a && c \\
+    & {\mathbb{1}} && \Omega \\
+    {\mathbb{1}} && \Sigma
+    \arrow["\beta"{description}, tail, from=1-2, to=1-4]
+    \arrow[from=1-2, to=3-2]
+    \arrow["{\chi_\beta}"{description}, from=1-4, to=3-4]
+    \arrow["f"{description}, from=2-1, to=1-2]
+    \arrow["\alpha"{description, pos=0.7}, tail, from=2-1, to=2-3]
+    \arrow[from=2-1, to=4-1]
+    \arrow["g"{description}, from=2-3, to=1-4]
+    \arrow["\psi"{description, pos=0.3}, from=2-3, to=4-3]
+    \arrow["\top"{description, pos=0.3}, from=3-2, to=3-4]
+    \arrow[from=4-1, to=3-2]
+    \arrow["{\top'}"{description}, from=4-1, to=4-3]
+    \arrow["{\pi_2 \circ e}"{description}, from=4-3, to=3-4]
+  \end{tikzcd}\]
+  %
+  where $\alpha$ and $\beta$ are componentwise monomorphisms by Corollary \ref{cor:components}. We seek to show that given $\alpha$ and $\beta$, there exist unique morphisms $\psi$ and $\chi_\beta$ such that this diagram is a pullback. 
+
+  We first show existence. Observe that $\chi_\beta$ must exist by properties of the subobject classifier $\Omega$ in $\mathcal{C}$ with respect to the diagram 
+  %
+  % https://q.uiver.app/#q=WzAsNCxbMCwwLCJiIl0sWzEsMCwiZCJdLFswLDEsIlxcbWF0aGJiezF9Il0sWzEsMSwiXFxPbWVnYSJdLFswLDEsIlxcYmV0YSIsMCx7InN0eWxlIjp7InRhaWwiOnsibmFtZSI6Im1vbm8ifX19XSxbMiwzLCJcXHRvcCIsMl0sWzEsMywiXFxjaGlfXFxiZXRhIl0sWzAsMl1d
+  \[\begin{tikzcd}
+    b & d \\
+    {\mathbb{1}} & \Omega
+    \arrow["\beta", tail, from=1-1, to=1-2]
+    \arrow[from=1-1, to=2-1]
+    \arrow["{\chi_\beta}", from=1-2, to=2-2]
+    \arrow["\top"', from=2-1, to=2-2]
+  \end{tikzcd}\]
+  %
+  Now for $\psi$, let us define it to arise from the universal property of the equalizer $e$ with respect to the diagram 
+  %
+  % https://q.uiver.app/#q=WzAsNCxbMCwxLCJcXFNpZ21hIl0sWzEsMSwiXFxPbWVnYSBcXHRpbWVzIFxcT21lZ2EiXSxbMiwxLCJcXE9tZWdhIl0sWzEsMCwiYyJdLFswLDEsImUiLDAseyJzdHlsZSI6eyJ0YWlsIjp7Im5hbWUiOiJtb25vIn19fV0sWzEsMiwiXFxwaV8xIiwwLHsib2Zmc2V0IjotMX1dLFsxLDIsIlxcY2FwIiwyLHsib2Zmc2V0IjoxfV0sWzMsMSwiXFxsYW5nbGUgXFxjaGlfXFxhbHBoYSwgXFxjaGlfXFxiZXRhIFxcY2lyYyBnIFxccmFuZ2xlIl0sWzMsMCwiXFxwc2kiLDJdXQ==
+  \[\begin{tikzcd}
+    & c & \\
+    \Sigma & {\Omega \times \Omega} & \Omega
+    \arrow["\psi"', from=1-2, to=2-1]
+    \arrow["{\langle \chi_\alpha, \chi_\beta \circ g \rangle}", from=1-2, to=2-2]
+    \arrow["e", tail, from=2-1, to=2-2]
+    \arrow["{\pi_1}", shift left, from=2-2, to=2-3]
+    \arrow["\cap"', shift right, from=2-2, to=2-3]
+  \end{tikzcd}\]
+  %
+  where the fact that $\cap \circ \langle \chi_\alpha, \chi_\beta \circ g \rangle = \pi_1 \circ \langle \chi_\alpha, \chi_\beta \circ g \rangle = \chi_\alpha$ follows from Lemmas \ref{lem:invimg-char} and \ref{lem:invimg-subobj}. 
+
+  It follows by arrow-chasing that the original diagram commutes. As such, all that remains to verify for existence is that the diagram is indeed a pullback. To do so, observe that 
+  %
+  % https://q.uiver.app/#q=WzAsNCxbMCwwLCJiIl0sWzEsMCwiZCJdLFswLDEsIlxcbWF0aGJiezF9Il0sWzEsMSwiXFxPbWVnYSJdLFswLDEsIlxcYmV0YSIsMCx7InN0eWxlIjp7InRhaWwiOnsibmFtZSI6Im1vbm8ifX19XSxbMiwzLCJcXHRvcCIsMl0sWzEsMywiXFxjaGlfXFxiZXRhIl0sWzAsMl1d
+  \[\begin{tikzcd}
+    b & d \\
+    {\mathbb{1}} & \Omega
+    \arrow["\beta", tail, from=1-1, to=1-2]
+    \arrow[from=1-1, to=2-1]
+    \arrow["{\chi_\beta}", from=1-2, to=2-2]
+    \arrow["\top"', from=2-1, to=2-2]
+  \end{tikzcd}\]
+  %
+  must be a pullback diagram by properties of $\Omega$ in $\mathcal{C}$ and that the upper square in the diagram 
+  %
+  % https://q.uiver.app/#q=WzAsNixbMCwwLCJhIl0sWzEsMCwiYyJdLFswLDEsIlxcbWF0aGJiezF9Il0sWzEsMSwiXFxTaWdtYSJdLFsxLDIsIlxcT21lZ2EiXSxbMCwyLCJcXG1hdGhiYnsxfSJdLFsyLDVdLFs1LDQsIlxcdG9wIiwyXSxbMiwzLCJcXHRvcCciLDJdLFszLDQsIlxccGlfMSBcXGNpcmMgZSJdLFsxLDMsIlxccHNpIl0sWzAsMl0sWzAsMSwiXFxhbHBoYSIsMCx7InN0eWxlIjp7InRhaWwiOnsibmFtZSI6Im1vbm8ifX19XSxbMSw0LCJcXGNoaV9cXGFscGhhIiwwLHsiY3VydmUiOi01fV1d
+  \[\begin{tikzcd}
+    a & c \\
+    {\mathbb{1}} & \Sigma \\
+    {\mathbb{1}} & \Omega
+    \arrow["\alpha", tail, from=1-1, to=1-2]
+    \arrow[from=1-1, to=2-1]
+    \arrow["\psi", from=1-2, to=2-2]
+    \arrow["{\chi_\alpha}", curve={height=-30pt}, from=1-2, to=3-2]
+    \arrow["{\top'}"', from=2-1, to=2-2]
+    \arrow[from=2-1, to=3-1]
+    \arrow["{\pi_1 \circ e}", from=2-2, to=3-2]
+    \arrow["\top"', from=3-1, to=3-2]
+  \end{tikzcd}\]
+  %
+  must be a pullback by the pullback lemma (see Lemma \ref{lem:pullback-lemma}) since the outer and bottom squares are pullbacks. As such, since the cube diagram commutes in $\mathcal{C}^\rightarrow$ and since both of its components are pullbacks, then it is a pullback by Corollary \ref{cor:components}. 
+
+  Next, we show uniqueness. Observe immediately that $\chi_\beta$ must be unique by Corollary \ref{cor:components} and properties of $\Omega$ in $\mathcal{C}$. To show that $\psi$ is unique, suppose that $\psi'$ is another morphism such that 
+  %
+  % https://q.uiver.app/#q=WzAsOCxbMiwzLCJcXFNpZ21hIl0sWzMsMiwiXFxPbWVnYSJdLFswLDMsIlxcbWF0aGJiezF9Il0sWzEsMiwiXFxtYXRoYmJ7MX0iXSxbMiwxLCJjIl0sWzMsMCwiZCJdLFswLDEsImEiXSxbMSwwLCJiIl0sWzAsMSwiXFxwaV8yIFxcY2lyYyBlIiwxXSxbMiwwLCJcXHRvcCciLDFdLFszLDEsIlxcdG9wIiwxLHsibGFiZWxfcG9zaXRpb24iOjMwfV0sWzIsM10sWzQsNSwiZyIsMV0sWzYsNywiZiIsMV0sWzcsNSwiXFxiZXRhIiwxLHsic3R5bGUiOnsidGFpbCI6eyJuYW1lIjoibW9ubyJ9fX1dLFs2LDQsIlxcYWxwaGEiLDEseyJsYWJlbF9wb3NpdGlvbiI6NzAsInN0eWxlIjp7InRhaWwiOnsibmFtZSI6Im1vbm8ifX19XSxbNCwwLCJcXHBzaSciLDEseyJsYWJlbF9wb3NpdGlvbiI6MzB9XSxbNSwxLCJcXGNoaV9cXGJldGEiLDFdLFs3LDNdLFs2LDJdXQ==
+  \[\begin{tikzcd}[sep=scriptsize]
+    & b && d \\
+    a && c \\
+    & {\mathbb{1}} && \Omega \\
+    {\mathbb{1}} && \Sigma
+    \arrow["\beta"{description}, tail, from=1-2, to=1-4]
+    \arrow[from=1-2, to=3-2]
+    \arrow["{\chi_\beta}"{description}, from=1-4, to=3-4]
+    \arrow["f"{description}, from=2-1, to=1-2]
+    \arrow["\alpha"{description, pos=0.7}, tail, from=2-1, to=2-3]
+    \arrow[from=2-1, to=4-1]
+    \arrow["g"{description}, from=2-3, to=1-4]
+    \arrow["{\psi'}"{description, pos=0.3}, from=2-3, to=4-3]
+    \arrow["\top"{description, pos=0.3}, from=3-2, to=3-4]
+    \arrow[from=4-1, to=3-2]
+    \arrow["{\top'}"{description}, from=4-1, to=4-3]
+    \arrow["{\pi_2 \circ e}"{description}, from=4-3, to=3-4]
+  \end{tikzcd}\]
+  %
+  is a pullback. Then, by immediate inspection of the diagram we have that: 
+  %
+  \begin{displaymath}
+    \pi_2 \circ e \circ \psi' = \chi_\beta \circ g.
+  \end{displaymath}
+  %
+  Moreover, we know that 
+  %
+  % https://q.uiver.app/#q=WzAsNCxbMSwxLCJcXFNpZ21hIl0sWzAsMSwiXFxtYXRoYmJ7MX0iXSxbMSwwLCJjIl0sWzAsMCwiYSJdLFsxLDAsIlxcdG9wJyIsMl0sWzMsMiwiXFxhbHBoYSIsMCx7InN0eWxlIjp7InRhaWwiOnsibmFtZSI6Im1vbm8ifX19XSxbMiwwLCJcXHBzaSciXSxbMywxXV0=
+  \[\begin{tikzcd}
+    a & c \\
+    {\mathbb{1}} & \Sigma
+    \arrow["\alpha", tail, from=1-1, to=1-2]
+    \arrow[from=1-1, to=2-1]
+    \arrow["{\psi'}", from=1-2, to=2-2]
+    \arrow["{\top'}"', from=2-1, to=2-2]
+  \end{tikzcd}\]
+  %
+  must be a pullback in $\mathcal{C}$ by Corollary \ref{cor:components}. Thus, by the pullback lemma (see Lemma \ref{lem:pullback-lemma}), the outer square in the diagram
+  %
+  % https://q.uiver.app/#q=WzAsNixbMSwxLCJcXFNpZ21hIl0sWzAsMSwiXFxtYXRoYmJ7MX0iXSxbMSwwLCJjIl0sWzAsMCwiYSJdLFswLDIsIlxcbWF0aGJiezF9Il0sWzEsMiwiXFxPbWVnYSJdLFsxLDAsIlxcdG9wJyIsMl0sWzMsMiwiXFxhbHBoYSIsMCx7InN0eWxlIjp7InRhaWwiOnsibmFtZSI6Im1vbm8ifX19XSxbMiwwLCJcXHBzaSciXSxbMywxXSxbNCw1LCJcXHRvcCIsMl0sWzAsNSwiXFxwaV8xIFxcY2lyYyBlIl0sWzEsNF1d
+  \[\begin{tikzcd}
+    a & c \\
+    {\mathbb{1}} & \Sigma \\
+    {\mathbb{1}} & \Omega
+    \arrow["\alpha", tail, from=1-1, to=1-2]
+    \arrow[from=1-1, to=2-1]
+    \arrow["{\psi'}", from=1-2, to=2-2]
+    \arrow["{\top'}"', from=2-1, to=2-2]
+    \arrow[from=2-1, to=3-1]
+    \arrow["{\pi_1 \circ e}", from=2-2, to=3-2]
+    \arrow["\top"', from=3-1, to=3-2]
+  \end{tikzcd}\]
+  %
+  must be a pullback and so we can conclude by properties of $\Omega$ in $\mathcal{C}$ that $\pi_1 \circ e \circ \psi' = \chi_\alpha$. Therefore, we have that $e \circ \psi' = \langle \chi_\alpha, \chi_\beta \circ g \rangle = e \circ \psi$. And so, $\psi = \psi'$ because $e$ is monic, which gives us the desired uniqueness. 
+  % 
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:adjoint1}]
+  It suffices to show that there exists the following natural isomorphism between hom-functors: 
+    %
+    \begin{displaymath}
+      \hmo_{\mathcal{C}^\rightarrow} (\Delta(-), -) \cong \hmo_{\mathcal{C}} (-, \dom (-)).
+    \end{displaymath}
+    %
+    To see this, fix an arbitrary $\mathcal{C}$-object $d$ and an arbitrary $\mathcal{C}^\rightarrow$-object $h: a \rightarrow b$. Then, observe that every morphism in $\hmo_{\mathcal{C}} (d, \dom (h))$ is of the form 
+    %
+    % https://q.uiver.app/#q=WzAsMixbMCwwLCJkIl0sWzEsMCwiYSJdLFswLDEsImYiXV0=
+    \[\begin{tikzcd}
+      d & a
+      \arrow["f", from=1-1, to=1-2]
+    \end{tikzcd}\]
+    %
+    and that every morphism in $\hmo_{\mathcal{C}^\rightarrow} (\Delta(d), h)$ is a commuting diagram of the form 
+    %
+    % https://q.uiver.app/#q=WzAsNCxbMCwwLCJkIl0sWzAsMSwiZCJdLFsxLDAsImEiXSxbMSwxLCJiIl0sWzAsMSwiMV9kIiwyXSxbMiwzLCJoIl0sWzAsMiwiZiJdLFsxLDMsImciLDJdXQ==
+    \[\begin{tikzcd}
+        d & a \\
+        d & b
+        \arrow["f", from=1-1, to=1-2]
+        \arrow["{1_d}"', from=1-1, to=2-1]
+        \arrow["h", from=1-2, to=2-2]
+        \arrow["g"', from=2-1, to=2-2]
+    \end{tikzcd}\]
+    %
+    Thus, we have that $g = h \circ f$. It follows that each morphism in $\hmo_{\mathcal{C}^\rightarrow} (\Delta(d), h)$ can be uniquely identified with the morphism $f : d \rightarrow a$ in $\hmo_{\mathcal{C}} (d, \dom (h))$. From here, it suffices to verify naturality which holds since the bijection is given by taking a component of a square.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:adjoint2}]
+  It suffices to show that there is the following natural isomorphism between hom-functors: 
+    %
+    \begin{displaymath}
+      \hmo_{\mathcal{C}} (\cod(-), -) \cong \hmo_{\mathcal{C}^\rightarrow} (-, \Delta (-)).
+    \end{displaymath}
+    %
+    To see this, fix an arbitrary $\mathcal{C}^\rightarrow$-object $h: a \rightarrow b$ and an arbitrary $\mathcal{C}$-object $d$. Then, observe that every morphism in $\hmo_{\mathcal{C}} (\cod(h), d)$ is of the form
+    %
+    % https://q.uiver.app/#q=WzAsMixbMCwwLCJiIl0sWzEsMCwiZCJdLFswLDEsImciXV0=
+    \[\begin{tikzcd}
+      b & d
+      \arrow["g", from=1-1, to=1-2]
+    \end{tikzcd}\]
+    %
+    and that every morphism in $\hmo_{\mathcal{C}^\rightarrow} (h, \Delta (d))$ is a commuting diagram of the form
+    % 
+    % https://q.uiver.app/#q=WzAsNCxbMCwwLCJhIl0sWzAsMSwiYiJdLFsxLDAsImQiXSxbMSwxLCJkIl0sWzIsMywiMV9kIl0sWzAsMSwiaCIsMl0sWzAsMiwiZiJdLFsxLDMsImciLDJdXQ==
+    \[\begin{tikzcd}
+        a & d \\
+        b & d
+        \arrow["f", from=1-1, to=1-2]
+        \arrow["h"', from=1-1, to=2-1]
+        \arrow["{1_d}", from=1-2, to=2-2]
+        \arrow["g"', from=2-1, to=2-2]
+    \end{tikzcd}\]
+    %
+    Thus $f = g \circ h$. It follows that each morphism can be uniquely identified with the arrow $g : b \rightarrow d$ in $\mathcal{C}$. From here, it suffices to verify naturality which holds since the bijection is given by taking a component of a square.
+    %
+\end{proof}
+
+\section{Proofs for Section 4} \label{app:section4}
+%
+This appendix includes proofs deferred from Section \ref{sec:contract-topoi}.
+%
+\begin{proof}[Proof of Proposition~\ref{prop:arrow-pseudocomplement}]
+  We want to show that the second diagram satisfies the expected property of a pseudocomplement. That is, we seek to show that for every subobject 
+  %
+  % https://q.uiver.app/#q=WzAsNCxbMCwwLCJhJyJdLFswLDEsImInIl0sWzEsMCwiYyJdLFsxLDEsImQiXSxbMiwzLCJmIl0sWzAsMSwiaCciLDJdLFswLDIsIlxcYWxwaGEnIiwwLHsic3R5bGUiOnsidGFpbCI6eyJuYW1lIjoibW9ubyJ9fX1dLFsxLDMsIlxcYmV0YSciLDJdXQ==
+  \[\begin{tikzcd}
+    {a'} & c \\
+    {b'} & d
+    \arrow["{\alpha'}", tail, from=1-1, to=1-2]
+    \arrow["{h'}"', from=1-1, to=2-1]
+    \arrow["f", from=1-2, to=2-2]
+    \arrow["{\beta'}"', from=2-1, to=2-2]
+  \end{tikzcd}\]
+  %
+  it is the case that $h' \subseteq -h$ iff $h' \cap h = 1_\mathbb{0}$, where $1_\mathbb{0} : \mathbb{0} \rightarrow \mathbb{0}$ is the initial object in $\mathcal{C}^\rightarrow$. 
+  
+  To see that $h' \subseteq -h$ implies $h' \cap h = 1_\mathbb{0}$, it suffices to show that $-h \cap h = 1_\mathbb{0}$. To do so, first observe by Corollary \ref{cor:neg-invimg-commutes} and Lemma \ref{lem:invimg-subobj} that $f^*(-\beta) \simeq -f^*\beta$ and that $\alpha \subseteq f^*\beta$. Then, we have that $f^*(-\beta) \simeq -f^*\beta \subseteq - \alpha$. This allows us to write 
+  %
+  \begin{displaymath}
+    f^*(-\beta) =  -f^*\beta \cap (- \alpha),
+  \end{displaymath}
+  %
+  from which it follows that  $-h \cap h$ corresponds to the subobject 
+  %
+  % https://q.uiver.app/#q=WzAsNCxbMCwwLCIgZl4qKC1iKSBcXGNhcCAgKC1hKSBcXGNhcCBhICJdLFswLDIsImIgXFxjYXAgLWIiXSxbMiwwLCJjIl0sWzIsMiwiZCJdLFswLDEsIi1oIFxcY2FwIGgiLDJdLFsyLDMsImYiXSxbMCwyLCJmXiooLVxcYmV0YSkgXFxjYXAgKC1cXGFscGhhKSBcXGNhcCBcXGFscGhhIl0sWzEsMywiXFxiZXRhIFxcY2FwIC0gXFxiZXRhIiwyXV0=
+  \[\begin{tikzcd}[sep=scriptsize]
+    { f^*(-b) \cap  (-a) \cap a } && c \\
+    \\
+    {b \cap -b} && d
+    \arrow["{f^*(-\beta) \cap (-\alpha) \cap \alpha}", from=1-1, to=1-3]
+    \arrow["{-h \cap h}"', from=1-1, to=3-1]
+    \arrow["f", from=1-3, to=3-3]
+    \arrow["{\beta \cap - \beta}"', from=3-1, to=3-3]
+  \end{tikzcd}\]
+  %
+  which is clearly isomorphic to $1_\mathbb{0} : \mathbb{0} \rightarrow \mathbb{0}$ by inspection. 
+
+  To see that $h' \cap h = 1_\mathbb{0} $ implies $h' \subseteq -h$, suppose that the subobject identified with $h' \cap h$ in the diagram
+  %
+  %  https://q.uiver.app/#q=WzAsNCxbMCwwLCJhJyBcXGNhcCBhIl0sWzAsMSwiYicgXFxjYXAgYiJdLFsyLDAsImMiXSxbMiwxLCJkIl0sWzAsMSwiaCcgXFxjYXAgaCIsMl0sWzIsMywiZiJdLFswLDIsIlxcYWxwaGEnIFxcY2FwIFxcYWxwaGEiLDAseyJzdHlsZSI6eyJ0YWlsIjp7Im5hbWUiOiJtb25vIn19fV0sWzEsMywiXFxiZXRhJyBcXGNhcCBcXGJldGEiLDIseyJzdHlsZSI6eyJ0YWlsIjp7Im5hbWUiOiJtb25vIn19fV1d
+  \[\begin{tikzcd}
+	  {a' \cap a} && c \\
+	  {b' \cap b} && d
+	  \arrow["{\alpha' \cap \alpha}", tail, from=1-1, to=1-3]
+	  \arrow["{h' \cap h}"', from=1-1, to=2-1]
+	  \arrow["f", from=1-3, to=2-3]
+	  \arrow["{\beta' \cap \beta}"', tail, from=2-1, to=2-3]
+  \end{tikzcd}\]
+  %
+  is isomorphic to $1_\mathbb{0} : \mathbb{0} \rightarrow \mathbb{0}$. Then, it must be the case componentwise that $\beta' \cap \beta \simeq (\mathbb{0} \rightarrow d)$ so $\beta' \subseteq - \beta$. Thus, it follows that we have the diagram 
+  %
+  % https://q.uiver.app/#q=WzAsNSxbMCwwLCJhJyJdLFswLDEsImInIl0sWzEsMSwiLWIiXSxbMiwxLCJkIl0sWzIsMCwiYyJdLFs0LDMsImYiXSxbMCwxLCJoJyIsMl0sWzAsNCwiXFxhbHBoYSciLDAseyJzdHlsZSI6eyJ0YWlsIjp7Im5hbWUiOiJtb25vIn19fV0sWzIsMywiLSBcXGJldGEiLDIseyJzdHlsZSI6eyJ0YWlsIjp7Im5hbWUiOiJtb25vIn19fV0sWzEsMywiXFxiZXRhJyIsMix7ImN1cnZlIjozLCJzdHlsZSI6eyJ0YWlsIjp7Im5hbWUiOiJtb25vIn19fV0sWzEsMiwiIiwyLHsic3R5bGUiOnsiYm9keSI6eyJuYW1lIjoiZGFzaGVkIn19fV1d
+  \[\begin{tikzcd}
+    {a'} && c \\
+    {b'} & {-b} & d
+    \arrow["{\alpha'}", tail, from=1-1, to=1-3]
+    \arrow["{h'}"', from=1-1, to=2-1]
+    \arrow["f", from=1-3, to=2-3]
+    \arrow[dashed, from=2-1, to=2-2]
+    \arrow["{\beta'}"', curve={height=18pt}, tail, from=2-1, to=2-3]
+    \arrow["{- \beta}"', tail, from=2-2, to=2-3]
+  \end{tikzcd}\]
+  %
+  and so by universal property of pullbacks, we get 
+  %
+  % https://q.uiver.app/#q=WzAsNixbMCwwLCJhJyJdLFswLDEsImInIl0sWzEsMSwiLWIiXSxbMiwxLCJkIl0sWzIsMCwiYyJdLFsxLDAsImZeKigtYikiXSxbNCwzLCJmIl0sWzAsMSwiaCciLDJdLFswLDQsIlxcYWxwaGEnIiwwLHsiY3VydmUiOi00LCJzdHlsZSI6eyJ0YWlsIjp7Im5hbWUiOiJtb25vIn19fV0sWzIsMywiLSBcXGJldGEiLDIseyJzdHlsZSI6eyJ0YWlsIjp7Im5hbWUiOiJtb25vIn19fV0sWzEsMywiXFxiZXRhJyIsMix7ImN1cnZlIjozLCJzdHlsZSI6eyJ0YWlsIjp7Im5hbWUiOiJtb25vIn19fV0sWzEsMiwiIiwyLHsic3R5bGUiOnsiYm9keSI6eyJuYW1lIjoiZGFzaGVkIn19fV0sWzUsNCwiZl4qKC1cXGJldGEpIiwwLHsibGFiZWxfcG9zaXRpb24iOjIwLCJzdHlsZSI6eyJ0YWlsIjp7Im5hbWUiOiJtb25vIn19fV0sWzAsNSwiIiwwLHsic3R5bGUiOnsiYm9keSI6eyJuYW1lIjoiZGFzaGVkIn19fV0sWzUsMiwiLWgiLDJdXQ==
+  \[\begin{tikzcd}
+    {a'} & {f^*(-b)} & c \\
+    {b'} & {-b} & d
+    \arrow[dashed, from=1-1, to=1-2]
+    \arrow["{\alpha'}", curve={height=-24pt}, tail, from=1-1, to=1-3]
+    \arrow["{h'}"', from=1-1, to=2-1]
+    \arrow["{f^*(-\beta)}"{pos=0.2}, tail, from=1-2, to=1-3]
+    \arrow["{-h}"', from=1-2, to=2-2]
+    \arrow["f", from=1-3, to=2-3]
+    \arrow[dashed, from=2-1, to=2-2]
+    \arrow["{\beta'}"', curve={height=18pt}, tail, from=2-1, to=2-3]
+    \arrow["{- \beta}"', tail, from=2-2, to=2-3]
+  \end{tikzcd}\]
+  %
+  so $h' \subseteq -h$ as desired.
+  %
+\end{proof}
+%
+
+\end{document}
+\endinput

@@ -1,0 +1,102 @@
+\NeedsTeXFormat{LaTeX2e}[2022-06-01]
+\ProvidesPackage{paper-style}[2026/12/06 Typography for an AMS preprint]
+
+\RequirePackage[T1]{fontenc}
+\RequirePackage{lmodern}
+\RequirePackage{microtype}
+\RequirePackage{etoolbox}
+\RequirePackage[letterpaper,hcentering,textwidth=5.65in,top=1.12in,bottom=1.12in]{geometry}
+\RequirePackage{mathtools,amssymb,amsthm}
+\RequirePackage[ignoredisplayed]{enumitem}
+\setlist[enumerate]{font=\upshape}% AMS uses upright labels even inside theorems.
+\RequirePackage{amscd,quiver}% quiver loads tikz-cd and defines curve={height=...}.
+\RequirePackage{xcolor}
+\definecolor{paperlink}{HTML}{285660}
+\RequirePackage[pdfusetitle]{hyperref}
+\hypersetup{unicode,colorlinks,allcolors=paperlink,pdfdisplaydoctitle}
+\RequirePackage[capitalise,nameinlink,noabbrev]{cleveref}
+
+% Give ordinary lines, displays, and consecutive statements a little more room.
+\linespread{1.06}
+% A blank line starts an indented body paragraph with a half-line of space.
+\AddToHook{cmd/maketitle/after}{\setlength{\parskip}{7pt plus 1pt minus 1pt}}
+% LaTeX adds the surrounding paragraph skip to the AMS outer list skip.
+% Aim for 5pt at each edge of a prose list in the body of the paper.
+\newcommand*{\paper@listspacing}{%
+  \ifdim\parskip>5pt
+    \setlength{\listisep}{\glueexpr 5pt plus 1pt minus 1pt - \parskip\relax}%
+  \fi}
+\AtBeginEnvironment{enumerate}{\paper@listspacing}
+\AtBeginEnvironment{itemize}{\paper@listspacing}
+\AtBeginEnvironment{description}{\paper@listspacing}
+% The paragraph glue also occurs at headings. Count it within their existing skips.
+\patchcmd{\@startsection}{\addvspace\@tempskipa}
+  {\advance\@tempskipa-\parskip \addvspace\@tempskipa}
+  {}{\PackageWarning{paper-style}{Check spacing above headings}}
+\patchcmd{\@xsect}{\vskip\@tempskipa}
+  {\advance\@tempskipa-\parskip \vskip\@tempskipa}
+  {}{\PackageWarning{paper-style}{Check spacing below headings}}
+% amsart recalculates all four display skips when it selects a text size.
+\g@addto@macro\@adjustvertspacing{%
+  \advance\abovedisplayskip by .6pt
+  \advance\belowdisplayskip by .6pt
+  \advance\abovedisplayshortskip by .6pt
+  \advance\belowdisplayshortskip by .6pt\relax}
+\renewcommand{\thm@space@setup}{%
+  \thm@preskip=.62\baselineskip plus 2pt minus 1pt
+  % The paragraph following a statement supplies the rest of its closing space.
+  \thm@postskip=\glueexpr\thm@preskip-\parskip\relax}
+% Pull the proof heading toward its statement. AMS keeps the closing skip separately.
+\AddToHook{env/proof/begin}{%
+  \AddToHookNext{cmd/trivlist/after}{\@topsep=4.8pt plus 1pt minus 1pt\relax}}
+
+% Keep AMS front matter, running heads, and end-of-paper addresses.
+% Set the title in mixed case, including any math supplied by the author.
+\renewcommand{\@settitle}{%
+  \begin{center}
+    \normalfont\LARGE\@title\par
+  \end{center}}
+% The abstract is an AMS list inside a box. Let the title block and the
+% following section supply the separation after its last line.
+\AddToHook{env/abstract/end}{\@topsepadd=\z@skip}
+\patchcmd{\@maketitle}
+  {\dimen@34\p@ \advance\dimen@-\baselineskip \vskip\dimen@\relax}
+  {\vskip 3pt plus 1pt\relax}
+  {}{\PackageWarning{paper-style}{AMS title spacing has changed; check the abstract gap}}
+\renewcommand{\@secnumfont}{\bfseries}
+\renewcommand{\section}{\@startsection{section}{1}{\z@}%
+  {1.0\linespacing \@plus .3\linespacing}{.55\linespacing}%
+  {\normalfont\fontsize{15.5}{19}\selectfont\bfseries\raggedright}}
+\renewcommand{\subsection}{\@startsection{subsection}{2}{\z@}%
+  {.85\linespacing \@plus .3\linespacing}{.3\linespacing}%
+  {\normalfont\large\bfseries\raggedright}}
+% Indent subsection entries one pica beyond section entries in the contents.
+\renewcommand*{\l@subsection}{\@tocline{2}{0pt}{2pc}{5pc}{\small}}
+\numberwithin{equation}{section}
+
+% One sequence of statements per section. Scope the reference type to the
+% environment so a shared counter still yields "lemma", "definition", etc.
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\crefname{theorem}{Theorem}{Theorems}
+\Crefname{theorem}{Theorem}{Theorems}
+\AddToHook{env/theorem/begin}{\crefalias{section}{theorem}}
+\newcommand{\DeclarePaperStatement}[4]{%
+  \newtheorem{#1}[theorem]{#2}%
+  \crefname{#1}{\MakeTitlecase{#3}}{\MakeTitlecase{#4}}%
+  \Crefname{#1}{\MakeTitlecase{#3}}{\MakeTitlecase{#4}}%
+  \AddToHook{env/#1/begin}{\crefalias{theorem}{#1}}}
+\DeclarePaperStatement{lemma}{Lemma}{lemma}{lemmas}
+\DeclarePaperStatement{proposition}{Proposition}{proposition}{propositions}
+\DeclarePaperStatement{corollary}{Corollary}{corollary}{corollaries}
+\DeclarePaperStatement{conjecture}{Conjecture}{conjecture}{conjectures}
+\theoremstyle{definition}
+\DeclarePaperStatement{definition}{Definition}{definition}{definitions}
+\DeclarePaperStatement{example}{Example}{example}{examples}
+\DeclarePaperStatement{construction}{Construction}{construction}{constructions}
+\DeclarePaperStatement{situation}{Situation}{situation}{situations}
+\DeclarePaperStatement{notation}{Notation}{notation}{notations}
+\theoremstyle{remark}
+\DeclarePaperStatement{remark}{Remark}{remark}{remarks}
+\theoremstyle{plain}
+\endinput

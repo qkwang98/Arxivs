@@ -1,0 +1,2263 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.92in,top=0.72in,bottom=0.70in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs,graphicx}
+\usepackage{lmodern,microtype}
+\usepackage{placeins,float,needspace}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc}
+\usepackage[colorlinks=true,linkcolor=blue!40!black,citecolor=blue!40!black,urlcolor=blue!40!black]{hyperref}
+\hypersetup{pdftitle={Toric dimers and Schur positivity},
+ pdfauthor={Pavlo Pylyavskyy},pdfkeywords={toric dimers, total positivity, Schur positivity, affine type A}}
+\definecolor{ink}{HTML}{242B32}
+\definecolor{colA}{HTML}{176E9C}
+\definecolor{colB}{HTML}{BC521F}
+\definecolor{colC}{HTML}{24765D}
+\definecolor{wire}{HTML}{B8BFC3}
+\definecolor{lightink}{HTML}{59646B}
+\definecolor{violet}{HTML}{725397}
+\newcommand{\N}{\mathbb N}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\ew}{\mathbf w}
+\newcommand{\mm}{\mathbf m}
+\newcommand{\wt}{\operatorname{wt}}
+\newtheoremstyle{noteplain}{6pt}{5pt}{\normalfont}{}{\bfseries}{.}{.45em}{}
+\theoremstyle{noteplain}
+\newtheorem{thm}{Theorem}[section]
+\newtheorem{example}[thm]{Example}
+\newtheorem{conj}[thm]{Conjecture}
+\newtheorem{prop}[thm]{Proposition}
+\newtheorem{cor}[thm]{Corollary}
+\newtheorem{lem}[thm]{Lemma}
+\setlength{\parindent}{1em}
+\setlength{\parskip}{2pt}
+\setlength{\abovedisplayskip}{7pt plus 1pt}
+\setlength{\belowdisplayskip}{7pt plus 1pt}
+\setlength{\abovecaptionskip}{5pt}
+\setlength{\textfloatsep}{8pt}
+\raggedbottom
+\setcounter{topnumber}{3}
+\renewcommand{\topfraction}{.88}
+\renewcommand{\textfraction}{.09}
+\newcommand{\papersection}{\FloatBarrier\section}
+\newcommand{\figtext}[1]{\small #1}
+\newcommand{\figcap}[1]{\caption{\figtext{#1}}}
+% Each black site (j,k) has a stay, east, and north edge, in this order.
+% The three directions are drawn in a sheared, crossing-free brick embedding.
+\newcommand{\drawsiteedge}[3]{%
+  \pgfmathtruncatemacro{\dx}{ifthenelse(#3==1,1,0)}
+  \pgfmathtruncatemacro{\dy}{ifthenelse(#3==2,1,0)}
+  \draw[edgepaint] ({#1+.60},{#2+.60})--({#1+.23+\dx},{#2+.23+\dy});
+  \ifnum#3=1\relax\ifnum#1=2\relax
+    \draw[edgepaint] ({#1+.60-3},{#2+.60})--({#1+.23+1-3},{#2+.23});\fi\fi
+  \ifnum#3=2\relax\ifnum#2=3\relax
+    \draw[edgepaint] ({#1+.60},{#2+.60-4})--({#1+.23},{#2+.23+1-4});\fi\fi}
+\newcommand{\honeygraph}{%
+  \begin{scope}
+  \clip (0,0) rectangle (3,4);
+  \foreach \j in {0,1,2}{\foreach \k in {0,1,2,3}{\foreach \dir in {0,1,2}{
+    \tikzset{edgepaint/.style={wire!72,line width=.38pt}}
+    \drawsiteedge{\j}{\k}{\dir}}}}
+  \tikzset{edgepaint/.style={colA,line width=1.40pt,dash pattern=on 2.2pt off .9pt,line cap=round}}
+  \foreach \k in {0,1,2,3}{
+    \drawsiteedge{0}{\k}{2}
+    \drawsiteedge{1}{\k}{0}
+    \drawsiteedge{2}{\k}{0}}
+  \tikzset{edgepaint/.style={colB,line width=1.65pt,line cap=round}}
+  \foreach \k/\a/\b/\c in {0/0/1/2,1/1/2/1,2/0/1/2,3/1/2/1}{
+    \drawsiteedge{0}{\k}{\a}
+    \drawsiteedge{1}{\k}{\b}
+    \drawsiteedge{2}{\k}{\c}}
+  \foreach \j in {0,1,2}{\foreach \k in {0,1,2,3}{
+    \fill[ink] ({\j+.6},{\k+.6}) circle[radius=1.33pt];
+    \filldraw[draw=ink,fill=white,line width=.46pt] ({\j+.23},{\k+.23}) circle[radius=1.33pt];}}
+  \end{scope}
+  \draw[lightink,dash pattern=on 2pt off 2pt,line width=.42pt] (0,0) rectangle (3,4);}
+\newcommand{\heighttriangle}{%
+  \fill[colA!5] (0,0)--(4,0)--(0,3)--cycle;
+  \foreach \k in {0,1,2,3}{\draw[wire!65,line width=.36pt] (0,\k)--({4-4*\k/3},\k);}
+  \foreach \j in {0,1,2,3,4}{\draw[wire!65,line width=.36pt] (\j,0)--(\j,{3-.75*\j});}
+  \draw[ink,thin] (0,0)--(4,0)--(0,3)--cycle;
+  \draw[colC,densely dashed,thick] (1,-.08)--(1,2.55)
+    node[above,font=\small] {$\ell'$};
+  \draw[violet,thick] (-.37,1)--(3.83,1) node[right,font=\small] {$\ell$};
+  \foreach \j/\k in {0/0,1/0,2/0,3/0,4/0,0/1,1/1,2/1,0/2,1/2,0/3}
+     \fill[ink] (\j,\k) circle[radius=1.8pt];
+  \foreach \j/\c in {0/3,1/48,2/30}
+     \node[above=2pt,fill=white,inner sep=1.0pt,font=\small,text=violet] at (\j,1) {$\c$};
+  \draw[colA,line width=1.1pt,dash pattern=on 2pt off .75pt] (0,1) circle[radius=4.0pt];
+  \draw[colB,line width=1.3pt] (2,1) circle[radius=4.0pt];
+  \foreach \j in {0,1,2,3,4}\node[below=2pt,font=\scriptsize] at (\j,0) {$\j$};
+  \foreach \k in {1,2,3}\node[left=3pt,font=\scriptsize] at (0,\k) {$\k$};}
+\newcommand{\doubletorus}{%
+  \draw[lightink,dash pattern=on 2pt off 2pt] (0,0) rectangle (3.2,1.8);
+  \foreach \k in {.50,1.30}{
+    \draw[colB,line width=1.9pt] (0,\k)--(.4,\k) (2.8,\k)--(3.2,\k);
+    \draw[colA,line width=1.9pt] (.4,\k)--(1.2,\k) (2,\k)--(2.8,\k);
+    \draw[colB,line width=1.9pt] (1.2,\k)--(2,\k);
+    \foreach \j in {.4,2}\fill[ink] (\j,\k) circle[radius=2.15pt];
+    \foreach \j in {1.2,2.8}\filldraw[fill=white,draw=ink,line width=.55pt] (\j,\k) circle[radius=2.15pt];}}
+\newcommand{\profileline}[1]{%
+  \draw[wire,thick] (-.54,0)--(2.57,0);
+  \ifnum#1=0\relax
+    \draw[violet,thick] (-.54,0)--(2.5,0) node[right,font=\small] {$\ell$};
+  \else
+    \draw[violet,thick] (1,-.55)--(1,.61) node[above,font=\small] {$\ell$};
+  \fi
+  \foreach \j/\n in {0/1,1/2,2/1}{
+    \fill[ink] (\j,0) circle[radius=2pt];
+    \ifnum#1=0\relax\node[above=3pt,font=\small] at (\j,0) {$\n$};
+    \else\ifnum\j=1\relax\node[above right=1pt,font=\small] at (\j,0) {$\n$};\fi\fi
+    \node[below=3pt,font=\scriptsize,fill=white,inner sep=1pt] at (\j,-.04) {$(\j,0)$};}}
+\newcommand{\strandtoken}[4]{\node[circle,fill=col#3,text=white,font=\sffamily\bfseries\scriptsize,
+     inner sep=0pt,minimum size=12.5pt] at (#1,#2) {#4};}
+\begin{document}
+\title{Toric dimers and Schur positivity}
+\author{Pavlo Pylyavskyy}
+\date{}
+\makeatletter
+\begin{center}
+{\LARGE\bfseries \@title\par}\vspace{.5em}
+{\large \@author\par}
+\end{center}
+\makeatother
+\begin{abstract}
+The perfect matchings of a bipartite graph on a torus are graded by two winding numbers. We prove that along every lattice line in the Newton polygon, the sums of matching weights form a P\'olya frequency sequence coefficientwise in the edge variables: every minor of the associated Toeplitz matrix has nonnegative coefficients. Equivalently, for each fixed superposition of $r$ matchings, the winding enumerator of the colorings whose matchings all have height on the chosen line is Schur-positive. The proof uses the based ring of a rectangular affine cell
+to show Schur positivity of traces of affine Kazhdan--Lusztig
+basis elements. We conjecture the stronger $e$-positivity, extending Stembridge's
+interval-product conjecture from the annulus to the torus,
+and prove it for two colors.
+\end{abstract}
+
+\section{A line in the Newton polygon}
+
+A dimer occupies two neighboring sites of a lattice, and a covering of
+the lattice by dimers is a \emph{perfect matching} of the corresponding
+graph. Dimer coverings appeared in the work of Fowler and
+Rushbrooke~\cite{FR} in statistical mechanics. On a rectangular grid,
+they are domino tilings, whose enumeration goes back to
+Kasteleyn~\cite{Kasteleyn} and Temperley and Fisher~\cite{TF}.
+On a torus, the enumeration can be refined by keeping track of how the
+dimers wind around the torus.
+
+Let $G$ be a finite bipartite graph embedded in an oriented torus.
+Orient all edges from black to white and fix a reference perfect
+matching $M_0$. For any perfect matching $M$, the difference $M-M_0$
+is a union of oriented alternating cycles. Their total homology class
+$h(M)=[M-M_0]\in H_1(T^2;\Z)\simeq\Z^2$ is called the \emph{height}
+of $M$. The convex hull of all possible heights is the
+\emph{Newton polygon} of $G$. Changing the reference matching
+simply translates the polygon.
+
+Consider the honeycomb in Figure~\ref{fig:first}, with opposite sides
+identified. As our reference matching, take the one that matches every black
+vertex to its southwest white neighbor. Let us count the matchings that
+cross the upper seam exactly once. There are $3$ such matchings that
+do not cross the right seam, $48$ that cross it once, and $30$ that
+cross it twice. Thus, reading the numbers of matchings along one row
+of the Newton polygon, we obtain the polynomial
+$3+48t+30t^2$.
+Note that this polynomial has two negative real roots.
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+  \begin{scope}[x=1.10cm,y=1.10cm]\honeygraph\end{scope}
+  \begin{scope}[shift={(5.20cm,.45cm)},x=1.10cm,y=1.10cm]\heighttriangle\end{scope}
+\end{tikzpicture}
+\figcap{The blue and orange matchings have heights $(0,1)$ and
+$(2,1)$, respectively. 
+The numbers along the purple line give the number of matchings
+at each height. The dashed line $\ell'$ selects matchings of
+horizontal winding $1$.}\label{fig:first}
+\end{figure}
+
+Up to signs, the sums of matching weights at different heights are
+the coefficients of the Kasteleyn spectral polynomial. For positive
+edge weights, Kenyon, Okounkov, and Sheffield~\cite{KOS} showed that
+the corresponding curve is Harnack. More recently, Kornev~\cite[Corollaries~4.2.2 and~4.3.1]{Kornev}
+showed that the absolute values of the coefficients of a reduced
+real Harnack polynomial along any lattice line form a P\'olya
+frequency sequence. In particular, the generating polynomial
+of this sequence, starting at the first nonzero coefficient,
+has only negative roots. This explains what we observed in
+Figure~\ref{fig:first}, and more generally applies to positive
+dimer models with a two-dimensional Newton polygon.
+Kornev was motivated by the study of the elementary $n$-valued
+group law, encoded by the spectral polynomial of the uniform
+$n\times n$ honeycomb. Independently,
+Nisse~\cite[Conj.~20.2]{Nisse} conjectured real-rootedness of
+line polynomials of Harnack curves and proved it for directions
+of lattice width at most four~\cite[Thm.~21.6]{Nisse}.
+
+What happens if we keep track of the individual edges rather than
+just count matchings? Assign a variable $w_e$ to each edge $e$ and
+define the weight of a matching by $\wt(M)=\prod_{e\in M}w_e$.
+Let $a_i$ be the sum of the weights of all matchings of height
+$(i,1)$ in our honeycomb example. Setting all edge weights to $1$
+recovers the numbers $a_0=3$, $a_1=48$, and $a_2=30$.
+The P\'olya frequency property says that every minor of the
+Toeplitz matrix $(a_{j-i})$, where $a_k=0$ for $k\notin\{0,1,2\}$,
+is nonnegative whenever all edge weights are positive.
+In particular, $a_1^2-a_0a_2\geq 0$. But does the polynomial
+$a_1^2-a_0a_2$ itself have nonnegative coefficients?
+In combinatorial terms, given a multiset of edges of our honeycomb,
+are there at least as many ways to decompose it into an ordered pair
+of matchings both of height $(1,1)$ as into an ordered pair of
+matchings of heights $(0,1)$ and $(2,1)$, respectively?
+
+A similar phenomenon occurs on the cylinder, where matchings have
+only one winding number. Saldanha and Tomei~\cite{ST} proved
+real-rootedness of the flux polynomial for domino tilings of a
+quadriculated annulus. For arbitrary bipartite graphs on a cylinder,
+the coefficientwise nonnegativity of all Toeplitz minors was
+proved in~\cite{cylinder}.
+
+On the torus we have two winding numbers, and we ask whether
+coefficientwise nonnegativity of Toeplitz minors holds along
+any lattice line in the Newton polygon. The additional difficulty
+is that we now impose a restriction on the heights of individual
+matchings. Recoloring a superposition of matchings preserves their
+total height, but may move the individual heights off the chosen
+line. Our main result is that coefficientwise nonnegativity
+holds despite this restriction.
+
+Let $\ell$ be a lattice line with primitive direction $v$.
+If no matching has height on $\ell$, set $A_\ell(t)=0$.
+Otherwise let $h_*$ be the first occupied height on $\ell$ in
+the direction of $v$. For each matching with height on $\ell$, write
+$h(M)=h_*+n(M)v$. Define the \emph{slice polynomial}
+\[
+ A_\ell(t)=\sum_{h(M)\in\ell}\wt(M)t^{n(M)}
+ =\sum_{j=0}^L a_jt^j.
+\]
+Thus $a_j$ is the sum of the weights of all matchings of height
+$h_*+jv$. As usual, coefficients outside the support of
+$A_\ell(t)$ are zero.
+We write $\N[\ew]$ for the set of polynomials in the edge
+variables with nonnegative integer coefficients.
+
+\begin{thm}\label{thm:pf}
+Let $G$ be a bipartite graph on a torus and $\ell$ any lattice line.
+Then every finite minor of the Toeplitz matrix
+$(a_{j-i})_{i,j\in\Z}$ is a polynomial in the edge variables
+with nonnegative integer coefficients. Equivalently, for every
+$r\geq 1$, the symmetric polynomial
+\[
+ \prod_{i=1}^r A_\ell(x_i)
+\]
+has a Schur expansion with coefficients in $\N[\ew]$.
+\end{thm}
+
+By the Aissen--Schoenberg--Whitney theorem~\cite{ASW}, every nonzero
+slice polynomial therefore has only negative real roots at positive edge weights. This deduction is independent of the Harnack
+property and applies also when the Newton polygon is a segment or a point.
+
+\paragraph{Coloring a fixed multiset of edges.}
+Return to the blue and orange matchings in Figure~\ref{fig:first}.
+Forget the colors, keeping only the multiset of edges. To recover
+an ordered pair of matchings we can switch the colors independently
+on the two alternating cycles. Each switch transfers one unit of
+horizontal winding from orange to blue. Thus the four colorings
+give the blue and orange matchings horizontal windings
+$(0,2)$, $(1,1)$, $(1,1)$, and $(2,0)$. In each coloring both matchings have vertical
+height $1$. Recording the two windings in $x_1,x_2$ gives
+\[
+ x_2^2+2x_1x_2+x_1^2=(x_1+x_2)^2.
+\]
+In particular, the edge monomial corresponding to this multiset
+has coefficient $2-1=1$ in the minor $a_1^2-a_0a_2$.
+Now take the vertical line $\ell'$ through $(1,1)$ in the same
+figure, reading upwards from $(1,0)$. Of the four colorings, only the two in which both matchings
+have height $(1,1)$ are allowed. Recording their vertical
+windings in $x_1,x_2$ gives $2x_1x_2$.
+
+More generally, let $\mm=(m_e)$ record the edge multiplicities
+in a superposition of $r$ perfect matchings. As in the cylinder
+case~\cite{cylinder}, we consider all decompositions of this
+multiset of edges into an ordered tuple of perfect matchings,
+regarding copies of the same edge as indistinguishable.
+On the torus we impose an additional condition: the height
+of each matching must lie on a chosen lattice line $\ell$.
+Define the \emph{winding polynomial}
+\begin{equation}\label{eq:super}
+ F_{\mm,\ell}(x_1,\ldots,x_r)
+ =\sum_{\substack{M_1\uplus\cdots\uplus M_r=\mm\\
+                    h(M_i)\in\ell\ \text{for all }i}}
+       x_1^{n(M_1)}\cdots x_r^{n(M_r)} .
+\end{equation}
+Permuting the matchings shows that $F_{\mm,\ell}$ is symmetric.
+Grouping the terms of $\prod_{i=1}^r A_\ell(x_i)$ by their
+edge multiplicities, we obtain
+\[
+ \prod_{i=1}^r A_\ell(x_i)
+ =\sum_{\mm}\ew^{\mm}F_{\mm,\ell}(x_1,\ldots,x_r),
+ \qquad \ew^{\mm}=\prod_e w_e^{m_e}.
+\]
+Thus Theorem~\ref{thm:pf} is equivalent to the following.
+
+\begin{thm}\label{thm:winding}
+For every superposition $\mm$ of $r$ perfect matchings of $G$
+and every lattice line $\ell$, the winding polynomial
+$F_{\mm,\ell}$ is Schur-positive.
+\end{thm}
+
+In other words, $F_{\mm,\ell}$ is the character of a polynomial
+representation of $GL_r$. Superpositions of matchings also
+appear in the web models of Fraser, Lam, and Le~\cite{FLL}
+and Douglas, Kenyon, and Shi~\cite{DKS}.
+
+\paragraph{A cube on the torus.}
+Let us illustrate Theorem~\ref{thm:winding} with the cube
+embedded in the torus as in Figure~\ref{fig:cube}.
+Consider the superposition in which every edge of the cube
+occurs once. The two horizontal rows are $4$-cycles, joined
+by four rungs. The two inner rungs join the rows directly,
+while the two outer ones cross the horizontal seam.
+Choose the blue matching in the first panel as our reference
+matching and let $\ell$ be the line of vertical height zero.
+
+\begin{figure}[htbp]\centering
+% Each row lists the colors of its horizontal edges from left to right,
+% with the seam edge last. The rungs are listed in column order.
+\newcommand{\cuberow}[5]{%
+  \draw[col#2] (0,#1)--(1,#1);
+  \draw[col#3] (1,#1)--(2,#1);
+  \draw[col#4] (2,#1)--(3,#1);
+  \draw[col#5] (-.5,#1)--(0,#1) (3,#1)--(3.5,#1);}
+\newcommand{\cuberungs}[4]{%
+  \draw[col#1] (0,-.55)--(0,0) (0,1)--(0,1.55);
+  \draw[col#2] (1,0)--(1,1);
+  \draw[col#3] (2,0)--(2,1);
+  \draw[col#4] (3,-.55)--(3,0) (3,1)--(3,1.55);}
+\begin{tikzpicture}[x=.68cm,y=.94cm,line width=1.5pt]
+ \begin{scope}[shift={(0.0,0)}]
+  \draw[lightink,densely dashed,thin] (-.5,-.55) rectangle (3.5,1.55);
+  \cuberow{0}{A}{B}{A}{B}
+  \cuberow{1}{A}{B}{A}{B}
+  \cuberungs{C}{C}{C}{C}
+  \foreach \x/\y in {0/0,2/0,1/1,3/1}
+    \fill[ink] (\x,\y) circle[radius=2pt];
+  \foreach \x/\y in {1/0,3/0,0/1,2/1}
+    \filldraw[draw=ink,fill=white,line width=.6pt] (\x,\y) circle[radius=2pt];
+  \node[font=\small] at (1.5,-.84) {$1,1,1$};
+ \end{scope}
+ \begin{scope}[shift={(4.75,0)}]
+  \draw[lightink,densely dashed,thin] (-.5,-.55) rectangle (3.5,1.55);
+  \cuberow{0}{A}{B}{A}{B}
+  \cuberow{1}{B}{A}{B}{A}
+  \cuberungs{C}{C}{C}{C}
+  \foreach \x/\y in {0/0,2/0,1/1,3/1}
+    \fill[ink] (\x,\y) circle[radius=2pt];
+  \foreach \x/\y in {1/0,3/0,0/1,2/1}
+    \filldraw[draw=ink,fill=white,line width=.6pt] (\x,\y) circle[radius=2pt];
+  \node[font=\small] at (1.5,-.84) {$0,1,2$};
+ \end{scope}
+ \begin{scope}[shift={(9.5,0)}]
+  \draw[lightink,densely dashed,thin] (-.5,-.55) rectangle (3.5,1.55);
+  \cuberow{0}{A}{C}{A}{B}
+  \cuberow{1}{A}{C}{A}{B}
+  \cuberungs{C}{B}{B}{C}
+  \foreach \x/\y in {0/0,2/0,1/1,3/1}
+    \fill[ink] (\x,\y) circle[radius=2pt];
+  \foreach \x/\y in {1/0,3/0,0/1,2/1}
+    \filldraw[draw=ink,fill=white,line width=.6pt] (\x,\y) circle[radius=2pt];
+  \node[font=\small] at (1.5,-.84) {$1,1,1$};
+ \end{scope}
+ \begin{scope}[shift={(14.25,0)}]
+  \draw[lightink,densely dashed,thin] (-.5,-.55) rectangle (3.5,1.55);
+  \cuberow{0}{A}{B}{C}{B}
+  \cuberow{1}{A}{B}{C}{B}
+  \cuberungs{C}{C}{A}{A}
+  \foreach \x/\y in {0/0,2/0,1/1,3/1}
+    \fill[ink] (\x,\y) circle[radius=2pt];
+  \foreach \x/\y in {1/0,3/0,0/1,2/1}
+    \filldraw[draw=ink,fill=white,line width=.6pt] (\x,\y) circle[radius=2pt];
+  \node[font=\small] at (1.5,-.84) {off $\ell$};
+ \end{scope}
+\end{tikzpicture}
+\figcap{The four decompositions into three matchings, up to
+permuting colors. Labels record heights along $\ell$ starting
+at $(-1,0)$. In the last panel the blue and green matchings have
+vertical heights $1$ and $-1$, respectively.}
+\label{fig:cube}
+\end{figure}
+
+Up to permuting colors, there are exactly four decompositions,
+shown in Figure~\ref{fig:cube}. In the first panel, any two
+colors form two disjoint $4$-cycles. Keeping the third color
+fixed and switching the other two on one of their cycles
+gives one of the other three panels.
+
+In the second panel the horizontal heights are $-1,0,1$,
+corresponding to exponents $0,1,2$ in the winding polynomial.
+Permuting the colors gives the six monomials of $m_{21}$.
+In the first and third panels all three matchings have height
+$(0,0)$, so each contributes $6x_1x_2x_3$. The last panel
+contributes nothing: although the total vertical height is
+zero, not all three heights lie on $\ell$. Thus
+\[
+ F_{\mathbf 1,\ell}
+ =m_{21}+12m_{111}
+ =s_{21}+10s_{111},
+\]
+where we used $s_{21}=m_{21}+2m_{111}$ and $s_{111}=m_{111}$.
+
+\paragraph{Paths and traces.}
+Choose coordinates so that $\ell$ is horizontal.
+In Section~\ref{sec:grid} we turn each matching with height on
+$\ell$ into a family of $k$ disjoint paths on a cylinder.
+The vertical height determines $k$, while the horizontal height
+records the winding of the paths. We prove Theorem~\ref{thm:winding}
+by following the colors in a superposition of such families.
+The signed enumeration of closed families by principal minors of the path
+matrix~\cite{LP,ILP} gives a further application to characteristic
+polynomials of totally nonnegative loop matrices
+(Corollary~\ref{cor:loop}).
+See also~\cite{Izosimov} for the connection between toric
+networks and dimer spectral polynomials.
+
+The proof in the cylindrical case has two main ingredients.
+First, superpositions of matchings are encoded by products of
+interval antisymmetrizers. The sign twist turns these into
+symmetrizers, whose products expand positively in the
+Kazhdan--Lusztig basis at $q=1$. Second,
+irreducible characters take nonnegative values on elements of
+this basis~\cite{Haiman,Wolfgang,cylinder}.
+
+The first ingredient has a natural analog on the torus.
+At each vertex we average over the colors of the incoming paths,
+just as in the cylindrical construction~\cite[Proposition~7.7]{cylinder}.
+The new feature is that the paths are cyclically ordered.
+Crossing a seam rotates the corresponding color word and
+introduces winding variables. We are thus led to a representation
+of the extended affine symmetric group. Positivity of
+multiplication in the KL basis still holds, but what we now
+need is Schur positivity of the traces of individual KL
+basis elements in this representation.
+
+This is where the rectangular cell of shape $(k^r)$ comes in.
+Its based ring is a matrix ring over the representation ring
+of $GL_r$~\cite{KP,Xi}. The key step is to identify the character
+variables of this $GL_r$ with our $r$ winding variables.
+We do this by computing the action of certain affine permutations
+corresponding to elementary symmetric functions in the based ring.
+The matrix-ring structure then allows us to construct a basis
+of our representation in which the Schur coefficients of
+the traces are sums of ordinary KL structure constants.
+The resulting positivity theorem (Theorem~\ref{thm:kl-trace})
+plays the role of irreducible character positivity in the
+cylindrical proof.
+
+\paragraph{The affine matrix-ball construction.}
+An important ingredient in our proof is the affine analog of
+the Robinson--Schensted correspondence developed by Chmutov,
+the author, and Yudovina~\cite{CPY}. In subsequent work,
+Kim and the author~\cite{KP} used this correspondence to give
+an explicit description of Xi's based-ring isomorphism.
+In our rectangular cell, affine permutations are indexed
+by triples $(T,U,\nu)$, where $T,U$ are tabloids of shape
+$(k^r)$ and $\nu$ is a dominant weight of $GL_r$.
+The corresponding based-ring element is $E_{TU}s_\nu$.
+We use this description throughout the proof of
+Theorem~\ref{thm:kl-trace}, in particular using streams
+and their altitudes to identify the affine permutations
+corresponding to elementary symmetric functions.
+
+\paragraph{A stronger question.}
+A symmetric polynomial is \emph{$e$-positive} if its expansion
+in products of elementary symmetric polynomials has nonnegative
+coefficients. In the cube example we have
+$F_{\mathbf 1,\ell}=e_1e_2+9e_3$, since
+$e_1e_2=m_{21}+3m_{111}$. In the honeycomb example we obtained
+$e_1^2$ and $2e_2$ for the two different lines.
+Is the winding polynomial always $e$-positive?
+
+By Theorem~\ref{thm:pf} and the classical characterization of
+finite P\'olya frequency sequences~\cite{ASW}, for any choice of positive
+edge weights every nonzero slice polynomial factors as
+$A_\ell(t)=a_0\prod_j(1+\rho_jt)$ with $\rho_j>0$. Thus
+\[
+ \prod_{i=1}^r A_\ell(x_i)
+ =a_0^r\prod_j(1+\rho_j e_1+\rho_j^2 e_2+\cdots+\rho_j^r e_r).
+\]
+In particular, the product is $e$-positive for any choice of
+positive edge weights. We conjecture that this positivity
+holds coefficientwise in the edge variables as well.
+
+\begin{conj}[Toric line conjecture]\label{conj:line}
+For every superposition $\mm$ of $r$ perfect matchings of $G$
+and every lattice line $\ell$, the winding polynomial $F_{\mm,\ell}$
+is $e$-positive. Equivalently,
+\[
+ \prod_{i=1}^r A_\ell(x_i)\in\N[\ew][e_1,\ldots,e_r],
+ \qquad e_j=e_j(x_1,\ldots,x_r).
+\]
+\end{conj}
+
+By the Pieri rule, $e$-positivity implies Schur positivity.
+Already for two colors, the conjecture is stronger than
+Theorem~\ref{thm:pf}: the coefficient of $e_2$ is
+$a_1^2-2a_0a_2$ rather than $a_1^2-a_0a_2$.
+In Section~\ref{sec:two} we prove the conjecture for two colors
+along any lattice line by switching colors on alternating cycles,
+as in Figures~\ref{fig:first} and~\ref{fig:two}.
+
+For graphs on an annulus, all heights lie on a single line.
+In this case the conjecture for $r$ colors is equivalent to
+Stembridge's interval-product conjecture~\cite{Stembridge} on monomial immanants
+for partitions with at most $r$ columns~\cite[Theorem~1.5]{cylinder}.
+The conjecture on an annulus holds for $r\leq 4$ by the
+four-column theorem of the author~\cite[Theorem~1.6]{cylinder}.
+
+\paragraph{Acknowledgments.} This work was supported by Simons
+Foundation International grant SFIMPS-TSM-00013120, administered
+by the Simons Foundation.
+
+\paragraph{Use of AI.}
+The author used ChatGPT (OpenAI) and Claude (Anthropic)
+in developing the proofs and writing the paper.
+
+\papersection{From a matching to a closed family of paths}\label{sec:grid}
+
+Choose an integral basis of $H_1(T^2;\Z)$ whose first vector is the
+primitive direction of $\ell$. In these coordinates $\ell$ is horizontal.
+We replace $G$ by a square grid aligned with these axes, preserving
+matching weights and differences of heights. Choosing the coordinates
+before drawing the grid lets us use the same argument for every lattice
+direction.
+
+\begin{lem}[Grid completion]\label{lem:grid}
+Let $G$ be a bipartite graph on the torus with a perfect matching.
+In the coordinates chosen above, there is a toroidal grid
+$K=C_{2p}\times C_{2q}$ with $p,q\ge2$ and a specialization of its
+edge weights to $0$, $1$, and the edge variables of $G$ such that
+the matchings of nonzero weight in $K$ are in weight-preserving
+bijection with the matchings of $G$. The bijection preserves
+differences of heights.
+\end{lem}
+
+\begin{proof}
+Replacing an edge by a path of odd length does not change the perfect
+matchings. Indeed, there are exactly two ways to match the internal
+vertices: use the odd edges of the path, covering both endpoints, or use
+the even edges, leaving the endpoints free. Put the original edge weight
+on one of the odd edges and give all other edges weight $1$. We will
+embed such a subdivision of $G$ into the grid, then match the remaining
+vertices using edges that are forced in every surviving perfect matching.
+
+First, we make all vertex degrees at most three. Fix a perfect matching
+$M$ of $G$. At a vertex $v$ of degree $d\ge4$, replace $v$ by a short
+path $v'-v_0-v''$, where $v'$ and $v''$ have the same color as $v$.
+Attach two consecutive edges of $v$ to $v'$ and the remaining $d-2$ to
+$v''$. Every perfect matching uses exactly one of the original incident
+edges, while $v_0$ is matched to the other end of the new path. Thus
+perfect matchings are preserved. Give the two new edges weight $1$, and
+repeat until all degrees are at most three, carrying $M$ along.
+
+Next we draw the resulting graph on a sufficiently fine rectangular mesh
+on the torus, in two stages: first short germs of the edges at each
+vertex, then paths joining the germs. Each mesh point will later become a
+$2\times2$ block colored as in Figure~\ref{fig:grid-blocks}. At each
+vertex $v$, choose either corner of the color of $v$; both choices work.
+The edges outside $M$ leave directly through the two sides meeting at
+this corner. The edge of $M$ first takes one step to an adjacent corner,
+then leaves through the side there not meeting $v$. These exits can
+follow the cyclic order of the edges around $v$, since the two edges
+outside $M$ may use their two sides in either order. Unused exits are
+left empty. Different choices only rotate the germs at $v$ inside a small
+disk, so they do not change the drawing up to isotopy.
+
+After refining the mesh, we join the germs by disjoint
+horizontal-vertical paths, turning as often as needed. Since we draw on
+the torus itself, this works across both periodic seams. The drawing is
+isotopic to the original embedding, so every cycle keeps its homology
+class. The choices at the two endpoints of an edge are independent; the
+paths adapt to them.
+
+Now replace every mesh point by a $2\times2$ block, as in
+Figure~\ref{fig:grid-blocks}. At an original vertex $v$, place $v$ at the
+corner chosen above, and add the internal step for the edge of $M$. Match
+the two remaining corners by a forced domino.
+
+We still need to connect these vertex blocks along the paths drawn on
+the mesh. Follow an original edge $e$ from its black endpoint to its
+white endpoint. Where its route passes from one block to the next, two
+grid edges cross their common side; in the direction of travel, one
+leaves a black vertex and the other a white vertex. Choose the one
+leaving black if $e\notin M$, and the one leaving white if $e\in M$. In
+every intermediate block, the path then enters and leaves at corners of
+opposite colors, which are necessarily adjacent. Join these corners by
+an internal edge, and match the other two corners by a forced domino.
+Tile every unused block by two forced dominoes.
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[x=1.05cm,y=1.0cm,
+  base/.style={black!23,line width=.65pt},
+  bv/.style={circle,fill=ink,draw=ink,inner sep=1.7pt},
+  wv/.style={circle,fill=white,draw=ink,inner sep=1.7pt},
+  path edge/.style={colB,line width=1.3pt},
+  marked/.style={colA,line width=1.5pt},
+  forced/.style={black!42,line width=1.4pt},
+  meshpt/.style={circle,fill=ink,inner sep=1.3pt},
+  downarrow/.style={->,black!55,line width=.9pt}]
+% ---------------- vertex ----------------
+\begin{scope}
+  \begin{scope}[shift={(0,3.05)}]
+    \node[meshpt,label={[font=\small]above left:$v$}] at (0,.5) {};
+    \draw[path edge] (0,.5)--(0,1.15);
+    \draw[path edge] (0,.5)--(-.55,.5);
+    \draw[marked] (0,.5)--(.55,.5) node[right,font=\small] {edge in $M$};
+  \end{scope}
+  \draw[downarrow] (0,2.40)--(0,1.95);
+  \begin{scope}[shift={(-.5,-.1)}]
+    \draw[base,dashed,rounded corners=2pt] (-.3,-.3) rectangle (1.3,1.3);
+    \draw[base,black!12] (0,0) rectangle (1,1);
+    \draw[path edge] (-.66,1)--(0,1)--(0,1.66);
+    \draw[marked] (0,1)--(1.66,1);
+    \draw[forced] (0,0)--(1,0);
+    \node[wv,label={[font=\small]below right:$v$}] at (0,1) {};
+    \node[bv] at (1,1) {};
+    \node[bv] at (0,0) {}; \node[wv] at (1,0) {};
+  \end{scope}
+  \node[font=\small] at (0,-.75) {vertex};
+\end{scope}
+% ---------------- path ----------------
+\begin{scope}[shift={(4.3,0)}]
+  \begin{scope}[shift={(0,3.05)}]
+    \node[meshpt] at (0,.5) {};
+    \draw[path edge] (-.55,.5)--(0,.5)--(0,1.15);
+  \end{scope}
+  \draw[downarrow] (0,2.40)--(0,1.95);
+  \begin{scope}[shift={(-.5,-.1)}]
+    \draw[base,dashed,rounded corners=2pt] (-.3,-.3) rectangle (1.3,1.3);
+    \draw[base,black!12] (0,0) rectangle (1,1);
+    \draw[path edge] (-.66,0)--(0,0)--(0,1.66);
+    \draw[forced] (1,0)--(1,1);
+    \node[wv] at (0,1) {}; \node[bv] at (1,1) {};
+    \node[bv] at (0,0) {}; \node[wv] at (1,0) {};
+  \end{scope}
+  \node[font=\small] at (0,-.75) {path};
+\end{scope}
+% ---------------- unused ----------------
+\begin{scope}[shift={(7.9,0)}]
+  \begin{scope}[shift={(0,3.05)}]
+    \node[meshpt] at (0,.5) {};
+  \end{scope}
+  \draw[downarrow] (0,2.40)--(0,1.95);
+  \begin{scope}[shift={(-.5,-.1)}]
+    \draw[base,dashed,rounded corners=2pt] (-.3,-.3) rectangle (1.3,1.3);
+    \draw[base,black!12] (0,0) rectangle (1,1);
+    \draw[forced] (0,0)--(1,0) (0,1)--(1,1);
+    \node[wv] at (0,1) {}; \node[bv] at (1,1) {};
+    \node[bv] at (0,0) {}; \node[wv] at (1,0) {};
+  \end{scope}
+  \node[font=\small] at (0,-.75) {unused};
+\end{scope}
+\end{tikzpicture}
+\figcap{The three kinds of mesh points and their expansion into
+$2\times2$ blocks. At a vertex, the germs of the edges outside $M$ leave
+directly, while the edge in $M$ takes one step inside the block before
+leaving. At a point along a path, the path may turn, as shown, or go
+straight through. The gray edges are the forced dominoes.}
+\label{fig:grid-blocks}
+\end{figure}
+
+Why does this work? The crossings fit at both ends: an edge of $M$
+takes an internal step at each endpoint, and its crossings leave white,
+so they meet the corners reached by those steps; an edge outside $M$
+takes no internal step, and its crossings leave black, so they meet the
+vertices themselves. In particular, the corner where a path arrives is
+determined by the side it enters through and by whether $e\in M$, so the
+two endpoints need no coordination. If the route of $e$ passes through
+$b$ intermediate blocks, the resulting path has $b+1$ crossing edges and
+$b$ internal edges, together with two additional steps at its endpoints
+if $e\in M$. Its length is therefore $2b+1$ or $2b+3$, in either case odd.
+
+Put the original weight of $e$ on one odd-numbered edge of its path,
+give all other edges in the construction weight $1$, and set every
+remaining grid edge weight to $0$. The forced dominoes are now forced.
+Along each path, we can either match its odd-numbered edges,
+corresponding to using $e$, or its even-numbered edges, corresponding to
+omitting $e$. Thus the surviving perfect matchings are in
+weight-preserving bijection with those of $G$.
+
+Finally, the construction only subdivides edges, splits vertices
+locally, and moves edges by isotopy. Corresponding alternating cycles
+therefore have the same homology class, so differences of heights agree
+in both coordinates.
+\end{proof}
+
+Cheng, Peng, and Srinivasan gave a height-preserving reduction to a
+subgraph of a cylindrical grid~\cite[Lemma~3.1]{CPS}. For a planar
+version, see Datta, Kulkarni, and Roy~\cite[Lemma~2.9]{DKR}. Here, as
+in~\cite[Lemma~7.1]{cylinder}, we complete the subgraph to a full grid by
+placing forced edges on the unused vertices, now on the torus.
+
+
+
+\paragraph{The all-down matching.}
+Write the grid coordinates as $(j,s)$ modulo $(2p,2q)$,
+with a vertex black if $j+s$ is even. From now on we use
+as our reference matching the all-down matching $D$, which
+matches every black vertex to the white vertex immediately
+below it.
+
+Orient all edges outside $D$ from black to white and contract
+the edges of $D$. Label each contracted vertex by the coordinates
+$(j,s)$ of its black endpoint. The three outgoing arrows from
+this vertex lead to
+\begin{equation}\label{eq:steps}
+ (j-1,s+1),\qquad(j+1,s+1),\qquad(j,s+2).
+\end{equation}
+All three arrows go up, as in Figure~\ref{fig:contract}.
+
+Consider a perfect matching of the grid. At each contracted
+vertex, it either uses the corresponding domino of $D$, or
+uses one incoming and one outgoing arrow. Thus perfect
+matchings of the grid are in bijection with collections of
+vertex-disjoint directed cycles in the contracted graph.
+The weight of the corresponding matching is the product of
+the weights $w_e$ of the arcs used and the weights of the
+dominoes of $D$ at all unvisited vertices.
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[x=.92cm,y=.92cm,>=Stealth,blackdot/.style={circle,fill=ink,inner sep=1.9pt},whitedot/.style={circle,draw=ink,fill=white,inner sep=1.65pt},act/.style={colA,very thick}]
+\begin{scope}
+ \draw[colB,line width=3pt] (0,-.42)--(0,.42);
+ \foreach \x/\y in {-1/-.42,1/-.42,0/-1.23}{
+  \draw[->] (\x,\y)--({.43*\x},{.43*\y-.57*.42});\draw (\x,\y)--(0,-.42);
+  \node[blackdot] at (\x,\y) {};}
+ \foreach \x/\y in {-1/.42,1/.42,0/1.23}{
+  \draw (0,.42)--(\x,\y);\draw[->] (0,.42)--({.63*\x},{.63*\y+.37*.42});
+  \node[whitedot] at (\x,\y) {};}
+ \node[blackdot] at (0,.42) {};\node[whitedot] at (0,-.42) {};
+ \node[right,colB] at (.10,0) {$D$};
+ \node[below,font=\small] at (0,-1.35) {a reference domino};
+\end{scope}
+\begin{scope}[shift={(3.6,0)}]
+ \foreach \x in {-1,0,1}{\draw (\x,-1)--(0,0)--(\x,1);}
+ \foreach \y in {-1,1}{\draw[wire,dashed] (-1.26,\y)--(1.26,\y);}
+ \draw[act,->] (-1,-1)--(0,0)--(.65,.65);\draw[act] (.65,.65)--(1,1);
+ \fill[colB] (0,0) circle (2.5pt);
+ \node[below,font=\small] at (0,-1.35) {one passage};
+\end{scope}
+\begin{scope}[shift={(7.65,0)},x=.84cm,y=.6cm]
+ \begin{scope}\clip (-1.55,-1.9) rectangle (2.55,1.9);
+ \foreach \s in {-4,...,2}{\foreach \j in {-3,...,4}{
+ \pgfmathtruncatemacro{\parbit}{mod(\j+\s+12,2)}
+ \ifnum\parbit=0
+ \draw[ink!74,thin] (\j,\s)--(\j-1,\s+1) (\j,\s)--(\j+1,\s+1) (\j,\s)--(\j,\s+2);
+ \fi}}
+ \foreach \s in {-2,...,2}{\foreach \j in {-2,...,3}{\pgfmathtruncatemacro{\parbit}{mod(\j+\s+12,2)}\ifnum\parbit=0 \fill[ink] (\j,\s) circle (1.7pt);\fi}}
+ \draw[violet,dashed,thick] (-2,.5)--(3,.5);
+ \end{scope}
+ \node[below,font=\small] at (.5,-2.08) {a horizontal cut};
+\end{scope}
+\end{tikzpicture}
+\figcap{Left to right: contracting a domino, passing through its vertex, and repeating the construction. Between rows the cut meets the network at integral and half-integral horizontal positions.}\label{fig:contract}
+\end{figure}
+
+Cut the torus along $s=\tfrac12$ and number the $N=4p$
+intersection points with the contracted graph from left to
+right, starting at a fixed vertical seam that avoids these
+points. Use the same labels on both boundaries of the
+resulting cylinder.
+
+Since all arrows go up, a family of cycles becomes a family
+of $k$ disjoint paths from the bottom to the top, where $k$
+is the number of intersections with the cut. The sets of starting and
+ending labels agree, though the paths may permute these labels.
+We call a family with this property \emph{closed}. Figure~\ref{fig:whole-grid} shows
+an example with $k=1$.
+
+The height of the corresponding matching is $(d,k)$, where
+$d$ is the signed number of crossings of the vertical seam,
+with crossings to the right counted positively. Indeed, undoing
+the contraction of the dominoes of $D$ recovers the oriented
+cycles of $M-D$. Since these cycles are closed on the torus,
+$d$ is independent of the choice of seam.
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[x=.82cm,y=.82cm,>=Stealth,
+  reference/.style={line width=1.6pt,colB!75},
+  chosen/.style={line width=1.65pt,colA,line cap=round},
+  replaced/.style={green!60!black,densely dotted,line width=1.3pt},
+  cut/.style={densely dashed,violet,thick}]
+  \begin{scope}
+    \begin{scope}
+      \clip (-.5,-.5) rectangle (3.5,3.5);
+      \foreach \j in {0,...,3}{
+        \draw[wire!70] (\j,-.5)--(\j,3.5) (-.5,\j)--(3.5,\j);}
+      \foreach \j/\s in {2/0,3/1,0/2,1/3}{
+        \draw[reference] (\j,\s)--(\j,{\s-1});
+        \ifnum\s=0 \draw[reference] (\j,4)--(\j,3);\fi}
+      \foreach \j in {0,...,3}{
+        \draw[replaced] (\j,\j)--(\j,{\j-1});
+        \draw[chosen] (\j,\j)--({\j+1},\j);}
+      \draw[replaced] (0,4)--(0,3);
+      \draw[chosen] (-1,3)--(0,3);
+      \foreach \j in {0,...,3}{\foreach \s in {0,...,3}{
+        \pgfmathtruncatemacro{\paritybit}{mod(\j+\s,2)}
+        \ifnum\paritybit=0 \fill[ink] (\j,\s) circle (2.1pt);
+        \else \filldraw[fill=white,draw=ink] (\j,\s) circle (1.95pt);\fi}}
+    \end{scope}
+    \draw[lightink,densely dashed] (-.5,-.5) rectangle (3.5,3.5);
+    \node[below,font=\small] at (1.5,-.64) {the matching $M$};
+  \end{scope}
+  \node[font=\small] at (4.8,1.85) {contract $D$};
+  \draw[->,ink] (4.08,1.49)--(5.52,1.49);
+  \begin{scope}[shift={(6.6,0)}]
+    \begin{scope}
+      \clip (-.5,-.5) rectangle (3.5,3.5);
+      \foreach \j in {-2,...,4}{\foreach \s in {-2,...,4}{
+        \pgfmathtruncatemacro{\paritybit}{mod(\j+\s+4,2)}
+        \ifnum\paritybit=0
+          \draw[wire!78,thin] (\j,\s)--({\j-1},{\s+1})
+             (\j,\s)--({\j+1},{\s+1}) (\j,\s)--(\j,{\s+2});
+        \fi}}
+      \draw[cut] (-.5,.5)--(3.5,.5);
+      \foreach \x in {-.5,0,.5,1,1.5,2,2.5,3,3.5}
+        \fill[violet!80] (\x,.5) circle (1.25pt);
+      \draw[chosen] (-1,-1)--(4,4);
+      \foreach \j in {0,1,2}
+        \draw[chosen,->] ({\j+.69},{\j+.69})--({\j+.90},{\j+.90});
+      \foreach \j in {0,...,3}
+        \fill[ink] (\j,\j) circle (2.1pt);
+      \foreach \j/\s in {2/0,3/1,0/2,1/3}
+        \fill[colB!75] (\j,\s) circle (2.1pt);
+      \filldraw[fill=colA,draw=white,line width=.65pt] (.5,.5) circle (3.3pt);
+    \end{scope}
+    \draw[lightink,densely dashed] (-.5,-.5) rectangle (3.5,3.5);
+    \node[below,font=\small] at (1.5,-.64) {one cycle of height $(1,1)$};
+  \end{scope}
+\end{tikzpicture}
+\figcap{A matching on the $4\times4$ toroidal grid and the
+corresponding directed cycle. Opposite sides of each box
+are identified.}
+\label{fig:whole-grid}
+\end{figure}
+
+\begin{example}
+Consider the matching $M$ in Figure~\ref{fig:whole-grid}.
+The orange dominoes belong to both $M$ and $D$, the solid
+blue edges to $M$, and the dotted green edges to $D$.
+The blue and green edges form an alternating cycle, which
+becomes a directed cycle after contracting $D$. The cycle
+winds once around the torus in each direction, so $M$ has
+height $(1,1)$. The cycle uses just one of the eight points
+on the purple cut.
+\end{example}
+
+\paragraph{Counting closed families.}
+We now weight path families by the product of their arc
+weights $w_e$. If an arc is split by the horizontal cut,
+assign its weight to just one of the two pieces.
+
+Let $g(t)$ be the path matrix of the resulting cylinder.
+Its entry $g_{ij}(t)$ is the sum of the weights of all paths
+from boundary point $j$ at the bottom to boundary point $i$
+at the top. Each crossing of the vertical seam to the right
+contributes an additional factor of $t$, and each crossing
+to the left a factor of $t^{-1}$.
+
+The following is a version of the cylindric path-counting
+identity of~\cite[Theorem~3.5]{LP}.
+
+\begin{lem}\label{lem:principal-minors}
+For $0\leq k\leq N$, put
+\[
+ B_k(t)=\sum_{|I|=k}\det g_{I,I}(t)
+       =[z^k]\det(I_N+zg(t)).
+\]
+Then $B_k(t)$ is the weighted sum over closed families of $k$
+disjoint paths, each counted with the sign of its endpoint
+permutation.
+\end{lem}
+
+\begin{proof}
+Fix a set $I$ of $k$ boundary labels. Expanding
+$\det g_{I,I}(t)$ gives a signed sum over families of paths
+from $I$ to $I$. As in the usual Lindstr\"om argument,
+order the vertices from bottom to top, breaking ties arbitrarily.
+At the first vertex shared by two or more paths, take the two
+paths with the smallest starting labels and switch their tails.
+This preserves the weight of the family, including the seam
+factors, and reverses the sign of the endpoint permutation.
+Thus the intersecting families cancel in pairs.
+Summing over $I$ gives the desired signed enumeration.
+
+The coefficient identity follows by multilinearity of the
+determinant: choosing the columns indexed by $I$ from $zg(t)$
+and the remaining columns from $I_N$ gives
+$z^{|I|}\det g_{I,I}(t)$.
+\end{proof}
+
+\begin{example}
+Consider the matching on the $4\times4$ toroidal grid in
+Figure~\ref{fig:swap}. After contracting $D$, each path
+moves three columns to the right and one to the left over
+one vertical period. Thus the two paths interchange $A$ and $B$,
+with one crossing of the vertical seam.
+With all edge weights equal to $1$, this family contributes
+$-t$ to $B_2(t)$, since its endpoint permutation is a transposition.
+\end{example}
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[x=.78cm,y=.70cm,>=Stealth,
+  grid edge/.style={wire!75,line width=.43pt},
+  boundary/.style={lightink,densely dashed,line width=.48pt},
+  domino/.style={ink,line width=2pt,line cap=round},
+  strand/.style={line width=1.65pt,line cap=round,line join=round}]
+ % The same four rows appear at the same heights in both panels.
+ \begin{scope}
+   \begin{scope}
+     \clip (-.5,.5) rectangle (3.5,4.5);
+     \foreach \j in {0,...,3}{\draw[grid edge] (\j,.5)--(\j,4.5);}
+     \foreach \s in {1,...,4}{\draw[grid edge] (-.5,\s)--(3.5,\s);}
+     \foreach \s in {2,3,4}{
+       \draw[domino] (0,\s)--(1,\s) (2,\s)--(3,\s);}
+     \draw[domino] (-1,1)--(0,1) (1,1)--(2,1) (3,1)--(4,1);
+     \foreach \s in {1,...,4}{\foreach \j in {0,...,3}{
+       \ifodd\numexpr\j+\s\relax
+         \filldraw[fill=white,draw=ink,line width=.55pt]
+           (\j,\s) circle[radius=2pt];
+       \else
+         \fill[ink] (\j,\s) circle[radius=2.15pt];
+       \fi}}
+   \end{scope}
+   \draw[boundary] (-.5,.5) rectangle (3.5,4.5);
+   \foreach \s/\row in {1/1,2/2,3/3,4/{4\equiv0}}{
+     \node[left=2pt,font=\scriptsize] at (-.5,\s) {$s=\row$};}
+   \node[font=\small] at (1.5,-.65) {the matching $M$};
+ \end{scope}
+ \begin{scope}[shift={(5.55,0)}]
+   \begin{scope}
+     \clip (-.5,.5) rectangle (3.5,4.5);
+     \foreach \s in {-1,...,4}{\foreach \j in {-1,...,4}{
+       \ifodd\numexpr\j+\s\relax\else
+         \draw[grid edge] (\j,\s)--({\j-1},{\s+1})
+           (\j,\s)--({\j+1},{\s+1}) (\j,\s)--(\j,{\s+2});
+       \fi}}
+     \draw[strand,colA] (.5,.5)--(3,3)--(2,4)--(2.5,4.5);
+     \draw[strand,colB] (2.5,.5)--(3.5,1.5)
+       (-.5,1.5)--(1,3)--(0,4)--(.5,4.5);
+     \draw[colA,-{Stealth[length=4.6pt,width=4.3pt]}] (1.41,1.41)--(1.72,1.72);
+     \draw[colB,-{Stealth[length=4.6pt,width=4.3pt]}] (2.98,.98)--(3.30,1.30);
+     \foreach \s in {1,...,4}{\foreach \j in {0,...,3}{
+       \ifodd\numexpr\j+\s\relax\else
+         \fill[ink] (\j,\s) circle[radius=1.65pt];
+       \fi}}
+   \end{scope}
+   \draw[boundary] (-.5,.5) rectangle (3.5,4.5);
+   \foreach \x/\pointlabel/\bottom/\top in {.5/A/colA/colB,2.5/B/colB/colA}{
+     \fill[\bottom] (\x,.5) circle[radius=2.2pt];
+     \fill[\top] (\x,4.5) circle[radius=2.2pt];
+     \node[below=1pt,font=\small] at (\x,.5) {$\pointlabel$};
+     \node[above=1pt,font=\small] at (\x,4.5) {$\pointlabel$};}
+   \node[font=\small] at (1.5,-.65) {after contracting $D$};
+ \end{scope}
+\end{tikzpicture}
+\figcap{Blue and orange distinguish the two strands of the same
+matching. They interchange $A$ and $B$, forming a single cycle
+after gluing.}
+\label{fig:swap}
+\end{figure}
+
+
+
+\paragraph{The sign of a closed family.}
+As we follow $k>0$ disjoint paths from bottom to top,
+their left-to-right order changes only at seam crossings,
+when the first path becomes the last or vice versa.
+Each such cyclic shift has sign $(-1)^{k-1}$.
+Thus a family of horizontal winding $d$ has endpoint
+permutation of sign $(-1)^{(k-1)d}$.
+By Lemma~\ref{lem:principal-minors}, we obtain
+\begin{equation}\label{eq:closed-path-count}
+ B_k((-1)^{k-1}x)
+ =\sum_{\mathcal P}\wt(\mathcal P)x^{d(\mathcal P)},
+\end{equation}
+where the sum is over closed families of $k$ disjoint paths,
+$\wt(\mathcal P)$ is the product of their arc weights, and
+$d(\mathcal P)$ is their horizontal winding. For $k=0$ both
+sides equal $1$. The same argument applies to any directed
+network on the torus whose arcs go strictly up. We use
+\eqref{eq:closed-path-count} in Corollary~\ref{cor:loop}. The same
+seam sign $(-1)^{k-1}$ enters the color-word action below.
+
+
+\papersection{Schur positivity of a closed path family}\label{sec:affine}
+
+
+Recall that we want to prove Schur positivity of the winding
+polynomial $F_{\mm,\ell}$ of a fixed superposition of $r$ matchings, all
+of whose heights lie on the same horizontal line.
+By the construction of the previous section, each matching
+corresponds to a closed family of $k$ disjoint paths, where
+$k$ is the common vertical height. Give the paths of the
+$i$th matching color $i$.
+
+For each arc $e$, record the set of colors of the paths
+using it. Fixing the superposition fixes the size $m_e$
+of this set. At each contracted vertex the incoming color
+sets are pairwise disjoint, since paths of the same color
+cannot meet. The outgoing arcs partition the same set of
+colors into subsets of the prescribed sizes. Each color
+not passing through the vertex uses the reference domino.
+
+This description extends naturally to any finite directed
+network embedded in the torus with all arcs going strictly up.
+Given arc multiplicities $(m_e)$, a \emph{coloring} assigns
+to each arc $e$ a subset of $[r]$ of size $m_e$, so that at
+each vertex the incoming and outgoing color sets form two
+partitions of the same set. Thus each color forms a collection
+of vertex-disjoint directed cycles.
+
+We call a symmetric Laurent polynomial \emph{Schur Laurent-positive}
+if multiplying it by a sufficiently large power of
+$x_1\cdots x_r$ gives a Schur-positive polynomial.
+For any weakly decreasing integer vector $\nu$ of length $r$,
+we write
+\[
+ s_\nu(x)=(x_1\cdots x_r)^{\nu_r}
+ s_{\nu-(\nu_r^r)}(x).
+\]
+
+\begin{thm}[Closed-path trace]\label{lem:trace}
+Fix the arc multiplicities in such a network and consider all
+colorings in which each color crosses a horizontal cut exactly
+$k$ times. Let $\omega_i$ be the horizontal winding of color $i$.
+Then the Laurent polynomial
+\[
+ \sum_{\text{colorings}} x_1^{\omega_1}\cdots x_r^{\omega_r}
+\]
+is a nonnegative integer linear combination of the $s_\nu(x)$.
+\end{thm}
+
+This is the main result of this section. We prove it using
+the Kazhdan--Lusztig theory of the extended affine symmetric
+group, and then use the grid construction of
+Section~\ref{sec:grid} to deduce Theorem~\ref{thm:pf}.
+
+\subsection{Sweeping past a vertex}
+
+Choose a vertical seam away from the vertices and transverse to
+the arcs. Move a horizontal cut once around the torus, reading
+its intersections with the arcs from left to right, starting at
+the seam. Begin at a height containing neither a vertex nor a
+seam crossing. By a small
+perturbation we can encounter the vertices and the seam
+crossings one at a time. Between these events the order of the
+arcs is unchanged.
+
+Assume $k\geq1$ and let $n=rk$. We may suppose the total
+multiplicity at the cut is $n$ and the incoming and outgoing
+totals agree at every vertex, since otherwise there are no
+colorings. At each intersection with an arc of multiplicity
+$h$, make $h$ consecutive positions, or \emph{slots}, and list
+the colors of that arc in any order. This gives a word of length
+$n$ in which each color occurs $k$ times.
+
+An element $w$ of the extended affine symmetric group $\widetilde S_n$ is
+a bijection of $\Z$ satisfying $w(a+n)=w(a)+n$.
+For $1\leq a\leq n$, write
+\[
+ w(a)=\sigma(a)+n\delta_a,
+\]
+where $\sigma\in S_n$ and $\delta_a\in\Z$.
+In particular, the rotation $\rho(a)=a+1$ moves the last
+letter of the word across the seam to the first position.
+
+Let $\mathcal V_x$ be the vector space over
+$\mathbb Q(x_1,\ldots,x_r)$ with basis all words in the
+alphabet $[r]$ containing exactly $k$ occurrences of each
+letter. Each letter records the color of a path.
+
+Define the action of $w\in\widetilde S_n$ on a word as follows.
+The letter in position $a$ moves to position $\sigma(a)$,
+contributing a factor $((-1)^{k-1}x_i)^{\delta_a}$ if the
+letter is $i$. In addition, we include a factor of $-1$
+for every pair of occurrences of the same letter whose
+relative order is reversed by $\sigma$. For example,
+the transposition $(1,3)$ sends the word $1212$ to $-1212$.
+Both the signs and the winding factors multiply under
+composition, so this defines a representation of
+$\widetilde S_n$.
+
+We now account for the fact that the colors on an arc
+have no preferred order. Fix an occupation vector
+$\eta=(\eta_1,\ldots,\eta_b)$ listing the multiplicities of
+the arcs in their order at the cut. Divide the positions of a
+word into consecutive blocks of sizes $\eta_1,\ldots,\eta_b$.
+Let $P_\eta$ be the subgroup of $S_n$ that permutes positions
+within each block, and set
+\[
+ p_\eta=\frac{1}{|P_\eta|}\sum_{\sigma\in P_\eta}\sigma.
+\]
+If a block contains two occurrences of the same letter,
+the transposition exchanging them fixes the word but
+contributes a sign of $-1$. Thus averaging over $P_\eta$
+gives zero. Otherwise, all orders of the letters within
+the blocks give the same average. These averages form a basis of the image
+$p_\eta\mathcal V_x$ of the projection $p_\eta$.
+The basis vectors are thus indexed by the possible sets
+of colors on these arcs.
+
+\paragraph{A vertex.}
+Just below a vertex $v$, the incoming arcs are consecutive
+along the cut, since they all converge to $v$.
+Let $J$ be the interval of their $m$ slots.
+Just above $v$, the outgoing arcs occupy the same interval.
+Let $b_1,\ldots,b_d$ be their multiplicities, in order,
+and let $p_J$ be the average over all permutations of $J$.
+
+Write $\eta$ and $\eta'$ for the occupation vectors just below
+and just above $v$, respectively. We want an operator
+$T_v:p_\eta\mathcal V_x\to p_{\eta'}\mathcal V_x$ that sends
+each basis vector to the sum of all basis vectors obtained
+by distributing its incoming colors among the outgoing arcs
+in an allowed way. We claim that
+\begin{equation}\label{eq:vertex-operator}
+ T_v=\binom{m}{b_1,\ldots,b_d}\,p_J .
+\end{equation}
+
+Indeed, the average $p_J$ absorbs the averages within the
+incoming arcs and leaves the other blocks unchanged.
+If some color occurs twice in $J$, the transposition of
+its two occurrences acts by $-1$, so the average vanishes.
+Otherwise, permuting the slots in $J$ does not change the
+relative order of the copies of any color in the full word.
+Thus all $m!$ permutations contribute with positive sign.
+
+Each distribution of the incoming colors among the outgoing
+arcs corresponds to exactly $b_1!\cdots b_d!$ of these
+permutations. Averaging over them gives the basis vector
+for that distribution. The multinomial factor
+in~\eqref{eq:vertex-operator} therefore makes each allowed
+distribution appear with coefficient $1$. If $m=0$, then
+$T_v$ is the identity.
+
+\begin{example}
+Figure~\ref{fig:vertex-average} shows a vertex with two
+incoming arcs carrying color sets $\{1,2\}$ and $\{3\}$,
+and two outgoing arcs of multiplicities $1$ and $2$.
+Here $m=3$ and $(b_1,b_2)=(1,2)$, so $T_v=3p_J$.
+Each choice of the color on the first outgoing arc occurs twice
+among the six permutations of the incoming slots. Thus
+\[
+T_v(\{1,2\}\mid\{3\})
+=
+\{1\}\mid\{2,3\}
++\{2\}\mid\{1,3\}
++\{3\}\mid\{1,2\}.
+\]
+With incoming sets $\{1,2\}$ and $\{2\}$, the repeated color
+gives $T_v(\{1,2\}\mid\{2\})=0$.
+\end{example}
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[x=.9cm,y=.72cm,>=Stealth,
+  arc/.style={ink!75,semithick}, cut/.style={wire,densely dashed},
+  box/.style={rounded corners=2pt,draw=wire,fill=wire!9}]
+ \begin{scope}
+   \draw[cut] (-1.36,-.92)--(1.36,-.92)
+              (-1.36,.92)--(1.36,.92);
+   \draw[wire!65,thin] (0,-.92)--(0,.92);
+   \draw[arc] (-1,-.92)--(0,0)--(-1,.92)
+              (1,-.92)--(0,0)--(1,.92);
+   \draw[ink!75,-{Stealth[length=3.6pt]}] (-.77,-.7084)--(-.45,-.414);
+   \fill[ink] (0,0) circle[radius=2.2pt];
+   \node[right=2pt,font=\small] at (0,0) {$v$};
+   \node[below,font=\small] at (-1,-.92) {$\{1,2\}$};
+   \node[below,font=\small] at (1,-.92) {$\{3\}$};
+   \node[above,font=\small] at (-1,.92) {one color};
+   \node[above,font=\small] at (1,.92) {two colors};
+ \end{scope}
+ \begin{scope}[shift={(4.7,0)}]
+   \foreach \y/\a/\ca/\b/\cb/\c/\cc in
+     {.90/1/A/2/B/3/C,0/2/B/1/A/3/C,-.90/3/C/1/A/2/B}{
+     \draw[box] (-.35,{\y-.35}) rectangle (.35,{\y+.35});
+     \draw[box] (.62,{\y-.35}) rectangle (2.04,{\y+.35});
+     \strandtoken{0}{\y}{\ca}{$\a$}
+     \strandtoken{1.01}{\y}{\cb}{$\b$}
+     \strandtoken{1.65}{\y}{\cc}{$\c$}}
+ \end{scope}
+\end{tikzpicture}
+\figcap{A vertex with incoming color sets $\{1,2\}$ and $\{3\}$,
+and outgoing multiplicities $1$ and $2$.}
+\label{fig:vertex-average}
+\end{figure}
+
+\paragraph{A seam crossing.}
+Suppose an arc of multiplicity $h$ crosses the seam from
+left to right. Its $h$ slots move from the end of the word
+to the beginning, preserving their order. This is precisely
+the action of $\rho^h$.
+For each color $i$ on the arc, its moving copy passes the
+other $k-1$ copies of the same color. The resulting sign
+$(-1)^{k-1}$ cancels the sign in the winding factor
+$(-1)^{k-1}x_i$. Thus the contribution is simply the product
+of the $x_i$ over the colors on the arc.
+
+A crossing in the opposite direction is represented by
+$\rho^{-h}$ and contributes the product of the corresponding
+$x_i^{-1}$. In both cases the rotation preserves the order
+of slots within each arc and hence takes block averages
+to block averages.
+
+\begin{proof}[Proof of Theorem~\ref{lem:trace}]
+For $k=0$, there is exactly one coloring if all arc
+multiplicities are zero, and none otherwise. Assume $k\geq1$.
+Let $\eta_0$ be the multiplicities at the initial cut, and let
+$U_1,\ldots,U_s$ be the vertex operators and rotations encountered
+as we sweep once around the torus. The product $U_s\cdots U_1$
+maps $p_{\eta_0}\mathcal V_x$ to itself. Taking its trace
+in the color-set basis requires that the color sets at the
+final cut agree with those at the initial cut. Thus
+\begin{equation}\label{eq:sweep-trace}
+ \sum_{\text{colorings}}\prod_{i=1}^r x_i^{\omega_i}
+ =\operatorname{tr}_{\mathcal V_x}
+       \bigl(U_s\cdots U_1\,p_{\eta_0}\bigr).
+\end{equation}
+The projection $p_{\eta_0}$ on the right allows us to take
+the trace on the full space $\mathcal V_x$, since the operator
+vanishes on $\ker p_{\eta_0}$.
+
+We use the Kazhdan--Lusztig (KL) basis $C_w$ of the extended
+affine Hecke algebra, with the conventions
+$(T_s-q)(T_s+q^{-1})=0$, $C_s=T_s+q^{-1}$ for a simple
+reflection, and $C_{\rho^h}=T_{\rho^h}$ for a rotation.
+Write $C_w(1)$ for the specialization at $q=1$.
+Recall that for a finite standard parabolic subgroup $W_I$
+with longest element $d_I$,
+\[
+ C_{d_I}(1)=\sum_{w\in W_I}w.
+\]
+Thus the projection $p_{\eta_0}$ and all the vertex operators
+$T_v$ are positive rational multiples of KL basis elements.
+The rotations $\rho^h$ are themselves KL basis elements,
+since they have length zero.
+
+By positivity of multiplication in the KL basis~\cite{EW},
+the product $U_s\cdots U_1p_{\eta_0}$ is a nonnegative
+rational linear combination of the $C_w(1)$.
+Here we use the fact that multiplication by length-zero
+elements permutes the KL basis, so positivity extends
+to the extended affine group.
+
+It remains to show that the trace of each $C_w(1)$ on
+$\mathcal V_x$ is Schur Laurent-positive. This is precisely
+the content of Theorem~\ref{thm:kl-trace} below.
+Together with~\eqref{eq:sweep-trace}, it gives the desired
+positivity. The coefficients in the Schur Laurent expansion
+are integers, since the coloring enumerator has integer
+coefficients and the $s_\nu(x)$ form an integral basis of
+symmetric Laurent polynomials.
+\end{proof}
+
+\begin{example}
+Take $r=k=2$. The six basis words of $\mathcal V_x$ are
+$1122$, $1212$, $1221$, $2112$, $2121$, and $2211$.
+Let $s_0$ be the affine simple reflection exchanging the
+first and last slots across the seam, as shown in
+Figure~\ref{fig:affine-word-trace}. Consider $w=s_0s_2s_1s_3$.
+Since each simple reflection occurs only once, we have
+\[
+ C_w(1)=(1+s_0)(1+s_2)(1+s_1)(1+s_3).
+\]
+
+The product $(1+s_1)(1+s_3)$ kills $1122$ and $2211$
+and sends each of the other four words to
+\[
+ u=1212+1221+2112+2121.
+\]
+The factor $1+s_2$ kills the middle two terms in $u$.
+The action on the remaining terms is illustrated on the
+right of Figure~\ref{fig:affine-word-trace}.
+The factors $x_1/x_2$ and $x_2/x_1$ arise when the two
+colors cross the seam in opposite directions. We obtain
+\[
+\begin{aligned}
+ (1+s_0)(1+s_2)u
+ &=\left(1+\frac{x_1}{x_2}\right)(1212+1122)\\
+ &\quad+\left(1+\frac{x_2}{x_1}\right)(2121+2211).
+\end{aligned}
+\]
+Of the four words with this image, only $1212$ and $2121$
+appear in the image itself. These are the two boxed words
+in the figure. Thus
+\[
+ \operatorname{tr}_{\mathcal V_x}C_w(1)
+ =2+\frac{x_1}{x_2}+\frac{x_2}{x_1}
+ =s_{(1,-1)}(x)+s_{(0,0)}(x).
+\]
+\end{example}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,>=Stealth,
+  slot/.style={circle,draw=lightink,fill=white,inner sep=0pt,
+               minimum size=15pt,font=\small},
+  swap/.style={draw=lightink,semithick},
+  winding/.style={draw=violet,semithick,-{Stealth[length=3.5pt]}},
+  panel/.style={font=\small\bfseries,text=ink}]
+  % Left: the four slots in cyclic order.
+  \begin{scope}
+    \node[panel] at (0,1.72) {};
+    \coordinate (p1) at (-.85,.84);
+    \coordinate (p2) at ( .85,.84);
+    \coordinate (p3) at ( .85,-.84);
+    \coordinate (p4) at (-.85,-.84);
+    \draw[swap] (p1)--node[above=2pt] {$s_1$} (p2);
+    \draw[swap] (p4)--node[below=2pt] {$s_3$} (p3);
+    \draw[swap] (p2)--node[right=2pt] {$s_2$} (p3);
+    \draw[draw=violet,semithick] (p4)--(p1);
+    \node[right=2pt,text=violet] at (-.85,.30) {$s_0$};
+    \draw[lightink,densely dashed] (-1.50,0)--(-.32,0);
+    \node[left=1pt,font=\small,text=lightink] at (-1.50,0) {seam};
+    \foreach \i in {1,...,4}{\node[slot] at (p\i) {$\i$};}
+  \end{scope}
+  % Right: the four outputs, arranged so s_2 is horizontal and s_0 vertical.
+  \begin{scope}[shift={(6.45,0)}]
+    \node[panel] at (0,1.72) {The action of $(1+s_0)(1+s_2)$};
+    \foreach \xc/\yc in {-1.75/1.02,1.75/-1.02}{
+      \draw[rounded corners=3pt,draw=ink!80,fill=wire!10,semithick]
+        ({\xc-1.04},{\yc-.32}) rectangle ({\xc+1.04},{\yc+.32});}
+    \foreach \xc/\yc/\a/\b/\c/\d in
+      {-1.75/1.02/1/2/1/2,1.75/1.02/1/1/2/2,
+       -1.75/-1.02/2/2/1/1,1.75/-1.02/2/1/2/1}{
+      \foreach \dx/\digit in {-.72/\a,-.24/\b,.24/\c,.72/\d}{
+        \ifnum\digit=1\relax
+          \strandtoken{{\xc+\dx}}{\yc}{A}{\digit}
+        \else
+          \strandtoken{{\xc+\dx}}{\yc}{B}{\digit}
+        \fi}}
+    \foreach \yy in {-1.02,1.02}{
+      \draw[swap,{Stealth[length=3.5pt]}-{Stealth[length=3.5pt]}]
+        (-.62,\yy)--node[above=1pt] {$s_2$} (.62,\yy);}
+    \foreach \xc in {-1.75,1.75}{
+      \draw[winding] ({\xc-.12},.65)--node[left=2pt,text=violet]
+        {$\frac{x_2}{x_1}$} ({\xc-.12},-.65);
+      \draw[winding] ({\xc+.12},-.65)--node[right=2pt,text=violet]
+        {$\frac{x_1}{x_2}$} ({\xc+.12},.65);}
+    \node[font=\small,text=violet] at (0,0) {$s_0$};
+  \end{scope}
+\end{tikzpicture}
+\figcap{The four simple reflections on cyclically ordered slots
+(left) and the action of $s_0$ and $s_2$ on words (right).
+The arrows across the seam carry winding factors.
+Only the boxed words contribute to the trace.}
+\label{fig:affine-word-trace}
+\end{figure}
+
+
+\subsection{An affine Kazhdan--Lusztig trace}
+
+Recall that the two-sided cells of the extended affine symmetric
+group are indexed by partitions $\lambda\vdash n$. By Xi's
+theorem, the based ring of the cell of shape $\lambda$ is a
+matrix ring over the representation ring of
+$\prod_j GL_{m_j}$, where $m_j$ is the multiplicity of the
+part $j$ in $\lambda$. In the description of Kim and the
+author~\cite{KP,Xi}, the rows and columns of the matrix ring
+are indexed by affine Robinson--Schensted tabloids. Under this identification, each basis element $t_w$
+corresponds to a matrix $E_{TU}\chi$, where $T$ and $U$
+are the insertion and recording tabloids of $w$, respectively,
+$E_{TU}$ is the corresponding matrix unit, and $\chi$ is an
+irreducible character of $\prod_j GL_{m_j}$.
+Thus the elements of a left cell have the same column index.
+
+We are interested in the rectangular cell of shape $(k^r)$,
+for which the group above is simply $GL_r$. The key step
+in our argument is to identify the character variables of
+this $GL_r$ with our winding variables $x_1,\ldots,x_r$.
+
+Let $P=S_r^k$ be the parabolic subgroup permuting the entries
+within $k$ consecutive blocks of size $r$, and let $d_P$ be
+its longest element. The insertion and recording tabloids
+of $d_P$ coincide and are obtained by filling the rectangle
+down its columns~\cite[Lemma~3.3]{KP}. Denote this tabloid by $0$.
+The left cell containing $d_P$ is the \emph{anti-canonical left cell}.
+Its intersection with its inverse is the \emph{anti-canonical corner},
+consisting of the elements with both tabloids equal to $0$.
+
+In this rectangular cell we write $w=(T,U,\nu)$ if $t_w$
+corresponds to $E_{TU}s_\nu$ under~\cite[Thm.~7.2]{KP}.
+Thus $\nu$ is the dominant $GL_r$ weight indexing the character.
+In the third position $0$ denotes the zero weight, so $d_P=(0,0,0)$.
+We use the same triple to index the ordinary KL basis element $C_w$.
+
+Write $h_{x,y,z}$ for the coefficient of $C_z$ in the
+product $C_xC_y$. Recall that the multiplication in the
+based ring is given by the coefficients of $q^{a(z)}$
+in $h_{x,y,z}$, where $a$ is Lusztig's $a$-function.
+
+
+\begin{thm}[Affine KL trace]\label{thm:kl-trace}
+For every $w\in\widetilde S_n$, the trace of $C_w(1)$ on
+$\mathcal V_x$ is Schur Laurent-positive with integer
+coefficients. Moreover, for $n\geq3$ we have
+\begin{equation}\label{eq:kl-trace}
+ [s_\nu]\operatorname{tr}_{\mathcal V_x} C_w(1)
+ =\sum_T h_{w,(T,0,0),(T,0,\nu)}(1),
+\end{equation}
+where the sum is over all tabloids of shape $(k^r)$.
+\end{thm}
+
+\begin{example}
+Return to the example of Figure~\ref{fig:affine-word-trace},
+where $r=k=2$ and $w=s_0s_2s_1s_3=[3,0,5,2]$.
+We have six tabloids of shape $(2,2)$, but only one of them
+can contribute to~\eqref{eq:kl-trace}. Indeed, every term in
+the KL expansion of $C_wC_{(T,0,0)}$ must have left descents
+$0$ and $2$. The only tabloid with these descents is
+\[
+ T=\begin{array}{|c|c|}
+ \hline
+ 2&4\\ \hline
+ 1&3\\ \hline
+ \end{array}.
+\]
+For this tabloid we have
+\[
+ (T,0,0)=[3,2,5,4],\qquad
+ (T,0,(1,-1))=[5,0,7,2].
+\]
+One can compute that
+\[
+ C_{[3,0,5,2]}C_{[3,2,5,4]}
+ =C_{[3,2,5,4]}+C_{[5,0,7,2]}.
+\]
+Thus the right-hand side of~\eqref{eq:kl-trace} is $1$
+for $\nu=(0,0)$ and $\nu=(1,-1)$, and zero otherwise.
+We recover our earlier computation
+\[
+ \operatorname{tr}_{\mathcal V_x}C_w(1)
+ =s_{(0,0)}(x)+s_{(1,-1)}(x).
+\]
+\end{example}
+
+The idea of the proof is as follows. Let $p$ be the averaging
+operator over the parabolic subgroup $P=S_r^k$. We first
+observe that $p\mathcal V_x$ is one-dimensional.
+Our main task is to show that $C_{(0,0,\nu)}(1)/|P|$
+acts on this line by multiplication by $s_\nu(x)$.
+To do this, we identify the affine permutations corresponding
+to the elementary symmetric functions in the based ring
+and compute their action on color words. This identifies
+the character variables with the winding variables.
+
+We then use the matrix-ring structure of the based ring
+to extend this calculation from the corner $(0,0)$ to
+the entire left cell with recording tabloid $0$.
+Starting with a nonzero vector $b\in p\mathcal V_x$,
+we construct a basis $b_T=C_{(T,0,0)}(1)b$ of $\mathcal V_x$
+in which
+\[
+ C_{(T,0,\nu)}(1)b=s_\nu(x)b_T.
+\]
+In this basis, the action of an arbitrary KL element
+$C_w(1)$ is described by ordinary KL structure constants.
+Taking the trace gives~\eqref{eq:kl-trace}, and Schur
+Laurent positivity follows from KL positivity.
+The cases $n=1,2$ are treated separately at the end.
+
+Chapelier-Laget, Guilhot, Little, and Parkinson~\cite{CGLP}
+developed a theory of induced representations associated with
+affine two-sided cells, including a relative Satake isomorphism
+and a description of the action of KL elements in the
+anti-canonical corner in terms of Schur functions
+\cite[Thms.~3.12 and~7.4]{CGLP}.
+Here we give an independent argument for the rectangular
+case at $q=1$, directly identifying the character variables
+with our winding variables.
+
+For a finite standard parabolic subgroup $H$ with longest
+element $d_H$, put
+\[
+ \pi_H=\sum_{g\in H}q^{2\ell(g)-\ell(d_H)}.
+\]
+Recall that $C_{d_H}^2=\pi_H C_{d_H}$.
+For $H=W_I$ we write $d_I$ and $\pi_I$.
+
+\begin{lem}[Multiplication through a parabolic]\label{lem:parabolic-cell}
+Let $\mathfrak c$ be a two-sided cell and let $d_I$ be the
+longest element of the parabolic subgroup whose block sizes
+are the column lengths of the shape of $\mathfrak c$.
+Suppose $x,y\in\mathfrak c$ satisfy $x\sim_L d_I$
+and $y\sim_R d_I$.
+Then every structure constant $h_{x,y,z}$ is divisible
+by $\pi_I$ in $\Z[q,q^{-1}]$. Moreover, for $z\in\mathfrak c$,
+the quotient $h_{x,y,z}/\pi_I$ equals the coefficient of
+$t_z$ in the based-ring product $t_xt_y$.
+\end{lem}
+
+\begin{proof}
+Since $x\sim_L d_I$ and $y\sim_R d_I$, the right descents
+of $x$ and the left descents of $y$ contain $I$.
+It follows that
+\[
+ C_x=A C_{d_I},\qquad C_y=C_{d_I}B
+\]
+for some $A,B$ in the Hecke algebra over $\Z[q,q^{-1}]$.
+Indeed, write $C_x=\sum_u c_uT_u$. Since $C_xT_s=qC_x$
+for every $s\in I$, the Hecke multiplication rule gives
+$c_{us}=qc_u$ whenever $s\in I$ and $us>u$.
+Thus, if $a$ is the shortest representative of a coset
+$aW_I$, then $c_{av}=q^{\ell(v)}c_a$ for every $v\in W_I$.
+The contribution of this coset to $C_x$ is therefore
+\[
+ c_a\sum_{v\in W_I}q^{\ell(v)}T_{av}
+ =c_aq^{\ell(d_I)}T_aC_{d_I}.
+\]
+Summing over the cosets gives $C_x=AC_{d_I}$ with $A$
+in the Hecke algebra over $\Z[q,q^{-1}]$.
+The factorization of $C_y$ follows in the same way.
+
+Using $C_{d_I}^2=\pi_I C_{d_I}$, we obtain
+\[
+ C_xC_y=\pi_I A C_{d_I}B,
+\]
+which proves the divisibility assertion.
+
+Now take $z\in\mathfrak c$. Since
+\[
+ a(z)=a(d_I)=\ell(d_I)=\deg\pi_I,
+\]
+the Laurent polynomial $h_{x,y,z}/\pi_I$ has degree at
+most zero. It is also bar-invariant, and hence must be
+constant. This constant is precisely the coefficient of
+$q^{a(z)}$ in $h_{x,y,z}$, which is the coefficient of
+$t_z$ in $t_xt_y$ by the definition of the based ring.
+This argument is due to Tanisaki and
+Xi~\cite[proof of Thm.~4.3]{TX}.
+\end{proof}
+
+
+\begin{lem}[Vanishing of lower cells]\label{lem:lower-cell}
+If the two-sided cell of $w$ is strictly below the cell
+of shape $(k^r)$, then $C_w(1)$ acts by zero on $\mathcal V_x$.
+\end{lem}
+
+\begin{proof}
+We proceed by induction on the two-sided cell order,
+starting with the lowest cell. Let $\mathfrak c$ be a cell of shape $\mu$ strictly below
+$(k^r)$. By~\cite{ShiOrder}, $\mu$ is strictly smaller than
+$(k^r)$ in dominance order. In particular, $\mu$ has more
+than $r$ rows, since every partition of $rk$ with at most
+$r$ rows dominates $(k^r)$.
+
+Let $d_I$ be the longest element of the parabolic subgroup
+whose block sizes are the column lengths of $\mu$.
+At least one of these blocks has more than $r$ slots.
+Every word therefore has a repeated color in this block,
+so averaging over the block gives zero. Thus $C_{d_I}(1)$
+acts by zero on $\mathcal V_x$.
+
+Under the correspondence of~\cite[Theorem~7.2]{KP},
+suppose $t_w$ corresponds to $E_{TU}\chi$.
+Let $S$ be the tabloid of $d_I$, and let $u$ and $v$
+be the affine permutations corresponding to $E_{TS}$
+and $E_{SU}\chi$, respectively. Then $u\sim_L d_I$
+and $v\sim_R d_I$, and the matrix identity
+\[
+ E_{TS}\cdot E_{SU}\chi=E_{TU}\chi
+\]
+gives $t_ut_v=t_w$. By Lemma~\ref{lem:parabolic-cell} and its proof,
+\[
+ C_w\equiv \frac{C_uC_v}{\pi_I}=AC_{d_I}B
+ \pmod{\text{strictly lower cells}}.
+\]
+At $q=1$ the right-hand side acts by zero on $\mathcal V_x$,
+since $C_{d_I}(1)$ does. By induction on the two-sided cell
+order, all the lower terms also act by zero. Hence $C_w(1)$
+acts by zero, as desired.
+\end{proof}
+
+%\Needspace{8\baselineskip}
+\begin{lem}[The rectangular corner]\label{lem:rectangular-corner}
+Let $p=C_{d_P}(1)/|P|$, and for $0\leq j\leq r$ let $w_j$
+be the longest element of the double coset $P\rho^jP$.
+Then $p\mathcal V_x$ is one-dimensional and $w_j=(0,0,(1^j))$,
+where $(1^j)$ is padded with zeros to length $r$. For every dominant
+weight $\nu$, the following identity holds on $\mathcal V_x$:
+\[
+ \frac{C_{(0,0,\nu)}(1)}{|P|}=s_\nu(x)p.
+\]
+\end{lem}
+
+\begin{proof}
+Averaging over $P$ kills every word in which some block
+contains a repeated color. In all other words each block
+contains every color exactly once, and all such words have
+the same average. Thus $p\mathcal V_x$ is one-dimensional.
+
+Consider the action of $p\rho^jp$.
+Rotating by $j$ slots sends the last $j$ colors of each
+block to the next block. The resulting word survives the
+second averaging if and only if each block receives the
+same set of colors that it sends out. In other words, all
+$k$ blocks must send the same $j$-element subset $S$ of
+colors. Each color in $S$ crosses the seam once, contributing
+$x_i$ after the cancellation of signs. For a given $S$,
+the fraction of block orders that send precisely $S$ is
+$\binom rj^{-k}$. Summing over all choices of $S$, we obtain
+\begin{equation}\label{eq:corner-rotation}
+ p\rho^jp
+ =\binom rj^{-k}\sum_{\substack{S\subseteq[r]\\|S|=j}}
+       \prod_{i\in S}x_i\,p
+ =\binom rj^{-k}e_j(x)p.
+\end{equation}
+
+For example, take $r=k=2$ and $j=1$. The four words
+surviving the first averaging are
+\[
+ 12|12,\qquad 12|21,\qquad 21|12,\qquad 21|21,
+\]
+where the bars separate the blocks. After rotation by one
+slot, only the first and last words survive the second
+averaging: they contribute winding factors $x_2$ and $x_1$,
+respectively. Thus $p\rho p=(x_1+x_2)p/4$.
+
+We now identify the KL basis element corresponding
+to~\eqref{eq:corner-rotation}. Put $Q=\rho^jP\rho^{-j}$
+and $K=P\cap Q$. Both $P$ and $Q$ are standard parabolic
+subgroups. Let $P^K$ be the set of shortest representatives
+of the cosets $aK$ in $P$. Every element of $PQ$ can be
+written uniquely as $ab$ with $a\in P^K$ and $b\in Q$,
+and we have $\ell(ab)=\ell(a)+\ell(b)$.
+
+Recall the parabolic formula
+\[
+ C_{d_H}=\sum_{u\in H}q^{\ell(u)-\ell(d_H)}T_u.
+\]
+Expanding $C_{d_P}$ using the cosets $aK$ and using
+$C_{d_K}C_{d_Q}=\pi_K C_{d_Q}$, we obtain
+\[
+ \frac{C_{d_P}T_{\rho^j}C_{d_P}}{\pi_K}
+ =\sum_{w\in P\rho^jP}q^{\ell(w)-\ell(w_j)}T_w.
+\]
+This expression is bar-invariant, its leading term is
+$T_{w_j}$, and all other coefficients are strictly negative
+powers of $q$. Thus
+\[
+ C_{w_j}=\frac{C_{d_P}T_{\rho^j}C_{d_P}}{\pi_K}.
+\]
+
+To compute $|K|$, note that the boundaries of the blocks
+of $Q$ divide each block of $P$ into two pieces of sizes
+$j$ and $r-j$. Hence $|K|=(j!(r-j)!)^k=|P|\binom rj^{-k}$.
+Specializing at $q=1$ and using~\eqref{eq:corner-rotation},
+we obtain
+\begin{equation}\label{eq:corner-elementary}
+ \frac{C_{w_j}(1)}{|P|}
+ =\frac{|P|}{|K|}p\rho^jp
+ =e_j(x)p.
+\end{equation}
+
+Since $w_j$ is the longest element of $P\rho^jP$, it has
+all the parabolic descents of $d_P$ on both sides.
+By the proof of Lemma~\ref{lem:parabolic-cell}, we can write
+$C_{w_j}=AC_{d_P}=C_{d_P}B$. Thus $w_j$ lies weakly below
+$d_P$ in both cell preorders. On the other hand,
+\eqref{eq:corner-elementary} shows that $C_{w_j}(1)$ acts
+nontrivially on $\mathcal V_x$. By Lemma~\ref{lem:lower-cell},
+$w_j$ must belong to the same two-sided cell as $d_P$.
+Lusztig's properties P9 and P10~\cite[Chs.~14--15]{Lusztig} now imply that
+$w_j\sim_L d_P$ and $w_j\sim_R d_P$. Thus both tabloids
+of $w_j$ are $0$.
+
+It remains to determine the character label of $w_j$.
+In window notation, $w_j$ sends the first $j$ positions
+of each block to the last $j$ positions of the next block,
+in reverse order. It sends the remaining positions to the
+first $r-j$ positions of the same block, also in reverse order.
+This gives an element of $P\rho^jP$ with all the required
+left and right descents, hence its longest element.
+
+By~\cite[Thm.~4.2]{KP}, the character label
+of an element in the anti-canonical corner is obtained
+by arranging the altitudes of a complete stream family
+in decreasing order among streams of equal density.
+The positions with a fixed residue modulo $r$ give one stream
+of density $k$. For each of the first $j$ residues the last
+block maps into the next period, giving altitude $1$.
+The other $r-j$ streams have altitude $0$. Thus $w_j=(0,0,(1^j))$.
+
+Write $s_\mu s_\nu=\sum_\lambda c_{\mu,\nu}^\lambda s_\lambda$.
+By Lemma~\ref{lem:parabolic-cell}, the corresponding
+based-ring multiplication gives
+\[
+ \frac{C_{(0,0,\mu)}C_{(0,0,\nu)}}{\pi_P}
+ \equiv \sum_\lambda c_{\mu,\nu}^\lambda C_{(0,0,\lambda)}
+ \pmod{\text{lower cells}}.
+\]
+By Lemma~\ref{lem:lower-cell}, the lower terms act by zero
+on $\mathcal V_x$ at $q=1$. Since $\pi_P(1)=|P|$, we obtain
+\[
+ \frac{C_{(0,0,\mu)}(1)}{|P|}
+ \frac{C_{(0,0,\nu)}(1)}{|P|}
+ =\sum_\lambda c_{\mu,\nu}^\lambda
+   \frac{C_{(0,0,\lambda)}(1)}{|P|}
+\]
+as operators on $\mathcal V_x$.
+
+The zero weight gives the trivial character and $C_{d_P}(1)/|P|=p$.
+Taking either weight to be zero in the product above shows that
+multiplication by $p$ on either side fixes every normalized corner
+operator. Restriction to $p\mathcal V_x$ therefore gives a unital
+ring homomorphism
+\[
+ \Phi:R(GL_r)\longrightarrow\operatorname{End}(p\mathcal V_x),
+ \qquad s_\nu\longmapsto
+ \left.\frac{C_{(0,0,\nu)}(1)}{|P|}\right|_{p\mathcal V_x}.
+\]
+Since $s_{(1^j)}=e_j$, equation~\eqref{eq:corner-elementary} gives
+$\Phi(e_j)=e_j(x)\operatorname{id}$. The characters
+$e_1,\ldots,e_{r-1},e_r^{\pm1}$ generate $R(GL_r)$, so $\Phi$ is
+evaluation at the winding variables. On all of $\mathcal V_x$
+the normalized corner operator is therefore $s_\nu(x)p$.
+\end{proof}
+
+
+\begin{example}
+Take $r=3$, $k=2$, and $j=1$, as in
+Figure~\ref{fig:slot-rotate}. A word survives averaging
+after rotation precisely when the two blocks send out
+the same color. For each color this happens in $1/9$
+of the block orders. Thus
+\[
+ p\rho p=\frac{x_1+x_2+x_3}{9}p.
+\]
+Here $|P|=36$ and $|K|=4$, so
+\[
+ \frac{C_{w_1}(1)}{36}=9p\rho p
+ =(x_1+x_2+x_3)p.
+\]
+
+On the other hand, the longest element of $P\rho P$ is
+\[
+ w_1=[6,2,1\mid 9,5,4].
+\]
+Its three streams have window values $(6,9)$, $(2,5)$,
+and $(1,4)$, respectively. Their altitudes are $1,0,0$,
+so $w_1=(0,0,(1,0,0))$. The corresponding character is
+$s_{(1,0,0)}=e_1$, in agreement with our rotation computation.
+\end{example}
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+  \begin{scope}[x=.99cm,y=.98cm]
+    \node[font=\small\bfseries,text=ink] at (1.67,2.55)
+      {Rotate the six slots};
+    \draw[lightink!68,dashed]
+      (-.30,-.98)--(-.30,2.19) (3.64,-.98)--(3.64,2.19);
+    \foreach \y in {1.93,1.07,.11,-.75}
+      \draw[wire,thick] (1.67,{\y-.21})--(1.67,{\y+.21});
+    \draw[colA,-{Stealth[length=3pt]},thick]
+      (1.32,1.73) to[bend right=8] (2.02,1.28);
+    \draw[colA,thick] (3.41,1.73)--(3.64,1.52);
+    \draw[colA,-{Stealth[length=3pt]},thick]
+      (-.30,1.52)--(-.05,1.29);
+    \node[font=\scriptsize,text=colA,anchor=west] at (.03,1.48) {$x_1$};
+    \draw[lightink,-{Stealth[length=3pt]}]
+      (1.67,-.15)--(1.67,-.48);
+    \foreach \x/\y/\c/\n in {
+      0/1.93/B/2,.62/1.93/C/3,1.24/1.93/A/1,
+      2.10/1.93/C/3,2.72/1.93/B/2,3.34/1.93/A/1,
+      0/1.07/A/1,.62/1.07/B/2,1.24/1.07/C/3,
+      2.10/1.07/A/1,2.72/1.07/C/3,3.34/1.07/B/2,
+      0/.11/B/2,.62/.11/C/3,1.24/.11/A/1,
+      2.10/.11/C/3,2.72/.11/A/1,3.34/.11/B/2,
+      0/-.75/B/2,.62/-.75/B/2,1.24/-.75/C/3,
+      2.10/-.75/A/1,2.72/-.75/C/3,3.34/-.75/A/1}
+      \strandtoken{\x}{\y}{\c}{\n}
+    \node[font=\scriptsize,text=colB] at (1.67,-1.18)
+      {repeated colors};
+  \end{scope}
+
+  \begin{scope}[shift={(5.42cm,2.10cm)},x=.37cm,y=-.35cm]
+    \node[font=\small\bfseries,text=ink] at (6.5,-1.29)
+      {Three streams of $w_1$};
+
+    \fill[wire!14] (.5,6.5) rectangle (12.5,9.5);
+    \foreach \x in {1.5,2.5,...,11.5}
+      \draw[wire!36,very thin] (\x,.5)--(\x,9.5);
+    \foreach \y in {1.5,2.5,...,8.5}
+      \draw[wire!36,very thin] (.5,\y)--(12.5,\y);
+    \draw[wire] (.5,.5) rectangle (12.5,9.5);
+    \foreach \x in {3.5,9.5}
+      \draw[wire] (\x,.5)--(\x,9.5);
+    \draw[wire] (.5,3.5)--(12.5,3.5);
+    \draw[violet!80,dashed]
+      (6.5,.5)--(6.5,9.5) (.5,6.5)--(12.5,6.5);
+
+    % Each ball is specified by its matrix row and column.
+    \foreach \ra/\ca/\rb/\cb/\rc/\cc/\col/\altitude in {
+      1/6/4/9/7/12/colA/1,
+      2/2/5/5/8/8/colB/0,
+      3/1/6/4/9/7/colC/0}{
+      \draw[\col,line width=1.05pt] (\ca,\ra)--(\cb,\rb);
+      \draw[\col!58,dotted,line width=1.05pt] (\cb,\rb)--(\cc,\rc);
+      \fill[\col] (\ca,\ra) circle[radius=2.4pt]
+                  (\cb,\rb) circle[radius=2.4pt];
+      \fill[\col!58] (\cc,\rc) circle[radius=2.15pt];
+      \draw[\col!40,very thin] ({\cc+.32},\rc)--(12.72,\rc);
+      \node[font=\scriptsize,text=\col,anchor=west,inner sep=1pt]
+        at (12.82,\rc) {altitude $\altitude$};
+    }
+
+    \foreach \a in {1,...,9}
+      \node[font=\scriptsize,text=lightink] at (0,\a) {$\a$};
+    \foreach \v in {1,...,12}
+      \node[font=\scriptsize,text=lightink] at (\v,0) {$\v$};
+    \node[font=\scriptsize,text=ink] at (0,0) {$a$};
+    \node[font=\scriptsize,text=ink,anchor=west]
+      at (12.65,0) {$w_1(a)$};
+  \end{scope}
+\end{tikzpicture}
+\figcap{For $r=3$, $k=2$, and $j=1$, a one-slot rotation of two blocks (left)
+and the three streams
+of the longest element $w_1$ of $P\rho P$ (right). Each ball lies in
+row $a$ and column $w_1(a)$. The dotted segments continue the streams
+into the next period.}
+\label{fig:slot-rotate}
+\end{figure}
+
+
+
+\begin{proof}[Proof of Theorem~\ref{thm:kl-trace}]
+Assume first that $n\geq3$. Choose a nonzero vector $b\in p\mathcal V_x$.
+For each tabloid $T$ of shape $(k^r)$, define a vector
+$b_T=C_{(T,0,0)}(1)b\in\mathcal V_x$.
+In the based ring, matrix multiplication gives
+\[
+ t_{(T,0,0)}t_{(0,0,\nu)}=t_{(T,0,\nu)}.
+\]
+By Lemma~\ref{lem:parabolic-cell}, the corresponding KL product
+has the factor $\pi_P$, and its lower-cell terms act by zero
+at $q=1$ by Lemma~\ref{lem:lower-cell}. Since $pb=b$ and $\pi_P(1)=|P|$,
+Lemma~\ref{lem:rectangular-corner} gives
+\begin{equation}\label{eq:cell-basis}
+ C_{(T,0,\nu)}(1)b
+ = C_{(T,0,0)}(1)\frac{C_{(0,0,\nu)}(1)}{|P|}b
+ = s_\nu(x)b_T.
+\end{equation}
+
+We claim that the vectors $b_T$ form a basis of $\mathcal V_x$.
+First, note that $\mathcal V_x$ is irreducible. Indeed, the
+translation sending position $a$ to $a+n$ and fixing all
+positions not congruent to $a$ modulo $n$ acts on a color word
+by multiplication by $(-1)^{k-1}x_i$, where $i$ is the color
+in position $a$. Since the $x_i$ are independent variables,
+the simultaneous eigenspaces of these translations are
+one-dimensional, one for each color word. Ordinary permutations
+act transitively on these words, up to sign. Thus any nonzero
+invariant subspace must contain all color words.
+In particular, $b$ is a cyclic vector.
+
+Since $b=pb$ and $p=C_{d_P}(1)/|P|$, we have
+\[
+ C_w(1)b=\frac{1}{|P|}\sum_z h_{w,d_P,z}(1)C_z(1)b.
+\]
+By the definition of the left cell preorder, every term
+in this sum satisfies $z\leq_L d_P$. Since $b$ is cyclic,
+the vectors $C_z(1)b$ with $z\leq_L d_P$ therefore span
+$\mathcal V_x$.
+By Lemma~\ref{lem:lower-cell}, the elements in strictly
+lower two-sided cells act by zero. For the remaining
+elements, Lusztig's property P9 gives $z\sim_L d_P$.
+These are precisely the elements $(T,0,\nu)$, and
+by~\eqref{eq:cell-basis} each $C_{(T,0,\nu)}(1)b$ is
+a scalar multiple of $b_T$. Hence the vectors $b_T$
+span $\mathcal V_x$. The number of tabloids of shape
+$(k^r)$ is $n!/(k!)^r$, which is also the dimension of
+$\mathcal V_x$. Thus the $b_T$ form a basis.
+
+We can now compute the trace in this basis. Expanding
+$C_wC_{(T,0,0)}$ gives
+\[
+ C_w(1)b_T=\sum_z h_{w,(T,0,0),z}(1)C_z(1)b.
+\]
+Every term has $z\leq_L (T,0,0)\sim_L d_P$. As before,
+the lower two-sided cells act by zero and the remaining terms
+have column tabloid $0$. Writing $z=(U,0,\nu)$ and
+using~\eqref{eq:cell-basis}, we obtain
+\[
+ C_w(1)b_T=\sum_{U,\nu} h_{w,(T,0,0),(U,0,\nu)}(1)s_\nu(x)b_U.
+\]
+Taking the trace selects the terms with row tabloid $U=T$.
+This gives~\eqref{eq:kl-trace}, and the desired Schur Laurent
+positivity follows from the positivity of the KL structure
+constants.
+
+It remains to consider the small values of $n$.
+With a single color, every simple reflection acts by $-1$.
+Thus all positive-length KL basis elements act by zero,
+while $\rho^h$ acts by multiplication by $x_1^h$.
+
+For $n=r=2$, write $w=\rho^h\tau$, where $\tau$ belongs to
+the infinite dihedral group. The KL recurrence gives
+$C_\tau(1)=\sum_{y\leq\tau}y$.
+Put $L=\ell(\tau)$. If $L>0$, the Bruhat interval $[1,\tau]$
+contains two elements of each length $0<d<L$, and one
+element of each of the lengths $0$ and $L$.
+
+A term $\rho^h y$ contributes to the trace precisely when
+its finite permutation is trivial, that is, when
+$d=\ell(y)$ has the same parity as $h$. Its two winding
+exponents sum to $h$ and differ in absolute value by $d$.
+Its contribution is therefore
+\[
+ x_1^{(h+d)/2}x_2^{(h-d)/2}
+ +x_1^{(h-d)/2}x_2^{(h+d)/2}.
+\]
+For $d=0$ the two monomials coincide, giving coefficient $2$
+at the center. For each contributing length $0<d<L$ there
+are two elements, giving coefficient $2$ for each of the
+two monomials. If $d=L>0$ contributes, the coefficients are $1$.
+
+Thus the monomial coefficients weakly increase toward
+the center. Since for $a\geq b$ we have
+\[
+ s_{(a,b)}(x_1,x_2)
+ =\sum_{i=0}^{a-b}x_1^{a-i}x_2^{b+i},
+\]
+the trace is a nonnegative integer linear combination
+of Schur Laurent polynomials.
+\end{proof}
+
+
+
+\subsection{From the affine trace back to paths}
+
+\begin{example}
+Return to the matching $M$ in Figure~\ref{fig:swap}.
+Let $M'$ be obtained from $M$ by matching the black vertices
+in row $s=1$ to the left instead of to the right.
+Relative to $D$, both matchings have vertical height $2$,
+while their horizontal windings are $1$ and $0$, respectively.
+In their superposition, all edges outside row $1$ that
+belong to $M$ are doubled. The edges in row $1$ form a
+single alternating cycle. Thus there are exactly two colorings
+of the superposition, obtained by exchanging the two colors.
+With heights measured from $D$, the winding enumerator is $x_1+x_2$.
+The first occupied height on this line is $(-2,2)$, attained by the
+all-left matching. Thus the normalization in~\eqref{eq:super} gives
+$F_{\mm,\ell}=(x_1x_2)^2(x_1+x_2)$.
+
+Let us recover this polynomial using our affine trace
+construction. Place the seam just to the left of column $0$.
+At the initial cut we have two arcs of multiplicity two.
+Let $J_1=\{1,2\}$ and $J_2=\{3,4\}$ be the two blocks
+of slots, and put
+\[
+ p=p_{J_1}p_{J_2}=\frac14(1+s_1)(1+s_3).
+\]
+This is also the initial projection $p_{\eta_0}$.
+
+In row $1$, each of the two vertices $v_1,v_2$ receives
+two colors and sends them out along different arcs, as shown
+in Figure~\ref{fig:split-row}. By~\eqref{eq:vertex-operator},
+each contributes $T_{v_i}=2p_{J_i}$, so together they give $4p$.
+In every other row the two colors leave each vertex along
+the same arc, so $T_{v_i}=\binom{2}{2}p_{J_i}=p_{J_i}$,
+and the row contributes $p$.
+
+The only seam crossing is that of an arc of multiplicity
+one to the right, giving the operator $\rho$. Since $p^2=p$,
+the product in~\eqref{eq:sweep-trace} becomes
+\[
+ U_s\cdots U_1p_{\eta_0}=4p\rho p.
+\]
+Using~\eqref{eq:corner-rotation} and $\operatorname{tr}(p)=1$,
+we obtain
+\[
+ \operatorname{tr}_{\mathcal V_x}(4p\rho p)
+ =\operatorname{tr}_{\mathcal V_x}(e_1(x)p)
+ =e_1(x)=x_1+x_2,
+\]
+in agreement with our direct count.
+\end{example}
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[x=1.12cm,y=.98cm,
+  doubled/.style={draw=ink,line width=.8pt,double=white,double distance=1pt},
+  single/.style={line width=1.45pt,line cap=round},
+  seam/.style={lightink,densely dashed,thin}]
+ \begin{scope}
+   \draw[seam] (-.25,.45)--(-.25,2.55) (3.75,.45)--(3.75,2.55);
+   \draw[wire,dotted] (-.25,.5)--(3.75,.5) (-.25,2.5)--(3.75,2.5);
+   \draw[doubled] (.5,.5)--(1,1) (2.5,.5)--(3,1)
+                  (0,2)--(.5,2.5) (2,2)--(2.5,2.5);
+   \draw[single,colA] (1,1)--(2,2) (3,1)--(3.75,1.75)
+                       (-.25,1.75)--(0,2);
+   \draw[single,colB] (1,1)--(0,2) (3,1)--(2,2);
+   \draw[colA,-{Stealth[length=4pt,width=3.7pt]}]
+     (3.35,1.35)--(3.60,1.60);
+   \foreach \j/\s in {1/1,3/1,0/2,2/2}
+     \fill[ink] (\j,\s) circle[radius=2pt];
+   \node[left,font=\small] at (-.39,1) {$s=1$};
+   \node[left,font=\small] at (-.39,2) {$s=2$};
+   \node[right,font=\small,text=colA] at (3.86,1.75) {$x_1$};
+ \end{scope}
+\end{tikzpicture}
+\figcap{The contracted grid between the cuts at $s=\tfrac12$
+and $s=\tfrac52$. The colors split at the two vertices of
+row $1$ and come together again in row $2$. Blue and orange
+correspond to $M$ and $M'$, respectively.}
+\label{fig:split-row}
+\end{figure}
+
+\begin{proof}[Proof of Theorem~\ref{thm:pf}]
+First consider the full toroidal grid, with heights measured
+from $D$. For a fixed vertical height $k$, put
+\[
+ A_k^D(x)=\sum_{h(M)=(j,k)}\wt(M)x^j.
+\]
+Fix an edge monomial $\ew^\mm$ in $\prod_{i=1}^r A_k^D(x_i)$.
+In the contracted grid, each arc $e$ has multiplicity $m_e$.
+At the vertex corresponding to a domino $p\in D$, exactly
+$r-m_p$ colors pass through the vertex. The remaining colors
+use the domino $p$. Thus the colorings of the contracted
+grid in Theorem~\ref{lem:trace} are in bijection with the
+tuples of matchings contributing to $\ew^\mm$.
+By that theorem, the coefficient of $\ew^\mm$ is Schur
+Laurent-positive.
+
+We now pass from the full grid to $G$ using
+Lemma~\ref{lem:grid}. The specialization of the grid edge
+weights to $0$, $1$, and the edge variables of $G$ preserves
+coefficientwise Schur Laurent positivity. The lemma also
+preserves differences of heights, so the horizontal line
+in the grid corresponds to our chosen lattice line $\ell$.
+
+It remains to normalize the heights along $\ell$.
+Changing the origin amounts to multiplying the product
+of the slice polynomials by a power of $x_1\cdots x_r$,
+which preserves Schur Laurent positivity. Once we take
+the first occupied point as the origin, all exponents
+are nonnegative. On the other hand, if $\nu_r<0$,
+then $s_\nu(x)$ contains a monomial with a negative
+exponent. Such a monomial cannot cancel in a positive
+expansion. Thus only ordinary Schur polynomials occur.
+
+We have proved that the product $\prod_{i=1}^r A_\ell(x_i)$
+has a Schur expansion with coefficients in $\N[\ew]$.
+To see the equivalence with coefficientwise nonnegativity
+of Toeplitz minors, we use the dual Cauchy identity, as
+in~\cite[Lemma~2.1]{cylinder}.
+The empty slice is immediate, so assume $a_0\ne0$.
+Introduce a formal alphabet $y$ by setting
+$e_j(y)=a_j/a_0$ for $j\geq1$.
+The dual Cauchy identity gives
+\[
+ \prod_{i=1}^r A_\ell(x_i)
+ =a_0^r\sum_\lambda s_\lambda(x)s_{\lambda'}(y),
+\]
+where $\lambda$ runs over partitions with at most $r$ parts.
+By the dual Jacobi--Trudi identity, we obtain
+\begin{equation}\label{eq:alternant}
+ [s_\lambda]\prod_{i=1}^r A_\ell(x_i)
+ =a_0^r s_{\lambda'}(y)
+ =\det(a_{\lambda_i-i+j})_{1\leq i,j\leq r}.
+\end{equation}
+Thus every Schur coefficient is a Toeplitz minor.
+
+Conversely, consider a Toeplitz minor with row indices
+$I_1<\cdots<I_r$ and column indices $J_1<\cdots<J_r$.
+If $J_i<I_i$ for some $i$, the minor vanishes.
+Otherwise, put
+\[
+ \lambda_i=J_{r+1-i}+i+c,\qquad
+ \mu_i=I_{r+1-i}+i+c,
+\]
+where $c$ is chosen so that $\lambda$ and $\mu$ are partitions.
+By the skew dual Jacobi--Trudi identity,
+\[
+ \det(a_{J_j-I_i})_{1\leq i,j\leq r}
+ =a_0^r s_{\lambda'/\mu'}(y).
+\]
+By the Littlewood--Richardson rule, $s_{\lambda'/\mu'}$
+is a nonnegative integer linear combination of Schur
+functions $s_{\nu'}$ with $\nu$ having at most $r$ parts.
+Thus every Toeplitz minor is a nonnegative integer linear
+combination of the Schur coefficients
+in~\eqref{eq:alternant}.
+\end{proof}
+
+Theorem~\ref{lem:trace} also gives a positivity property
+of characteristic polynomials of factorized loop matrices.
+Such polynomials arise as spectral polynomials
+of toric networks in the work of Inoue, Lam, and the
+author~\cite{ILP}.
+
+\begin{cor}[Totally nonnegative loop matrices]\label{cor:loop}
+Let $N\geq2$ and let $g(t)$ be a finite product of diagonal
+matrices, Chevalley generators, whirls, and shift matrices,
+as defined in~\cite{LP}. Take all parameters of the factors
+to be independent variables. For $0\leq k\leq N$, put
+\[
+ P_k(x)=[z^k]\det\left(I+z\,g((-1)^{k-1}x)\right).
+\]
+If $P_k(x)\ne0$, then after shifting its least exponent to
+zero, its coefficients form a P\'olya frequency sequence
+coefficientwise in the parameters.
+\end{cor}
+
+By~\cite[Theorem~2.6]{LP}, every matrix in
+$GL_N(\mathbb R[t,t^{-1}])_{\geq0}$ admits such a factorization
+with positive parameters. Thus for each such matrix the coefficients
+of every nonzero $P_k$, shifted as above, form a numerical
+P\'olya frequency sequence.
+
+\begin{example}
+Consider a product of two whirls of size two:
+\[
+ g(t)=
+ \begin{pmatrix}1&a\\bt&1\end{pmatrix}
+ \begin{pmatrix}1&c\\dt&1\end{pmatrix}
+ =
+ \begin{pmatrix}
+ 1+adt&a+c\\
+ (b+d)t&1+bct
+ \end{pmatrix}.
+\]
+We have
+\[
+ \det(I+zg(t))
+ =1+z(2+(ad+bc)t)+z^2(1-abt)(1-cdt).
+\]
+After correcting the signs, we obtain
+\[
+ \begin{aligned}
+ P_1(x)&=2+(ad+bc)x,\\
+ P_2(x)&=1+(ab+cd)x+abcdx^2.
+ \end{aligned}
+\]
+For instance, the first nontrivial Toeplitz minor for
+$P_2(x)$ is
+\[
+ (ab+cd)^2-abcd=a^2b^2+abcd+c^2d^2,
+\]
+which has nonnegative coefficients.
+\end{example}	
+
+\begin{proof}[Proof of Corollary~\ref{cor:loop}]
+Realize each factor of $g(t)$ as a directed network on
+a cylinder, as in~\cite{LP}. Concatenating these networks
+and gluing the two boundaries of the cylinder gives an
+upward directed network on the torus. By~\eqref{eq:closed-path-count},
+$P_k(x)$ counts closed families of disjoint paths with vertical
+winding $k$, with $x$ recording their horizontal winding.
+
+Theorem~\ref{lem:trace} gives Schur Laurent positivity
+of $\prod_{i=1}^r P_k(x_i)$ coefficientwise in the arc
+weights. Specializing the unweighted arcs to weight $1$,
+normalizing the least exponent, and applying the dual
+Cauchy identity as in the proof of Theorem~\ref{thm:pf}
+gives the desired result.
+\end{proof}
+
+
+\papersection{\texorpdfstring{$e$}{e}-positivity in two colors}\label{sec:two}
+
+\begin{prop}\label{prop:two}
+Conjecture~\ref{conj:line} holds for $r=2$ on every lattice line.
+\end{prop}
+
+\begin{proof}
+Fix a superposition of two matchings. Apart from doubled edges,
+it consists of disjoint alternating cycles. All colorings are
+obtained by switching the two colors independently on these
+cycles, as in the classical double-dimer model~\cite{Kenyon}.
+Switching on a contractible cycle does not change either height.
+Every noncontractible simple cycle represents a primitive
+homology class. Since the cycles are disjoint, their intersection
+numbers are zero, so all noncontractible cycles represent the
+same primitive class $v'$ up to sign.
+
+Let $c$ and $c_0$ be the numbers of noncontractible and
+contractible cycles, respectively. Suppose $c>0$.
+Choose a sign for $v'$ and start with a coloring in which
+the height of the first matching is as small as possible
+in the direction of $v'$. Denote this height by $b$.
+Switching colors on any $j$ of the noncontractible cycles
+gives the two heights
+\[
+ b+jv',\qquad b+(c-j)v'.
+\]
+
+First suppose that the line $b+\Z v'$ coincides with $\ell$.
+Choose $v'=v$ and write $b=h_*+d_0v$. All colorings are
+allowed, and their winding polynomial is
+\[
+ 2^{c_0}(x_1x_2)^{d_0}(x_1+x_2)^c
+ =2^{c_0}e_2^{d_0}e_1^c.
+\]
+If the two lines are parallel but distinct, no coloring
+is allowed.
+
+If the two lines are not parallel, both matching heights
+must coincide at their intersection, as illustrated in
+Figure~\ref{fig:two}. Thus all allowed colorings give the
+same monomial $(x_1x_2)^d=e_2^d$, where $d$ is the position
+of the intersection along $\ell$. If $c=0$, switching
+colors does not change the heights, and we again obtain
+either zero or a positive integer multiple of a power of
+$e_2$. In all cases the winding polynomial is $e$-positive.
+\end{proof}
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{scope}[shift={(0,.31)},x=1.05cm,y=1.12cm]\doubletorus\end{scope}
+\begin{scope}[shift={(5.65,2.10)},x=1.18cm,y=.9cm]\profileline{0}\end{scope}
+\begin{scope}[shift={(5.65,.20)},x=1.18cm,y=.9cm]\profileline{1}\end{scope}
+\end{tikzpicture}
+\figcap{Switching colors on two noncontractible cycles gives
+four colorings. The horizontal slice keeps all four, while
+the transverse slice keeps only two.}
+\label{fig:two}
+\end{figure}
+
+The same argument recovers the segment case of the full-support theorem
+of Ibeas Mart\'in~\cite[Theorem~10]{Ibeas}. Namely, every lattice point between
+two realized heights is itself realized. Indeed, given two matchings of heights
+$h$ and $h+av$, with $a>0$, at least $a$ of their alternating
+cycles contribute $+v$ to the height difference. Switching
+colors on these cycles one at a time gives matchings at every
+intermediate height.
+
+
+\FloatBarrier
+\begin{thebibliography}{99}\small\setlength{\itemsep}{2pt}
+\bibitem{ASW} M. Aissen, I. J. Schoenberg, and A. Whitney, On the generating functions of totally positive sequences. I, \emph{J. Analyse Math.} \textbf{2} (1952), 93--103.
+\bibitem{CGLP} N. Chapelier-Laget, J. Guilhot, E. Little, and J. Parkinson, The asymptotic Plancherel formula and Lusztig's asymptotic algebra for $\widetilde{\mathsf A}_n$, \emph{Selecta Math. (N.S.)} \textbf{32} (2026), article~90. \href{https://doi.org/10.1007/s00029-026-01176-4}{doi:10.1007/s00029-026-01176-4}.
+\bibitem{CPS} L. Cheng, A. Peng, and V. Srinivasan, Real-rootedness of polynomials from planar graphs on a cylinder, \href{https://www-users.cse.umn.edu/~reiner/REU/REU2020notes/Problem4_REUreport.pdf}{Twin Cities REU report} (2020).
+\bibitem{CPY} M. Chmutov, P. Pylyavskyy, and E. Yudovina, Matrix-ball construction of affine Robinson--Schensted correspondence, \emph{Selecta Math. (N.S.)} \textbf{24} (2018), 667--750.
+\bibitem{DKR} S. Datta, R. Kulkarni, and S. Roy, Deterministically isolating a perfect matching in bipartite planar graphs, \emph{STACS 2008}, LIPIcs \textbf{1} (2008), 229--240.
+\bibitem{DKS} D. C. Douglas, R. Kenyon, and H. Shi, Dimers, webs, and local systems, \emph{Trans. Amer. Math. Soc.} \textbf{377} (2024), 921--950.
+\bibitem{EW} B. Elias and G. Williamson, The Hodge theory of Soergel bimodules, \emph{Ann. of Math. (2)} \textbf{180} (2014), 1089--1136.
+\bibitem{FR} R. H. Fowler and G. S. Rushbrooke, An attempt to extend the statistical theory of perfect solutions, \emph{Trans. Faraday Soc.} \textbf{33} (1937), 1272--1294.
+\bibitem{FLL} C. Fraser, T. Lam, and I. Le, From dimers to webs, \emph{Trans. Amer. Math. Soc.} \textbf{371} (2019), 6087--6124.
+\bibitem{Haiman} M. Haiman, Hecke algebra characters and immanant conjectures, \emph{J. Amer. Math. Soc.} \textbf{6} (1993), 569--595.
+\bibitem{Ibeas} \'A. Ibeas Mart\'in, Full support of the Kasteleyn operator associated with a bipartite toroidal graph, \href{https://arxiv.org/abs/1206.5178}{arXiv:1206.5178} (2012).
+\bibitem{ILP} R. Inoue, T. Lam, and P. Pylyavskyy, Toric networks, geometric $R$-matrices and generalized discrete Toda lattices, \emph{Comm. Math. Phys.} \textbf{347} (2016), 799--855.
+\bibitem{Izosimov} A. Izosimov, Dimers, networks, and cluster integrable systems, \emph{Geom. Funct. Anal.} \textbf{32} (2022), 861--880, \href{https://doi.org/10.1007/s00039-022-00605-8}{doi:10.1007/s00039-022-00605-8}.
+\bibitem{Kasteleyn} P. W. Kasteleyn, The statistics of dimers on a lattice. I. The number of dimer arrangements on a quadratic lattice, \emph{Physica} \textbf{27} (1961), 1209--1225.
+\bibitem{Kenyon} R. Kenyon, Conformal invariance of loops in the double-dimer model, \emph{Comm. Math. Phys.} \textbf{326} (2014), 477--497.
+\bibitem{KOS} R. Kenyon, A. Okounkov, and S. Sheffield, Dimers and amoebae, \emph{Ann. of Math.} (2) \textbf{163} (2006), 1019--1056.
+\bibitem{KP} D. Kim and P. Pylyavskyy, Asymptotic Hecke algebras and Lusztig--Vogan bijection via affine matrix-ball construction, \emph{Int. Math. Res. Not. IMRN} (2023), no.~18, 16051--16103.
+\bibitem{Kornev} M. Kornev, Dimers and $n$-valued groups, \href{https://arxiv.org/abs/2612.02364v1}{arXiv:2612.02364v1} (2026).
+\bibitem{LP} T. Lam and P. Pylyavskyy, Total positivity in loop groups, I: whirls and curls, \emph{Adv. Math.} \textbf{230} (2012), 1222--1271.
+\bibitem{Lusztig} G. Lusztig, \emph{Hecke algebras with unequal parameters}, CRM Monograph Series \textbf{18}, Amer. Math. Soc., Providence, RI, 2003.
+\bibitem{Nisse} M. Nisse, Harnack polynomials and Descartes' rule of signs, \href{https://arxiv.org/abs/2612.06475}{arXiv:2612.06475} (2026).
+\bibitem{cylinder} P. Pylyavskyy, Cylindrical dimers and monomial immanants, \href{https://arxiv.org/abs/2611.29860}{arXiv:2611.29860} (2026).
+\bibitem{ST} N. C. Saldanha and C. Tomei, Tilings of quadriculated annuli, \emph{J. Combin. Theory Ser. B} \textbf{88} (2003), 153--183.
+\bibitem{ShiOrder} J.-Y. Shi, The partial order on two-sided cells of certain affine Weyl groups, \emph{J. Algebra} \textbf{179} (1996), 607--621.
+\bibitem{Stembridge} J. R. Stembridge, Some conjectures for immanants, \emph{Canad. J. Math.} \textbf{44} (1992), 1079--1099.
+\bibitem{TX} T. Tanisaki and N. Xi, Kazhdan--Lusztig basis and a geometric filtration of an affine Hecke algebra, \emph{Nagoya Math. J.} \textbf{182} (2006), 285--311.
+\bibitem{TF} H. N. V. Temperley and M. E. Fisher, Dimer problem in statistical mechanics---an exact result, \emph{Philos. Mag.} \textbf{6} (1961), 1061--1063.
+\bibitem{Wolfgang} H. L. Wolfgang, \href{https://hdl.handle.net/1721.1/43461}{\emph{Two interactions between combinatorics and representation theory: monomial immanants and Hochschild cohomology}}, Ph.D. thesis, MIT, 1997.
+\bibitem{Xi} N. Xi, \emph{The based ring of two-sided cells of affine Weyl groups of type $\widetilde A_{n-1}$}, Mem. Amer. Math. Soc. \textbf{157} (2002), no.~749.
+\end{thebibliography}
+\end{document}
