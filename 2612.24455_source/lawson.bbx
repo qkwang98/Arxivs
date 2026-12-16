@@ -1,0 +1,87 @@
+% lawson.bbx -- biblatex bibliography style imitating the plain AMS-like
+% reference lists in M. V. Lawson's papers, e.g.
+%   [1] M. V. Lawson, D. H. Lenz, Pseudogroups and their étale groupoids,
+%       Adv. Math. 244 (2013), 117–170.
+\ProvidesFile{lawson.bbx}[2026/11/02 Lawson-like numeric bibliography style]
+
+\RequireBibliographyStyle{numeric}
+
+\ExecuteBibliographyOptions{
+  giveninits = true,   % M. V. Lawson
+  maxbibnames = 99,    % list every author
+  date = year,
+  isbn = false,
+  url = false,
+  doi = false,
+  eprint = true
+}
+
+% ---- Names: "I. Surname, I. Surname, I. Surname" ----------------------
+\DeclareNameAlias{default}{given-family}
+\DeclareNameAlias{sortname}{given-family}
+\renewcommand*{\multinamedelim}{\addcomma\space}
+\renewcommand*{\finalnamedelim}{\addcomma\space}
+
+% ---- Punctuation: commas between all parts, final full stop -----------
+\renewcommand*{\newunitpunct}{\addcomma\space}
+\renewcommand*{\labelnamepunct}{\addcomma\space}
+\renewcommand*{\subtitlepunct}{\addcolon\space}
+\renewcommand*{\finentrypunct}{\addperiod}
+
+% ---- Plain titles, journals, volumes; no "pp." -----------------------
+\DeclareFieldFormat*{title}{#1}
+\DeclareFieldFormat*{booktitle}{#1}
+\DeclareFieldFormat*{maintitle}{#1}
+\DeclareFieldFormat{journaltitle}{#1}
+\DeclareFieldFormat*{volume}{\mkbibbold{#1}}
+\DeclareFieldFormat*{pages}{#1}
+\DeclareFieldFormat{eid}{Paper No.~#1}
+
+% ---- Drop fields Lawson never prints ---------------------------------
+\AtEveryBibitem{%
+  \clearlist{location}%
+  \clearfield{month}%
+  \clearfield{issue}%
+  \clearfield{eprintclass}%
+  \clearfield{language}%
+  \ifentrytype{article}{\clearfield{number}}{}%
+  \ifentrytype{online}% arXiv preprints: no year, as in Lawson's lists
+    {\iffieldundef{eprint}{}{\clearfield{year}}}{}%
+}
+
+% ---- No "In:" before journal names -----------------------------------
+\renewbibmacro*{in:}{%
+  \ifentrytype{article}{}{\printtext{\bibstring{in}\intitlepunct}}}
+
+% ---- Articles: "Journal Vol (Year), pages" or "..., Paper No. N" ------
+\renewbibmacro*{journal+issuetitle}{%
+  \usebibmacro{journal}%
+  \setunit*{\addspace}%
+  \printfield{volume}%
+  \setunit{\addspace}%
+  \printtext[parens]{\usebibmacro{date}}%
+  \newunit}
+
+\renewbibmacro*{note+pages}{%
+  \printfield{note}%
+  \setunit{\bibpagespunct}%
+  \printfield{eid}%
+  \setunit{\bibpagespunct}%
+  \printfield{pages}%
+  \newunit}
+
+% ---- Books: "Title, Series Num, Publisher, Year" ----------------------
+\renewbibmacro*{publisher+location+date}{%
+  \printlist{publisher}%
+  \setunit*{\addcomma\space}%
+  \usebibmacro{date}%
+  \newunit}
+
+% ---- arXiv preprints: "arXiv:1207.4296" -------------------------------
+\DeclareFieldFormat{eprint:arxiv}{%
+  arXiv\addcolon
+  \ifhyperref
+    {\href{https://arxiv.org/abs/#1}{\nolinkurl{#1}}}
+    {\nolinkurl{#1}}}
+
+\endinput
