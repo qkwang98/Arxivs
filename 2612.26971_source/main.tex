@@ -1,0 +1,1835 @@
+\documentclass{article}
+
+\usepackage{amsmath}
+\usepackage{amsthm}
+\usepackage{amssymb}
+
+\usepackage{color}
+\usepackage{enumitem}
+\usepackage{tikz-cd}
+
+\usepackage{hyperref}
+\usepackage{cleveref}
+
+\usepackage{geometry}
+\geometry{top=2.5cm,bottom=2.5cm,left=3cm,right=3cm}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem*{thm}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}{Corollary}[theorem]
+\theoremstyle{definition}
+\newtheorem{example}{Example}
+\newtheorem{definition}{Definition}
+\newtheorem{question}{Question}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\newcommand{\kk}{\mathbf{k}}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\definecolor{ForestGreen}{RGB}{34,139,34}
+%\newcommand{\guanyu}[1]{{\color{ForestGreen} \sf $\blacklozenge$ Guanyu: [#1]}}
+
+%algorithms
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\algdef{SE}[SUBALG]{Indent}{EndIndent}{}{\algorithmicend\ }%
+\algtext*{Indent}
+\algtext*{EndIndent}
+\renewcommand{\algorithmicrequire}{\textbf{Input:}} % Changing "Require" to "Input"
+\renewcommand{\algorithmicensure}{\textbf{Output:}} % Changing "Ensure" to "Output"
+
+\providecommand{\keywords}[1]
+{
+  \small	
+  \textbf{Key Words } #1
+  \normalsize
+}
+
+\providecommand{\class}[1]
+{
+  \small	
+  \textbf{Mathematics Subject Classification 2020 } #1
+  \normalsize
+}
+
+\title{Computing global $\operatorname{Ext}$ groups over noncommutative projective schemes}
+\author{Guanyu Li}
+\date{}
+
+\AtEndDocument{%
+%\clearpage
+\bibliographystyle{alpha}
+%\nocite{*}
+\bibliography{references.bib}
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+We give algorithms for computing global $\operatorname{Ext}$ groups between bounded complexes of coherent sheaves on noncommutative projective schemes in the sense of Artin--Zhang.
+Under suitable finiteness assumptions, we establish explicit truncation bounds that reduce the computation of global $\operatorname{Ext}$ groups to that of $\operatorname{Ext}$ groups over the corresponding homogeneous coordinate rings.
+We apply the algorithms to compute sheaf cohomology and global $\operatorname{Ext}$ groups over several noncommutative projective schemes.
+\end{abstract}
+
+\keywords{Noncommutative projective schemes, global $\operatorname{Ext}$ groups, computational homological algebra.}
+~\par
+
+\class{Primary: 14A22, Secondary: 16S38, 16E30.}
+
+\section{Introduction}\label{Sec_Intro}
+
+The global $\operatorname{Ext}$ groups over a projective scheme $X=\operatorname{Proj}R$ are defined by taking an injective resolution of the second argument, and in practice, finding such a resolution is usually difficult.
+A theorem of Smith \cite{S00} relates the global $\operatorname{Ext}$ groups over $X$ to the corresponding $\operatorname{Ext}$ groups over its homogeneous coordinate ring $R$, yielding an algorithm to carry out the computations.
+Subsequently, this result was extended to the case of complexes (\cite{BDLS26}), giving an algorithm to compute $\operatorname{Ext}^*(\mathcal{F}^\bullet,\mathcal{G}^\bullet)$ for bounded complexes $\mathcal{F}^\bullet,\mathcal{G}^\bullet$ over $X$.
+
+On the other hand, one can similarly define a \emph{noncommutative} projective scheme $X$ associated to a graded associative algebra $A$ (\cite{AZ94}), whose global $\operatorname{Ext}$ groups are defined in a similar manner via injective resolutions.
+These $\operatorname{Ext}$ groups play an important role in the study of noncommutative algebraic geometry.
+For instance, Mori and Smith in \cite{MS01} develop an intersection theory for noncommutative projective spaces in terms of the Euler form defined by global $\operatorname{Ext}$ groups.
+Noncommutative projective schemes have been studied extensively through categorical and geometric methods; however, effective computation of derived morphisms in $\operatorname{qgr}(A)$ remains largely undeveloped.
+Inspired by the results in classical algebraic geometry, we generalize the algorithms in \cite{S00,BDLS26} for computing global $\operatorname{Ext}$ groups to the noncommutative setting.
+
+The key observation underlying \cite{S00,BDLS26} is that the set $\operatorname{Hom}_X(\mathcal{F},\mathcal{G})$ can be identified with the degree $0$ part of $\operatorname{Hom}_R(F_{\geq r},G)$ for sufficiently large $r$, namely the set of degree $0$ graded $R$-linear maps from a sufficiently large truncation.
+For example, when $F=R=\kk[x_0,\cdots,x_n]$ and $G=\mathfrak{m}$, both modules correspond to the structure sheaf $\mathcal{O}_X$.
+Since a morphism from $\mathcal{O}_X$ is determined by the image of the unit global section and $\Gamma(X,\mathcal{O}_X)\cong\kk$, it follows that $\operatorname{Hom}_X(\mathcal{O}_X,\mathcal{O}_X)\cong\kk$.
+Analogously, when $r\geq1$ we have $(\operatorname{Hom}_R(R_{\geq r},\mathfrak{m}))_0\cong\kk$; see \cite{S00} for details.
+It follows that the group of sheaf homomorphisms can be recovered from the set of degree zero $R$-linear maps from an appropriate truncation, and this idea works for higher $\operatorname{Ext}$ groups as well.
+In particular, we have
+
+\begin{thm}[Theorem~\ref{Thm_Main}, Lemma~\ref{Lemma_Simplification}, Example~\ref{Example_ASG}]\label{Thm}
+Let $A$ be a right Noetherian, connected graded $\kk$-algebra satisfying condition $\chi_1^\circ$ and $\chi^\circ(A_A)$, and $\operatorname{proj}A$ has cohomological dimension $d$.
+Let $C^\bullet,D^\bullet$ be bounded complexes of finitely generated graded $A$-modules.
+Assume the following inequality holds\footnote{Notation $\underline{a}_i(M),\overline{a}_i(M)$ can be found in Section~\ref{Sec_MinimalRes}.}:
+\begin{equation*}
+r\geq\max_{\substack{0\leq i\leq d+1\\
+\inf(D^\bullet)\leq j\leq\min(m+1+\sup(C^\bullet),\sup(D^\bullet))}}
+\{\overline{a}_i(D^j)\}+1-\min_{0\le i\leq d+1}\{\underline{a}_0(\operatorname{Ext}_A^i(\kk,A)^\vee)\}
+\end{equation*}
+then there is an isomorphism of graded $\kk$-vector spaces
+\begin{equation*}
+(\operatorname{Ext}^m_A(C^\bullet_{\geq r},D^\bullet))_{\geq0}\cong\bigoplus_{t\geq0}\operatorname{Ext}^m_X(\pi C^\bullet,\pi D^\bullet(t)).
+\end{equation*}
+
+In particular, if $A$ is AS regular, the following inequality
+\begin{equation*}
+r\geq\max\{\overline{a}_i(D^j)\,:\,\delta-\min(m-\inf(D^\bullet)+\sup(C^\bullet),d)-1\leq i\leq\delta,\inf(D^\bullet)\leq j\leq i+m-\delta+1+\sup(C^\bullet)\}-l+1,
+\end{equation*}
+suffices for the isomorphism where $\delta$ is the dimension and $l$ is the AS index.
+\end{thm}
+
+Although the ideas of the proof are largely parallel to those in \cite{S00,BDLS26}, in this noncommutative case, greater care is needed in the technical details to account for noncommutativity, particularly in Propositions~\ref{Prop_SheafExtToHom},~\ref{Prop_RingExtToHom},~\ref{Proposition_ChiCircConst} and~\ref{Proposition_LocalCohomologyBound}.
+Our result recovers the main results in \cite{S00,BDLS26}, see Example~\ref{Example_CommSerreVBound} and~\ref{Example_ASG}.
+Furthermore, our results reveal that the particularly simple form of the truncation bounds in \cite{S00,BDLS26} is a consequence of the AS–Gorenstein property of the ambient polynomial ring.
+
+The theorem leads to algorithms that can be applied to compute the noncommutative projective cohomology of many interesting algebras, and we highlight some of the applications here:
+
+In Example~\ref{Example_QuantumPlanePointModules} and Example~\ref{Example_Nonnormal}, we show that Algorithm~\ref{Alg_RHomASG} and~\ref{Alg_RHomDC} helps to calculate global Ext groups between point modules over different noncommutative projective schemes.
+In particular, the loci of nonzero $\operatorname{Ext}$ are governed by the action induced by degree shift on the point-module parameters.
+In Example~\ref{Example_Hypersurface}, we compute the geometric Euler characteristic of a hypersurface of quantum projective space cut out by a normal regular element.
+In particular, we derive a Riemann-Roch type formula for a noncommutative plane curve that can be embedded into the quantum projective $2$-space.
+%All these three examples are not very complicated, and we believe that they could be done using other strategies.
+%However, without using our algorithms, either one needs to find an injective resolution which is generally enormous, or use tricks that are not systematic.
+
+In Example~\ref{Example_SklyaninAlg}, we compute the $\operatorname{Ext}$ groups over four-dimensional Sklyanin algebra, from a line module to a point module.
+From the computation, we see that the vanishing of $\operatorname{Ext}^*$ is related to the relative position of the point and the secant line.
+In Example~\ref{Example_ReesWeyl}, we recompute the cohomology groups over the Rees algebra of the first Weyl algebra with coefficients in certain homogenized right ideals, which arise as a middle step to establish the Berest--Wilson noncommutative version of $\operatorname{Hilb}(\mathbb{A}^2)$ correspondence (\cite[Theorem~1.1]{BW02}).
+
+There are also other interesting topics such as the study of noncommutative orthogonal decompositions, the cohomology of quantized Grassmannians, and the classification of noncommutative curves or surfaces using cohomology.
+We leave further implementations of the algorithms to the readers and to future studies.
+
+\subsection{Notations and conventions}
+
+Throughout this paper, $\kk$ will denote a field.
+An abelian category will always be linear in $\kk$.
+Complexes are cohomologically graded unless specified separately.
+For a complex $C^\bullet$, its lowest nontrivial index (may be $-\infty$) is denoted by $\inf(C^\bullet)$, and similarly $\sup(C^\bullet)$.
+Given two complexes $X^\bullet,Y^\bullet$, the $\operatorname{Hom}$ construction can be made into a complex, where the differential on $\operatorname{Hom}^\bullet(X^\bullet,Y^\bullet)$ is given by
+\begin{equation*}
+Df=d_Y\circ f+(-1)^{n+k}f\circ d_X^{n-1},\quad f\in\operatorname{Hom}(X^n,Y^{n+k})
+\end{equation*}
+landing in $\operatorname{Hom}(X^n,Y^{n+k+1})\oplus\operatorname{Hom}(X^{n-1},Y^{n+k})$.
+
+A graded $\kk$-algebra $A$ is an $\mathbb{N}$-graded algebra\footnote{It is shown in \cite[Proposition 2.5]{AZ94} that for our purpose this is enough. $\mathbb{Z}$-graded algebras are not necessary.}, where this grading is called \emph{internal grading} or \emph{projective grading}.
+We say a graded algebra $A$ connected if $A_0=\kk$.
+An $A$-module always means a right graded $A$-module.
+For a graded $A$-module $M$, the shifted $A$-module $M(t)$ is defined by $M(t)_m=M_{m+t}$.
+Given a graded $\kk$-algebra $A$, write $\operatorname{GrMod}(A)$ the full subcategory of graded right $A$-modules, and $\operatorname{Tor}(A)$ the full subcategory of torsion modules, and
+\begin{equation*}
+\pi:\operatorname{GrMod}(A)\to\operatorname{QGr}(A):=\operatorname{GrMod}(A)/\operatorname{Tor}(A)
+\end{equation*}
+for the resulting quotient category and quotient functor, where the quotient categories are formed with respect to degree-zero morphisms.
+We also write $\operatorname{mod}(A)$, $\operatorname{grmod}(A)$, and $\operatorname{tor}(A)$ the full subcategories of finite right $A$-modules, of finite right graded modules, and of finite torsion modules, and $\operatorname{qgr}(A):=\operatorname{grmod}(A)/\operatorname{tor}(A)$ the resulting quotient category.
+See also \cite[Proposition 2.5]{AZ94} for the Noetherian objects perspective.
+$\operatorname{Hom}_A(-,-)$ is always $\operatorname{Hom}_{\operatorname{GrMod}(A)}(-,-)$.
+There is a natural grading on $\operatorname{Hom}_A(M,N)$, with
+\begin{equation*}
+\operatorname{Hom}_A(M,N)_r:=\{f\in\operatorname{Hom}_A(M,N):
+f(M_j)\subseteq N_{j+r}\text{ for every }j\}.
+\end{equation*}
+
+\section{Ample triple and a Serre type vanishing theorem}
+
+In this section, we recall the basic definitions and properties of noncommutative projective schemes.
+We also establish the basic setting and some Serre type vanishing theorems for the algorithm.
+
+\begin{definition}[{\cite[4.2.1]{AZ94}}]
+Let $X:=(\mathcal{A},\mathcal{O},s)$ be a triple where $\mathcal{A}$ is an abelian category, $\mathcal{O}$ is an object in $\mathcal{A}$ and $s$ is an autoequivalence of $\mathcal{A}$.
+The triple $X$ is called \textit{ample} if
+\begin{enumerate}
+\item[(A1)] For every object $\mathcal{F}\in\mathcal{A}$, there exist \emph{positive} integers $b_1,\cdots,b_p$ and epimorphism $\bigoplus_{i=1}^ps^{-b_i}(\mathcal{O})\twoheadrightarrow\mathcal{F}$.
+\item[(A2)] For every epimorphism $f:\mathcal{F}\to\mathcal{G}$ in $\mathcal{A}$, there exists an integer $N^0(f)$ such that for every $t\geq N^0(f)$, the induced map
+\begin{equation*}
+\operatorname{Hom}(\mathcal{O},s^t(\mathcal{F}))\to\operatorname{Hom}(\mathcal{O},s^t(\mathcal{G}))
+\end{equation*}
+is surjective.
+\end{enumerate}
+
+We denote by $\mathcal{F}(n):=s^n(\mathcal{F})$ for an integer $n\in\mathbb{Z}$.
+\end{definition}
+
+\begin{definition}[{\cite[Section 4]{AZ94}}]\label{Def_GlobalSecModuleStruct}
+Given a triple $X:=(\mathcal{A},\mathcal{O},s)$ where $\mathcal{A}$ is an abelian category, $\mathcal{O}$ is an object in $\mathcal{A}$ and $s$ is an autoequivalence of $\mathcal{A}$, denote by
+\begin{equation*}
+\Gamma(X):=\bigoplus_{n\geq0}\operatorname{Hom}(\mathcal{O},\mathcal{O}(n))
+\end{equation*}
+the $\mathbb{N}$-graded algebra associated to $X$.
+
+For any $\mathcal{F}\in\mathcal{A}$, we denote by
+\begin{equation*}
+\Gamma(\mathcal{F}):=\bigoplus_{n\in\mathbb{Z}}\operatorname{Hom}(\mathcal{O},\mathcal{F}(n)),
+\end{equation*}
+with multiplication given by
+\begin{equation*}
+a\cdot b:=s^j(a)\circ b\quad\text{and}\quad x\cdot a:=s^k(x)\circ a
+\end{equation*}
+for $a\in\operatorname{Hom}(\mathcal{O},\mathcal{O}(k)),b\in\operatorname{Hom}(\mathcal{O},\mathcal{O}(j)),x\in\operatorname{Hom}(\mathcal{O},\mathcal{F}(i))$.
+
+In particular when $X=(\operatorname{QGr}(A),\pi(A),(1))$ for a graded $\kk$-algebra $A$, there is a canonical map $A\to\Gamma(X)$ given by the \emph{left} multiplication.
+As a consequence, $\Gamma(\mathcal{F})$ is also a right $A$-module.
+\end{definition}
+
+Definition~\ref{Def_GlobalSecModuleStruct} gives a functor $\Gamma:\mathcal{A}\to\operatorname{GrMod}(\Gamma(X))$, and one usually considers the composition with the canonical quotient by torsion modules
+\begin{equation*}
+\mathcal{A}\xrightarrow{\Gamma}\operatorname{GrMod}(\Gamma(X))\xrightarrow{\pi}\operatorname{QGr}(\Gamma(X)).
+\end{equation*}
+Under additional finiteness condition, this composition gives an equivalence of categories to a specific subcategory:
+
+\begin{theorem}[{\cite[Theorem 4.5]{AZ94}}]\label{Thm_AZReconstruction}
+Suppose $X=(\mathcal{A},\mathcal{O},s)$ is an ample triple such that
+\begin{enumerate}
+\item[(H1)] $\mathcal{A}$ is
+Noetherian,
+\item[(H2)] $A_0:=\operatorname{Hom}(\mathcal{O},\mathcal{O})$ is a right Noetherian ring and $\operatorname{Hom}(\mathcal{O},\mathcal{F})$ is a finite $A_0$-module for all $\mathcal{F}\in\mathcal{A}$,
+\end{enumerate}
+then $\Gamma(X)$
+is right Noetherian and there is an equivalence $\pi\Gamma:\mathcal{A}\simeq\operatorname{qgr}(\Gamma(X))$, under which $\mathcal{O}=\pi(\Gamma(X))$ and $s$ is given by $(1)$, the projective degree shift.
+\end{theorem}
+
+Thus, given a $\kk$-algebra $A$, we denote by $\operatorname{proj}A$ the ample triple $(\operatorname{qgr}A,\pi(A),(1))$.
+
+\begin{remark}
+In the commutative case $A=k[x_0,\ldots,x_n]$, we have $\operatorname{qgr}(A)\simeq\operatorname{coh}(\mathbb{P}^n)$ and $\operatorname{QGr}(A)\simeq\operatorname{QCoh}(\mathbb{P}^n)$.
+We shall regard $\mathcal{A}$ satisfying assumptions in Theorem~\ref{Thm_AZReconstruction} throughout this paper as the category of coherent sheaves on the noncommutative projective scheme $X$.
+\end{remark}
+
+Given an $\mathbb{N}$-graded $\kk$-algebra $A$, there is a section functor $\omega:\operatorname{QGr}(A)\to\operatorname{GrMod}(A)$ of the quotient functor $\pi$ which gives an adjunction (\cite[2.2.2]{AZ94})
+\begin{equation*}
+\pi:\operatorname{GrMod}(A)\leftrightarrows\operatorname{QGr}(A):\omega,
+\end{equation*}
+and in particular, for any $\mathcal{F}\in\operatorname{QGr}(A)$, $\pi\omega(\mathcal{F})\cong\mathcal{F}$ (\cite[Proposition 4.3]{P73}).
+In fact, this functor $\omega$ is what we give in Definition~\ref{Def_GlobalSecModuleStruct}.
+This result is well-known; we give the proof only for completeness.
+
+\begin{lemma}\label{Lemma_SectionFunctor}
+Given a graded $\kk$-algebra $A$, there is a natural isomorphism of abelian groups
+\begin{equation}\label{Eq_SectionFunctor}
+\operatorname{Hom}_{\operatorname{QGr}(A)}(\pi(M),\mathcal{F})\cong\operatorname{Hom}_{\operatorname{GrMod}(A)}(M,\Gamma(\mathcal{F}))_0
+\end{equation}
+for all $M$ and $\mathcal{F}$, hence $\Gamma$ is the right adjoint of $\pi$ and $\omega=\Gamma$.
+\end{lemma}
+\begin{proof}
+We first construct the canonical map $\operatorname{ev}_{\mathcal{F}}:\pi\Gamma(\mathcal{F})\to\mathcal{F}$.
+For any $s\in\operatorname{Hom}_{\operatorname{QGr}(A)}(\mathcal{O},\mathcal{F}(n))$, it gives $s(-n):\mathcal{O}(-n)\to\mathcal{F}$.
+Consider the graded free right $A$-module
+\begin{equation*}
+P:=\bigoplus_{\substack{s\in\Gamma(\mathcal{F})\text{ homogeneous}}}e_s\cdot A(-\deg s),
+\end{equation*}
+where $e_s$ is a formal generator of degree $\deg s$.
+There is a natural graded surjection $q\colon P\longrightarrow\Gamma(\mathcal{F})$, defined by $e_s\longmapsto s$.
+Since $\pi(A(-n))=\mathcal{O}(-n)$, all $s(-n)$ assemble to a morphism $\varphi:\pi(P)\longrightarrow\mathcal{F}$.
+We claim that $\varphi$ vanishes on $\pi(\operatorname{Ker}q)$.
+Indeed, let $r=\sum_i e_{s_i}a_i\in\operatorname{Ker}q$ be homogeneous of degree $d$, where $s_i\in\Gamma(\mathcal{F})_{n_i}$, and $a_i\in A_{d-n_i}$.
+Since $r$ is in the kernel, we have $\sum_i s_i a_i=0$ in $\Gamma(\mathcal{F})_d$.
+By the definition of the graded $A$-module structure on $\Gamma(\mathcal{F})$, the element $s_i a_i$ is represented by the composite
+\begin{equation*}
+\mathcal{O}\xrightarrow{a_i}\mathcal{O}(d-n_i)\xrightarrow{s_i(d-n_i)}\mathcal{F}(d).
+\end{equation*}
+Consequently, $\sum_i s_i a_i=0$, which means precisely that the corresponding morphism $\mathcal{O}\to\mathcal{F}(d)$ is zero.
+After shifting by $-d$, the corresponding morphism $\mathcal{O}(-d)\longrightarrow\mathcal{F}$ is zero.
+This is exactly the restriction of $\varphi$ to the copy of $A(-d)$ determined by the homogeneous relation $r$.
+Hence $\varphi\circ\pi(K\hookrightarrow P)$=0.
+Therefore $\varphi$ factors uniquely through $\pi(q)$, giving a morphism $\operatorname{ev}_{\mathcal{F}}:\pi\Gamma(\mathcal{F})\longrightarrow\mathcal{F}$ and the map $\operatorname{Hom}_{\operatorname{GrMod}(A)}(M,\Gamma(\mathcal{F}))_0\to\operatorname{Hom}_{\operatorname{QGr}(A)}(\pi(M),\mathcal{F})$ is given by $f\mapsto\operatorname{ev}_{\mathcal{F}}\circ\pi(f)$.
+
+Then we show Equation~\eqref{Eq_SectionFunctor} holds for $M=A$, namely $\operatorname{Hom}_{\operatorname{QGr}(A)}(\mathcal{O},\mathcal{F})\cong\operatorname{Hom}_{\operatorname{GrMod}(A)}(A,\Gamma(\mathcal{F}))_0$.
+This is clear since $\operatorname{Hom}_{\operatorname{GrMod}(A)}(A,\Gamma(\mathcal{F}))_0\cong\Gamma(\mathcal{F})_0$, which is by definition $\operatorname{Hom}_{\operatorname{QGr}(A)}(\mathcal{O},\mathcal{F})$.
+
+For general $M$, there is an exact sequence
+\begin{equation*}
+P_1\to P_0\to M\to 0
+\end{equation*}
+where $P_1,P_0$ are free.
+Applying the functor $\operatorname{Hom}_{\operatorname{GrMod}(A)}(-,\Gamma(\mathcal{F}))_0$ yields a commutative diagram
+\begin{center}
+\begin{tikzcd}
+0\arrow{r}{}&\operatorname{Hom}_{\operatorname{GrMod}(A)}(M,\Gamma(\mathcal{F}))_0\arrow{r}{}\arrow{d}{}&\operatorname{Hom}_{\operatorname{GrMod}(A)}(P_0,\Gamma(\mathcal{F}))_0\arrow{r}{}\arrow{d}{}&\operatorname{Hom}_{\operatorname{GrMod}(A)}(P_1,\Gamma(\mathcal{F}))_0\arrow{d}{}\\
+0\arrow{r}{}&\operatorname{Hom}_{\operatorname{QGr}(A)}(\pi(M),\mathcal{F})\arrow{r}{}&\operatorname{Hom}_{\operatorname{QGr}(A)}(\pi(P_0),\mathcal{F})\arrow{r}{}&\operatorname{Hom}_{\operatorname{QGr}(A)}(\pi(P_1),\mathcal{F}).
+\end{tikzcd}
+\end{center}
+The right two vertical maps are isomorphisms since $\operatorname{Tor}$ is a localizing subcategory.
+By five lemma, the map $\operatorname{Hom}_{\operatorname{GrMod}(A)}(M,\Gamma(\mathcal{F}))_0\to\operatorname{Hom}_{\operatorname{QGr}(A)}(\pi(M),\mathcal{F})$ is an isomorphism.
+\end{proof}
+
+\begin{definition}[{\cite[Section 3, Section 4, 7.0.1]{AZ94}}]
+The cohomology group of $\mathcal{F}\in\mathcal{A}$ associated to the ample triple $X=(\mathcal{A},\mathcal{O},s)$ is
+\begin{equation*}
+\operatorname{H}^m(X,\mathcal{F}):=\operatorname{Ext}^m(\mathcal{O},\mathcal{F}).
+\end{equation*}
+We also denote by
+\begin{equation*}
+\underline{\operatorname{H}}^m(X,\mathcal{F}):=\bigoplus_{n\in\mathbb{Z}}\operatorname{Ext}^m(\mathcal{O},\mathcal{F}(n))
+\end{equation*}
+and
+\begin{equation*}
+\underline{\operatorname{Ext}}^m(\mathcal{F},\mathcal{G}):=\bigoplus_{n\in\mathbb{Z}}\operatorname{Ext}^m(\mathcal{F},\mathcal{G}(n))
+\end{equation*}
+the graded cohomology and graded $\mathrm{Ext}$ groups respectively.
+\end{definition}
+
+If $\mathcal{A}$ is given by $\operatorname{QGr}(A)$ for $A$ right Noetherian and connected, then $\mathcal{A}$ has enough injective objects (\cite[Proposition 7.1]{AZ94}), so $\operatorname{Ext}^m_{\mathcal{A}}(-,-)$ is defined for all $m$ and gives long exact sequences in each variable.
+If $\mathcal{A}:=\operatorname{qgr}(A)$, $\operatorname{Ext}^m_{\mathcal{A}}(-,-)$ is defined to be $\operatorname{Ext}^m_{\operatorname{QGr}(A)}(-,-)$ as in \cite[\S7]{AZ94}.
+%In particular
+
+%\begin{proposition}
+%Let $A$ be a right noetherian $\mathbb{N}$-graded algebra. Then for the category $\operatorname{GrMod}(A)$ and its quotient category $\operatorname{QGr}(A)$, the following hold:
+%\begin{enumerate}
+%\item The functor $\omega$ carries injective objects of $\operatorname{QGr}(A)$ to injective objects of $\operatorname{GrMod}(A)$.
+%Moreover, $\omega(\mathcal{I})$ is torsion-free for every injective object $\mathcal{I}\in\operatorname{QGr}(A)$.
+%\item Every injective object $\mathcal{I}\in\operatorname{QGr}(A)$ is of form $\pi(I)$, where $I$ is an injective, torsion-free right $A$-module.
+%\item If $I\in\operatorname{GrMod}(A)$ is injective and torsion-free, then $I$ is naturally isomorphic to $\omega(\pi(I))$.
+%\end{enumerate}
+%\end{proposition}
+
+\begin{definition}
+Given a triple $X:=(\mathcal{A},\mathcal{O},s)$, an object $\mathcal{L}$ in $\mathcal{A}$ is called locally free if $\mathcal{L}\cong\bigoplus_{j=1}^r\mathcal{O}(-b_j)$ where $b_j$ are integers.
+For a locally free object $\mathcal{L}$, we define
+\begin{equation}\label{Eq_TensorProd}
+\mathcal{L}\otimes \mathcal{F}:=\bigoplus_{j=1}^r\mathcal{F}(-b_j).
+\end{equation}
+\end{definition}
+
+\begin{lemma}\label{Lemma_DualBundle}
+Given an ample triple $X=(\mathcal{A},\mathcal{O},s)$.
+\begin{enumerate}
+\item A locally free object $\mathcal{L}$ in $\mathcal{A}$ has a dual object $\mathcal{L}^\vee$ in the sense that
+\begin{equation*}
+\operatorname{Hom}(\mathcal{L}\otimes\mathcal{F},\mathcal{G})\cong\operatorname{Hom}(\mathcal{F},\mathcal{L}^\vee\otimes \mathcal{G})
+\end{equation*}
+natural for all $\mathcal{F},\mathcal{G}$ in $\mathcal{A}$.
+\item For any locally free object $\mathcal{L}$, $\underline{\operatorname{Hom}}(\mathcal{L},\mathcal{F})$ is naturally a right $\Gamma(X)$-module.
+If furthermore $X=(\mathcal{A},\mathcal{O},s)=(\operatorname{QGr}(A),\pi(A),(1))$, we always regard $\underline{\operatorname{Hom}}(\mathcal{L},\mathcal{F})$ as a right $A$-module.
+\item If $X=(\mathcal{A},\mathcal{O},s)$ is given by $(\operatorname{QGr}(A),\pi(A),(1))$ for an $\mathbb{N}$-graded ring $A$, then $\mathcal{H}\mathrm{om}(\mathcal{L},\mathcal{F}):=\pi(\underline{\operatorname{Hom}}(\mathcal{L},\mathcal{F}))$ is an object in $\mathcal{A}$, and
+\begin{equation*}
+\begin{split}
+\operatorname{Hom}(\mathcal{O},\mathcal{H}\mathrm{om}(\mathcal{L},\mathcal{F}))&\cong\operatorname{Hom}(\mathcal{L},\mathcal{F}),\\
+\underline{\operatorname{Hom}}(\mathcal{O},\mathcal{H}\mathrm{om}(\mathcal{L},\mathcal{F}))&\cong\underline{\operatorname{Hom}}(\mathcal{L},\mathcal{F}).
+\end{split}
+\end{equation*}
+If furthermore $A$ is right Noetherian and $\mathcal{F}\in\operatorname{qgr}(A)$, then $\mathcal{H}\mathrm{om}(\mathcal{L},\mathcal{F})\in\operatorname{qgr}(A)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+\begin{enumerate}
+\item Suppose $\mathcal{L}\cong\bigoplus_{j=1}^r\mathcal{O}(-b_j)$, define $\mathcal{L}^\vee:=\bigoplus_{j=1}^r\mathcal{O}(b_j)$.
+The statement is clear since $s$ is an autoequivalence.
+\item Write $\mathcal{L}\cong\bigoplus_{j=1}^r\mathcal{O}(-b_j)$, then $\underline{\operatorname{Hom}}(\mathcal{L},\mathcal{F})=\bigoplus_{j=1}^r\Gamma(\mathcal{F}(b_j))$, and the conclusion is clear.
+\item Write $\mathcal{L}\cong\bigoplus_{j=1}^r\mathcal{O}(-b_j)$, then we have isomorphisms of graded $\Gamma(X)$-modules
+\begin{equation*}
+\underline{\operatorname{Hom}}(\mathcal{O},\mathcal{H}\mathrm{om}(\mathcal{L},\mathcal{F}))\cong\bigoplus_{j=1}^r\Gamma(\pi\circ\Gamma(\mathcal{F}(b_j)))\cong\bigoplus_{j=1}^r\Gamma(\mathcal{F}(b_j))\cong\underline{\operatorname{Hom}}(\mathcal{L},\mathcal{F}),
+\end{equation*}
+and taking degree $0$ part yields $\operatorname{Hom}(\mathcal{O},\mathcal{H}\mathrm{om}(\mathcal{L},\mathcal{F}))\cong\operatorname{Hom}(\mathcal{L},\mathcal{F})$.
+It can also be easily verified that $\mathcal{L}^\vee\cong\mathcal{H}\mathrm{om}(\mathcal{L},\mathcal{O})$.
+
+The last statement is also clear since $\pi\circ\Gamma=\operatorname{id}$ and $(1)$ is an autoequivalence, both preserving Noetherian objects.
+\end{enumerate}
+\end{proof}
+
+\begin{definition}\label{Def_Syzygy}
+Given an ample triple $X:=(\mathcal{A},\mathcal{O},s)$, a syzygy (locally free resolution) of $\mathcal{F}\in\mathcal{A}$ associated to ample triple $X=(\mathcal{A},\mathcal{O},s)$ is an exact sequence
+\begin{equation*}
+\cdots\to\mathcal{L}^{-m}\to\cdots\to\mathcal{L}^{-1}\to\mathcal{L}^0\to\mathcal{F}\to0
+\end{equation*}
+where $\mathcal{L}^{-m}$ is of the form $\mathcal{L}^{-m}\cong\bigoplus_{i=1}^{r_m}\mathcal{O}(-b_{m,i})$.
+\end{definition}
+
+The next notion is a categorical generalization to the notion of dimension of a projective variety:
+
+\begin{definition}
+Given an ample triple $X:=(\mathcal{A},\mathcal{O},s)$, we say $X$ has cohomological dimension $d$ if
+\begin{itemize}
+\item[(CD$\phantom{ }_d$)] $\operatorname{H}^m(X,\mathcal{F})=0$ for all $m>d$ and all $\mathcal{F}\in\mathcal{A}$.
+\end{itemize}
+\end{definition}
+
+Next we give a vanishing result of Serre type.
+Unlike the similar result in classical algebraic geometry, it cannot be done by embedding into a projective space, where such a result can be easily established.
+See for instance \cite[Lemma 2.1]{S00}.
+Here we provide a detailed proof so that the bound could be explicitly computed.
+
+\begin{lemma}\label{Lemma_SerreVanishing}[cf {\cite[Theorem 7.4 (H5)]{AZ94}}]
+Fix a positive integer $m$.
+Suppose $X=(\mathcal{A},\mathcal{O},s)$ is an ample triple of cohomological dimension $d$.
+Suppose $X$ satisfies the following (Serre vanishing) condition:
+\begin{itemize}
+\item[(SV$_q$)] There is an integer $n_0(q)$ such that for all $n\geq n_0(q)$, $\mathrm{H}^q(X,\mathcal{O}(n))=0$
+\end{itemize}
+for every positive $q$.
+Then for any $\mathcal{F}\in\mathcal{A}$, $\operatorname{H}^m(X,\mathcal{F}(t))=0$ for sufficiently large $t$.
+\end{lemma}
+\begin{proof}
+By (A1), applied repeatedly, choose a syzygy of $\mathcal{F}$ in the sense of Definition~\ref{Def_Syzygy}:
+\begin{equation*}
+\cdots\to\mathcal{L}_k\to\cdots\to\mathcal{L}_1\to\mathcal{L}_0\to\mathcal{F}\to0,
+\end{equation*}
+where $\mathcal{L}_k\cong\bigoplus_{i=1}^{r_k}\mathcal{O}(-b_{k,i})$.
+We will only need the terms $\mathcal{L}_0,\dots,\mathcal{L}_{d-m}$ of this resolution. Set $\mathcal{K}_0:=\mathcal{F}$ and, for $0\leq k\leq d-m$, let $\mathcal{K}_{k+1}$ be the $k$-th syzygy module of the resolution above, so that
+\begin{equation*}
+0\to\mathcal{K}_{k+1}\to\mathcal{L}_k\to\mathcal{K}_k\to0
+\end{equation*}
+is exact for each such $k$.
+Set
+\begin{equation}\label{Eq_RecursiveBound}
+B_k:=\max_{1\le i\le r_k}\{n_0(m+k)+b_{k,i}\},\qquad k=0,\dots,d-m,
+\end{equation}
+and $N_m(\mathcal{F}):=\max_{0\le k\le d-m}B_k$.
+We show by downward induction on $k=d-m,d-m-1,\dots,0$ that
+\begin{equation*}
+\mathrm{H}^{m+k}(X,\mathcal{K}_k(t))=0\quad\text{for all } t\ge\max_{k\leq l\le d-m}B_{l}.\tag{$*_k$}
+\end{equation*}
+Since $N_m(\mathcal{F})\geq\max_{k\leq l\leq d-m}B_{l}$ for every $k$, and when $t\geq N_m(\mathcal{F})$, $(*_0)$ is exactly the lemma.
+
+For $k=d-m$, the exact sequence $0\to\mathcal{K}_{d-m+1}\to\mathcal{L}_{d-m}\to\mathcal{K}_{d-m}\to0$ gives
+\begin{equation*}
+\mathrm{H}^d(\mathcal{L}_{d-m}(t))\longrightarrow\mathrm{H}^d(\mathcal{K}_{d-m}(t))\longrightarrow\mathrm{H}^{d+1}(\mathcal{K}_{d-m+1}(t))
+\end{equation*}
+which is exact at the middle position.
+The right term vanishes for \emph{each} $t\ge0$ due to the cohomological dimension of $X$.
+For $t\ge B_{d-m}$, the left term vanishes by (SV$_d$) since $\mathrm{H}^d(\mathcal{L}_{d-m}(t))=\bigoplus_i^{r_{d-m}}\mathrm{H}^d(\mathcal{O}(-b_{d-m,i}+t))$ and $-b_{d-m,i}+t\geq n_0(d)$.
+Hence $\mathrm{H}^d(\mathcal{K}_{d-m}(t))=0$ for $t\geq B_{d-m}$, which is $(*_{d-m})$.
+
+Now fix $1\leq k\leq d-m$ and assume $(*_k)$. The exact sequence $0\to\mathcal{K}_k\to\mathcal{L}_{k-1}\to\mathcal{K}_{k-1}\to0$ again gives
+\begin{equation*}
+\mathrm{H}^{m+k-1}(\mathcal{L}_{k-1}(t))\longrightarrow\mathrm{H}^{m+k-1}(\mathcal{K}_{k-1}(t))\longrightarrow \mathrm{H}^{m+k}(\mathcal{K}_k(t)).
+\end{equation*}
+For $t\geq B_{k-1}$, the left term vanishes by (SV)$_{m+k-1}$ exactly as above. For $t\geq\max_{k\leq l\leq d-m} B_{l}$, the right term vanishes by $(*_k)$. Hence $\mathrm{H}^{m+k-1}(\mathcal{K}_{k-1}(t))=0$, which is $(*_{k-1})$.
+\end{proof}
+
+\begin{corollary}\label{Cor_HigherSurjectivity}
+Fix $0\le m\le d$, and suppose $X$ is as in Lemma~\ref{Lemma_SerreVanishing}, satisfying (SV$_j$).
+Then for every epimorphism $f:\mathcal{F}\to\mathcal{G}$ in $\mathcal{A}$, the induced map $\mathrm{H}^m(X,\mathcal{F}(t))\to\mathrm{H}^m(X,\mathcal{G}(t))$ is surjective for every $t\ge N_{m+1}(\operatorname{Ker}f)$.
+\end{corollary}
+\begin{proof}
+The short exact sequence $0\to\mathcal{K}\to\mathcal{F}\xrightarrow{f}\mathcal{G}\to0$ gives
+\begin{equation*}
+\mathrm{H}^m(X,\mathcal{F}(t))\xrightarrow{f_*}\mathrm{H}^m(X,\mathcal{G}(t))\xrightarrow{\delta}
+\mathrm{H}^{m+1}(X,\mathcal{K}(t))
+\end{equation*}
+which is exact at the middle position.
+Now $\mathrm{H}^{m+1}(X,\mathcal{K}(t))=0$ for $t\geq N_{m+1}(\mathcal{K})$ by Lemma~\ref{Lemma_SerreVanishing}, and hence $f_*$ is surjective.
+\end{proof}
+
+\begin{remark}
+Unlike the commutative case where all finite dimensional projective schemes can be embedded into projective spaces, the large number depends on a choice of locally free resolution.
+We shall later see in Section~\ref{Sec_MinimalRes} that under certain assumptions, there is a canonical choice.
+\end{remark}
+
+\begin{remark}\label{Rem_TorsionExpected}
+For $m\geq1$, we can show using Lemma~\ref{Lemma_SerreVanishing} that $\underline{\mathrm{H}}^m(X,\mathcal{F})_{\geq0}$ is torsion as a $\Gamma(X)$-module for all $\mathcal{F}\in\mathcal{A}$, under appropriate assumptions.
+However, $\mathbb{R}\Gamma_{\mathfrak{m}}$ is right adjoint to the inclusion of the torsion subcategory
+\begin{equation*}
+D(\operatorname{Tor})\hookrightarrow D(\operatorname{GrMod}(A))
+\end{equation*}
+and from this viewpoint, this torsion statement can be derived even without some of the assumptions in Lemma~\ref{Lemma_SerreVanishing}.
+\end{remark}
+
+%\begin{lemma}\label{Lemma_SwapHyperCohomology}
+%Fix a positive integer $m$.
+%Suppose $X=(\mathcal{A},\mathcal{O},s)$ is an ample triple of cohomological dimension $d$, satisfying (SV$_q$) for every positive $q$.
+%Let $\mathcal{G}^\bullet$ be a complex in $\mathcal{A}$ that is bounded above (no lower bound is
+%assumed). Then for large $t$,
+%\[
+%\mathrm{H}^m(X,\mathcal{G}^\bullet(t))=\mathrm{H}^m(\operatorname{Hom}(\mathcal{O},\mathcal{G}^\bullet(t))).
+%\]
+%\end{lemma}
+%\begin{proof}
+%We have a spectral sequence
+%\begin{equation}\label{Eq_SS}
+%E_2^{p,q}=\mathrm{H}^p(\operatorname{Ext}^q(\mathcal{O},\mathcal{G}^\bullet(t)))\Rightarrow\operatorname{Ext}^{p+q}(\mathcal{O},\mathcal{G}^\bullet(t)).
+%\end{equation}
+%By Lemma~\ref{Lemma_SerreVanishing}, when $t\geq\max_p N_q(\mathcal{G}^p)$, we have $\operatorname{Ext}^q(\mathcal{O},\mathcal{G}^p(t))=0$ for $q\neq0$, thus in this case
+%\begin{equation*}
+%E_2^{p,q}=\left\{\begin{matrix}\mathrm{H}^p(\operatorname{Hom}(\mathcal{O},\mathcal{G}^\bullet(t)))&q=0\\0&q>0.\end{matrix}\right.
+%\end{equation*}
+%This spectral sequence \ref{Eq_SS} already degenerates at page $2$, hence hence $\operatorname{Ext}^m(\mathcal{O},\mathcal{G}^\bullet(t))\cong E_2^{m,0}=\mathrm{H}^m(\operatorname{Hom}(\mathcal{O},\mathcal{G}^\bullet(t)))$.
+%
+%In fact, since $m$ is fixed, we can find a sharper bound.
+%It suffices to show that $E^{m-u,u}_2$ vanishes for $1\leq u\leq\min(m-\inf(\mathcal{G}^\bullet),d)$ and $E^{m-v,v-1}_2$ vanishes for $2\leq v\leq\min(m-\inf(\mathcal{G}^\bullet),d)+1$, since the differential $d^{p,q}_r:E^{p,q}_r\to E^{p+r,q-r+1}_r$ has bidegree $(r,1-r)$.
+%%The point is $E^{m,0}$ might not be $0$.
+%When
+%\begin{align}
+%\begin{split}
+%t&\geq\max\{N_u(\mathcal{G}^{m-u}) : 1\leq u\leq\min(m-\inf(\mathcal{G}^\bullet),d)\},\\
+%\text{and}\quad t&\geq\max\{N_{v-1}(\mathcal{G}^{m-v}) : 2\leq v\leq\min(m-\inf(\mathcal{G}^\bullet),d)+1\},
+%\end{split}
+%\end{align}
+%we have
+%\begin{align*}
+%\begin{split}
+%E^{m-u,u}_2&=\mathrm{H}^{m-u}(\operatorname{Hom}(\mathcal{O},\mathcal{G}^u(t)))=0,\\
+%\text{and}\quad E^{m-v,v-1}_2&=\mathrm{H}^{m-v}(\operatorname{Hom}(\mathcal{O},\mathcal{G}^{v-1}(t)))=0,
+%\end{split}
+%\end{align*}
+%for $1\leq u\leq\min(m-\inf(\mathcal{G}^\bullet),d),2\leq v\leq\min(m-\inf(\mathcal{G}^\bullet),d)+1$, by Lemma~\ref{Lemma_SerreVanishing}.
+%\end{proof}
+
+We record the next two lemmas for completeness.
+The results are standard homological algebra, presented in slightly different forms in other sources, for instance \cite[pp~76-77]{H06}.
+
+\begin{lemma}\label{Lemma_CanonicalIsoOfDerived}
+Fix an integer $n$.
+Let $\mathcal{A}$ be an abelian category with enough injectives, and let $\Gamma:\mathcal{A}\to\mathbf{Ab}$ be a left exact additive functor.
+Let $C^\bullet$ be a bounded cochain complex in $\mathcal{A}$ and denote by
+\begin{equation*}
+\eta_C^n:\mathrm{H}^n(\Gamma(C^\bullet))\to\mathrm{H}^n(\mathbb{R}\Gamma(C^\bullet))
+\end{equation*}
+the natural comparison map.
+\begin{enumerate}
+\item If $\mathbb{R}^{n-j}\Gamma(C^j)=0$ for every $j<n$, then $\eta_{C}^n$ is surjective and $\eta_{C}^{n+1}$ is injective.
+\item If $\mathbb{R}^{n-1-j}\Gamma(C^j)=0$ for every $j<n-1$, then $\eta_{C}^{n-1}$ is surjective and $\eta_{C}^{n}$ is injective.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+For an integer $j$, denote by $C^{\geq j}$ the brutal truncation $(C^{\geq j})^k=\begin{cases}0,&k<j,\\ C^k,&k\geq j\end{cases}$.
+There is a degreewise split short exact sequence of complexes $0\to C^{\geq j+1}\to C^{\geq j}\to C^j[-j]\to0$, which induces a commutative diagram of exact cohomology sequences:
+\begin{center}
+\begin{tikzcd}
+\mathrm{H}^n(\Gamma(C^{\geq j+1}))\arrow{r}{\iota_*}\arrow{d}{\eta_{C^{\geq j+1}}^n}&\mathrm{H}^n(\Gamma(C^{\geq j}))\arrow{r}{\pi_*}\arrow{d}{\eta_{C^{\geq j}}^n}&\mathrm{H}^n(\Gamma(C^j[-j]))\arrow{r}{\partial}\arrow{d}{\eta_{C^j[-j]}^n}&
+\mathrm{H}^{n+1}(\Gamma(C^{\geq j+1}))\arrow{d}{\eta_{C^{\geq j+1}}^{n+1}}\\
+\mathrm{H}^n\mathbb{R}\Gamma(C_{\ge j+1}^{\bullet})\arrow{r}{\iota_*}&\mathrm{H}^n\mathbb{R}\Gamma(C_{\ge j}^{\bullet})\arrow{r}{\pi_*}&\mathrm{H}^n\mathbb{R}\Gamma(C^j[-j])\arrow{r}{\partial}&\mathrm{H}^{n+1}\mathbb{R}\Gamma(C_{\ge j+1}^{\bullet}).
+\end{tikzcd}
+\end{center}
+Since $C^j[-j]$ has only one nonzero term, $\mathrm{H}^q(\Gamma(C^j[-j]))=0$ for all $q\neq j$ and $\mathrm{H}^j(\Gamma(C^j[-j]))=\Gamma(C^j)$, while $\mathrm{H}^q(\mathbb{R}\Gamma(C^j[-j]))=\mathbb{R}^{q-j}\Gamma(C^j)$ when $q\geq j$, and $\mathrm{H}^q(\mathbb{R}\Gamma(C^j[-j]))=0$ when $q<j$.
+Consequently, $\eta_{C^j[-j]}^q$ is injective for every $q$ and $\eta_{C^j[-j]}^n$ is surjective if $\mathbb{R}^{n-j}\Gamma(C^j)=0$ when $j<n$.
+
+Now suppose $\mathbb{R}^{n-j}\Gamma(C^j)=0$ when $j<n$.
+Assume inductively that $\eta_{C^{\geq j+1}}^n$ is surjective, and $\eta_{C^{\geq j+1}}^{n+1}$ is injective.
+Then a diagram chasing argument can show that $\eta_{C^{\geq j}}^n$ is surjective, and $\eta_{C^{\geq j}}^{n+1}$ is injective.
+Descending inductively on $j$ proves $\eta_{C}^n$ is surjective, and $\eta_{C}^{n+1}$ is injective.
+Replacing $n$ with $n-1$ we know $\eta_{C}^{n-1}$ is surjective and $\eta_{C}^{n}$ is injective when $\mathbb{R}^{n-1-j}\Gamma(C^j)=0$ for every $j<n-1$.
+\end{proof}
+
+\begin{lemma}\label{Lemma_ResolveFirstTerm}
+Suppose $X=(\mathcal{A},\mathcal{O},s)=(\operatorname{QGr}(A),\pi(A),(1))$ where $A$ is an $\mathbb{N}$-graded ring.
+\begin{enumerate}
+\item 
+If $\mathcal{I}^\bullet$ is a complex bounded below of injective objects, and $\mathcal{L}$ is a locally free object, then $\mathcal{H}\mathrm{om}^\bullet(\mathcal{L},\mathcal{I}^\bullet)$ is also an injective complex bounded below.
+\item If $\mathcal{G}^\bullet\to\mathcal{I}^\bullet$ is an injective resolution of a bounded complex $\mathcal{G}^\bullet$, then so is $\mathcal{H}\mathrm{om}^\bullet(\mathcal{L},\mathcal{G}^\bullet)\to\mathcal{H}\mathrm{om}^\bullet(\mathcal{L},\mathcal{I}^\bullet)$ for $\mathcal{L}$ a locally free object.
+\item If $\mathcal{L}^\bullet\to\mathcal{F}^\bullet$ is a syzygy of $\mathcal{F}^\bullet$, then
+\begin{equation*}
+\operatorname{Ext}^m(\mathcal{L}^\bullet,\mathcal{G}^\bullet)=\operatorname{Ext}^m(\mathcal{F}^\bullet,\mathcal{G}^\bullet)
+\end{equation*}
+for any $\mathcal{G}^\bullet$, where $\mathcal{F}^\bullet,\mathcal{G}^\bullet$ are bounded complexes in $\mathcal{A}$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+\begin{enumerate}
+\item We show that if $\mathcal{I}$ is injective, so is $\mathcal{H}\mathrm{om}(\mathcal{L},\mathcal{I})$ where $\mathcal{L}\cong\bigoplus_{j=1}^{r}\mathcal{O}(-b_{j})$ is locally free.
+By definition,
+\begin{equation*}
+\mathcal{H}\mathrm{om}(\mathcal{L},\mathcal{I})=\pi(\underline{\operatorname{Hom}}(\mathcal{L},\mathcal{I}))=\bigoplus_{j=1}^{r}\pi(\underline{\operatorname{Hom}}(\mathcal{O},\mathcal{I}(b_{j}))).
+\end{equation*}
+By Lemma~\ref{Lemma_SectionFunctor}, $\pi(\underline{\operatorname{Hom}}(\mathcal{O},\mathcal{I}(b_{j})))=\mathcal{I}(b_{j})$, which is injective since $s=(1)$ is an autoequivalence.
+\item Let $\mathcal{K}^\bullet:=\operatorname{Cone}
+(\mathcal{G}^\bullet\to\mathcal{I}^\bullet)$, which is acyclic by definition.
+We claim that $\mathcal{H}\mathrm{om}^\bullet(\mathcal{L},\mathcal{K}^\bullet)\cong\operatorname{Cone}
+(\mathcal{H}\mathrm{om}^\bullet(\mathcal{L},\mathcal{G}^\bullet)\to\mathcal{H}\mathrm{om}^\bullet(\mathcal{L},\mathcal{I}^\bullet))$ is acyclic, which implies the result.
+Indeed, the object $\mathcal{L}$ is locally free, so $\mathcal{H}\mathrm{om}(\mathcal{L},-)$ is an exact functor.
+It then follows that $\operatorname{H}^q(\mathcal{H}\mathrm{om}(\mathcal{L},\mathcal{K}^\bullet))=0$ for all $q$.
+\item Let $\mathcal{G}^\bullet\to\mathcal{I}^\bullet$ be an injective resolution, and let $\mathcal{K}^\bullet:=\operatorname{Cone}(\mathcal{L}^\bullet\to\mathcal{F}^\bullet)$, which is acyclic and bounded above.
+We consider the double complex $C^{p,q}:=\operatorname{Hom}(\mathcal{K}^{-p},\mathcal{I}^q)$.
+Fix an integer $q$.
+Since $\mathcal{I}^q$ is injective, $\operatorname{Hom}(-,\mathcal{I}^q)$ is exact, so $\operatorname{Hom}(\mathcal{K}^\bullet,\mathcal{I}^q)$ is acyclic.
+Since $\mathcal{K}^\bullet$ is bounded above, the double complex $C^{\bullet,\bullet}$ is also bounded left and below. 
+By the acyclic assembly lemma (\cite[Lemma 2.7.3]{Wei94}), the total complex $\operatorname{Tot}C^{\bullet,\bullet}$ is acyclic.
+Since $\operatorname{Tot}C^{\bullet,\bullet}[1]$ is the mapping cone of $\operatorname{Hom}^\bullet(\mathcal{F}^\bullet,\mathcal{I}^\bullet)\to\operatorname{Hom}^\bullet(\mathcal{L}^\bullet,\mathcal{I}^\bullet)$, its acyclicity means this map is a quasi-isomorphism.
+Taking $\mathrm{H}^m$ gives $\operatorname{Ext}^m(\mathcal{F}^\bullet,\mathcal{G}^\bullet)\cong\operatorname{Ext}^m(\mathcal{L}^\bullet,\mathcal{G}^\bullet)$.
+\end{enumerate}
+\end{proof}
+
+We will end this section by the following key proposition.
+
+\begin{proposition}\label{Prop_SheafExtToHom}
+Fix a natural number $m$.
+Suppose $X=(\mathcal{A},\mathcal{O},s)=(\operatorname{qgr}(A),\pi(A),(1))$ where $A$ is an $\mathbb{N}$-graded ring.
+Suppose $X=(\mathcal{A},\mathcal{O},s)$ is an ample triple of cohomological dimension $d$, and satisfies (SV${}_q$) for all positive integer $q$.
+Let $\mathcal{F}^\bullet,\mathcal{G}^\bullet$ be bounded complexes in $\mathcal{A}$, such that a locally free bounded above resolution $\mathcal{L}^\bullet\to\mathcal{F}^\bullet$ exists, then for every sufficiently large integer $t$, there exists an isomorphism of $\kk$-vector spaces
+\begin{equation*}
+\mathrm{H}^m(\mathrm{Hom}(\mathcal{L}^\bullet,\mathcal{G}^\bullet(t)))\cong\mathrm{Ext}^m(\mathcal{F}^\bullet,\mathcal{G}^\bullet(t)).
+\end{equation*}
+\end{proposition}
+\begin{proof}
+Choose an injective resolution $\epsilon:G^\bullet\to\mathcal{I}^\bullet$.
+There are double complexes of abelian groups ${}^{\mathrm{I}}C^{p,q}=\operatorname{Hom}_{\mathcal{A}}(\mathcal{L}^{-p},\mathcal{G}^q(t))$ and ${}^{\mathrm{II}}C^{p,q}=\operatorname{Hom}_{\mathcal{A}}(\mathcal{L}^{-p},\mathcal{I}^q(t))$, with total complexes $\operatorname{Tot}({}^{\mathrm{I}}C)=\operatorname{Hom}^{\bullet}(\mathcal{L}^\bullet,\mathcal{G}^\bullet(t))$ and $\operatorname{Tot}(^{\mathrm{II}}C)=\operatorname{Hom}_{\mathcal{A}}^{\bullet}(\mathcal{L}^\bullet,\mathcal{I}^\bullet(t))$ and $\mathrm{H}^m(\operatorname{Tot}(^{\mathrm{II}}C))=\operatorname{Ext}^m_{\mathcal{A}}(\mathcal{L}^\bullet,\mathcal{G}^\bullet(t))$, where the last equality is by Lemma~\ref{Lemma_ResolveFirstTerm}.
+The resolution $\epsilon$ induces a map of double complexes $\epsilon^{\bullet,\bullet}:{}^{\mathrm{I}}C^{\bullet,\bullet}\to{}^{\mathrm{II}}C^{\bullet,\bullet}$.
+There are spectral sequences
+\begin{equation*}
+{}^{\mathrm{I}}E_1^{p,q}=\mathrm{H}^q(\operatorname{Hom}(\mathcal{L}^{-p},\mathcal{G}^\bullet(t)))\Longrightarrow_p\mathrm{H}^{p+q}(\operatorname{Hom}^{\bullet}(\mathcal{L}^\bullet,\mathcal{G}^\bullet(t)))
+\end{equation*}
+and
+\begin{equation*}
+{}^{\mathrm{II}}E_1^{p,q}=\mathrm{H}^q(\operatorname{Hom}_{\mathcal{A}}(\mathcal{L}^{-p},\mathcal{I}^\bullet(t)))\Longrightarrow_p\operatorname{Ext}^{p+q}_{\mathcal{A}}(\mathcal{F}^\bullet,\mathcal{G}^\bullet(t))
+\end{equation*}
+induced by the double complexes, and the map $\epsilon^{\bullet,\bullet}$ induces a canonical map $\epsilon^{p,q}_1:^{\mathrm{I}}E_1^{p,q}\to^{\mathrm{II}}E_1^{p,q}$.
+Notice that this canonical map $\epsilon^{p,q}_1$ is exactly the canonical morphism
+\begin{equation*}
+\eta^{p,q}:\mathrm{H}^q(\operatorname{Hom}(\mathcal{L}^{-p},\mathcal{G}^\bullet(t)))\to\mathrm{H}^q(\operatorname{Hom}_{\mathcal{A}}(\mathcal{L}^{-p},\mathcal{I}^\bullet(t)))=\mathrm{H}^q(X,\mathcal{H}\mathrm{om}(\mathcal{L}^{-p},\mathcal{G}^\bullet(t))),
+\end{equation*}
+Now suppose
+\begin{equation}\label{Eq_SheafExtToHomBound}
+\begin{split}
+t&\geq\max_{\substack{1\leq u\leq\min(m-\inf(\mathcal{G}^\bullet)+\sup(\mathcal{L}^\bullet),d),\\ -\sup(\mathcal{L}^\bullet)\leq s\leq m-u-\inf(\mathcal{G}^\bullet)}}\{N_u(\mathcal{G}^{m-u-s}(b_{s,i}))\},\\
+t&\geq\max_{\substack{2\leq v\leq\min(m-\inf(\mathcal{G}^\bullet)+\sup(\mathcal{L}^\bullet),d)+1,\\ -\sup(\mathcal{L}^\bullet)\leq s\leq m-v-\inf(\mathcal{G}^\bullet)}}\{N_{v-1}(\mathcal{G}^{m-v-s}(b_{s,i}))\},
+\end{split}
+\end{equation}
+then we know by Lemma~\ref{Lemma_SerreVanishing} that $\mathrm{H}^{m-s-j}(X,\mathcal{H}\mathrm{om}(\mathcal{L}^{-s},\mathcal{G}^j(t)))=0$ for all $j<m-s$ and $\mathrm{H}^{m-s-1-j}(X,\allowbreak\mathcal{H}\mathrm{om}(\mathcal{L}^{-s},\mathcal{G}^j(t)))=0$ for all $j<m-s-1$.
+Thus by Lemma~\ref{Lemma_CanonicalIsoOfDerived} (for $C^\bullet=\mathcal{H}\mathrm{om}(\mathcal{L}^{-s},\mathcal{G}^\bullet(t))$, $\Gamma=\operatorname{Hom}(\mathcal{O},-)$, and $n=m-s$),
+\begin{equation}\label{Eq_PushingComparison}
+\begin{aligned}
+{}^{\mathrm I}E_1^{s,m-s-1}
+&\longrightarrow{}^{\mathrm{II}}E_1^{s,m-s-1}
+&&\text{is surjective},\\
+{}^{\mathrm I}E_1^{s,m-s}
+&\longrightarrow{}^{\mathrm{II}}E_1^{s,m-s},&&\text{is an isomorphism, and}\\
+{}^{\mathrm I}E_1^{s,m-s+1}
+&\longrightarrow{}^{\mathrm{II}}E_1^{s,m-s+1}
+&&\text{is injective}.
+\end{aligned}
+\end{equation}
+The spectral sequence construction implies that \eqref{Eq_PushingComparison} holds true at all pages $1\leq r\leq\infty$.
+Hence our conclusion.
+\end{proof}
+
+\begin{remark}
+Proposition~\ref{Prop_SheafExtToHom} recovers \cite[Proposition 2.8]{BDLS26} and \cite[Proposition 2.4]{S00}, see Example~\ref{Example_CommSerreVBound}.
+However, we use slightly different bound for indices, largely due to writing reasons.
+This different presentation does not affect the final result, since for the non-overlapping indices, the modules would be $0$ and do not contribute.
+\end{remark}
+
+\section{The computation of \texorpdfstring{$\operatorname{Ext}$}{Ext} groups over noncommutative projective schemes}
+
+Throughout this section, $A$ will be a right Noetherian connected $\mathbb{N}$-graded algebra unless specified otherwise.
+
+\subsection{Local cohomology, condition \texorpdfstring{$\chi$}{chi}, and \texorpdfstring{$\operatorname{Ext}$}{Ext} groups over algebras}
+
+We first recall some basic definitions and properties of local cohomology.
+An element $x$ in a graded right $A$-module $M$ is torsion if $xA_{\geq t}=0$ for some $t$.
+We denote $\tau(M)$ the torsion submodule. A module $M$ is called torsion if $\tau(M)=M$.
+It can be shown that $\tau(M)=\operatorname{colim}_{n\to\infty}\operatorname{Hom}(A/A_{\geq n},M)$, via the map induced by $\operatorname{Hom}(A/A_{\geq n},M)\to M$, $f\mapsto f(1)$.
+We write $\Gamma_{\mathfrak{m}}:=\tau$, where $\mathfrak{m}=A_{\geq1}$.
+
+\begin{definition}
+Let $A$ be an $\mathbb{N}$-graded $\kk$-algebra, and let $M$ (resp. $C^\bullet$) be a right $A$-module (resp. complex of right $A$-modules).
+The local cohomology of $M$ (resp. $C^\bullet$) is defined to be
+\begin{equation*}
+\mathrm{H}^i_{\mathfrak{m}}(M):=\operatorname{colim}_{n\to\infty}\operatorname{Ext}_A^i(A/A_{\geq n},M)
+\end{equation*}
+(resp. $\mathrm{H}^i_{\mathfrak{m}}(C^\bullet):=\operatorname{colim}_{n\to\infty}\operatorname{Ext}_A^i(A/A_{\geq n},C^\bullet)$.)
+\end{definition}
+
+There is a four-term exact sequence of right $A$-modules (\cite[(3.12.3), Proposition 7.2]{AZ94})
+\begin{equation}\label{Eq_LESLocalCohomology}
+0\to\mathrm{H}^0_{\mathfrak{m}}(M)\to M\to\Gamma(\pi M)\to\mathrm{H}^1_{\mathfrak{m}}(M)\to0,
+\end{equation}
+associated to the first two terms of local cohomology.
+It is also not difficult to extend the exact sequence~(\ref{Eq_LESLocalCohomology}) to bounded complex $\mathcal{C}^\bullet$.
+In order to compare the middle two terms, we need another finiteness assumption:
+
+\begin{definition}[cf.\ {\cite[Definitions 3.2, 3.7]{AZ94}}]\label{Def_ChiOneCirc}
+Let $A$ be an $\mathbb{N}$-graded $\kk$-algebra and let $M$ be a right graded $A$-module.
+
+We say $\chi_i^\circ(M)$ holds for $M$ if $\operatorname{Ext}^j_A(A_0,M)$ is bounded for all $j\leq i$, i.e.\ vanishes outside a finite range of internal degrees.
+If $\chi_i^\circ(M)$ holds for all finitely generated module $M$, we say that $\chi_i^\circ$ holds for the graded algebra $A$, and if $\chi_i^\circ$ holds for all $i$, we say that $\chi^\circ$ holds for $A$.
+
+We say $\chi_i(M)$ holds for $M$ if for all $d$, $\operatorname{Ext}^j_A(A/A_{\geq n},M)_{\geq d}$ is finitely generated for large integer $n$ for all $j\leq i$.
+If $\chi_i(M)$ holds for all finitely generated module $M$, we say that $\chi_i$ holds for the graded algebra $A$, and if $\chi_i$ holds for all $i$, we say that $\chi$ holds for $A$.
+\end{definition}
+
+\begin{proposition}[{\cite[ Corollary 3.6(3), Proposition 3.8 (1)]{AZ94}}]\label{Proposition_ChiConditionEquivalence}
+Let $A$ be an $\mathbb{N}$-graded $\kk$-algebra and let $M$ be a finitely generated right graded $A$-module.
+\begin{enumerate}
+\item $\chi_i^\circ(M)$ holds if and only if $\mathrm{H}^j_{\mathfrak{m}}(M)$ is right bounded for all $j\leq i$.
+
+In particular, there is an integer $c_j(M)$ such that $(\mathrm{H}^j_{\mathfrak{m}}(M))_n=0$ for $n\geq c_j(M)$.
+\item $\chi_i(M)$ holds if and only if $\chi_i^\circ(M)$ holds, and for every $j\leq i$, every $d$, and every large $n$, $\operatorname{Ext}^j_A(A/A_{\geq n},M)_{\geq d}$ is finitely generated as an $A_0$-module.
+\end{enumerate}
+\end{proposition}
+
+\begin{remark}
+Proposition~\ref{Proposition_ChiConditionEquivalence} implies that $\chi_i$ is stronger than $\chi_i^\circ$.
+It is also known that if $A$ is locally finite, $\chi_i$ is equivalent to $\chi_i^\circ$, and if $A$ is commutative, condition $\chi$ is automatically satisfied.
+It is also mentioned in \cite{AZ94} that there is no example of right Noetherian graded $\kk$-algebra which satisfies $\chi_i^\circ$ but not $\chi_i$, and it appears to be so to the authors' knowledge.
+\end{remark}
+
+%\begin{lemma}\label{Lemma_CohomologyComparison}
+%Given a commutative diagram
+%\begin{center}
+%\begin{tikzcd}
+%0\arrow{r}{}&U\arrow{r}{}&V\arrow{r}{}&W\\
+%0\arrow{u}{}\arrow{r}{}&S\arrow{r}{}\arrow{u}{g}&T\arrow{r}{}\arrow{u}{k}&0\arrow{u}{}\\
+%X\arrow{u}{}\arrow{r}{}&Y\arrow{r}{}\arrow{u}{f}&Z\arrow{r}{}\arrow{u}{h}&0\arrow{u}{}
+%\end{tikzcd}
+%\end{center}
+%in an abelian category, where all rows are exact, and $g\circ f=k\circ h=0$.
+%Then $\frac{\ker g}{\operatorname{im}f}=\frac{\ker k}{\operatorname{im}h}$.
+%\end{lemma}
+%\begin{proof}
+%Omitted.
+%\end{proof}
+
+
+\begin{proposition}\label{Prop_RingExtToHom}
+Fix a natural number $m$.
+Let $A$ be an $\mathbb{N}$-graded connected $\kk$-algebra satisfying $\chi_1^\circ$, and let $C^\bullet,D^\bullet$ be bounded complexes of graded $A$-modules, such that $C^\bullet$ admits a graded free resolution $F^\bullet\to C^\bullet$ bounded above with $F^{-p}\cong\bigoplus_{i=1}^{r_p}A(-b_{p,i})$, and $D^q$ is finitely generated for each $q$.
+Let $e$ be an integer satisfying
+\begin{equation}\label{Eq_LocalCohomologyBound}
+%e\geq\max\{c_0(D^{m-s}(b_{s,i})),c_1(D^{m-s}(b_{s,i})):\max\{m-\sup(D^\bullet),\sup(C^\bullet)\}\leq s\leq m-\inf(D^\bullet)\},
+e\geq\max_{-\sup(C^\bullet)\leq s\leq m-\inf(D^\bullet)+1}\{c_0(D^{m-s}(b_{s,i})),c_0(D^{m-s+1}(b_{s,i})),c_1(D^{m-s-1}(b_{s,i})),c_1(D^{m-s}(b_{s,i}))\},
+\end{equation}
+then there is an isomorphism of graded vector spaces
+\begin{equation*}
+(\operatorname{Ext}^m_A(C^\bullet,D^\bullet))_{\geq e}\cong\mathrm{H}^m(\underline{\operatorname{Hom}}_X^\bullet(\pi F^\bullet,\pi D^\bullet))_{\geq e}.
+\end{equation*}
+\end{proposition}
+\begin{proof}
+Write $X=(\mathcal{A},\mathcal{O},s)=(\operatorname{qgr}(A),\pi(A),(1))$.
+There are double complexes of vector spaces ${}^{\mathrm{I}}C^{p,q}=\operatorname{Hom}_A(F^{-p},D^q)$ and ${}^{\mathrm{II}}C^{p,q}=\Gamma(\pi(\operatorname{Hom}_A(F^{-p},D^q)))$, with total complexes $\operatorname{Tot}({}^{\mathrm{I}}C)=\operatorname{Hom}^{\bullet}_A(F^\bullet,D^\bullet)$ and $\operatorname{Tot}(^{\mathrm{II}}C)=\underline{\operatorname{Hom}}_X^\bullet(\pi F^\bullet,\pi D^\bullet)$.
+Apply the exact sequence~\eqref{Eq_LESLocalCohomology} to $\operatorname{Hom}_A(F^{-p},D^q)$, then we have an exact sequence
+\begin{equation*}%\label{Eq_LocalCohomologyHigherComp}
+0\to\mathrm{H}^0_{\mathfrak{m}}(\operatorname{Hom}_A(F^{-p},D^q))\to\operatorname{Hom}_A(F^{-p},D^q)\xrightarrow{\xi^{p,q}}\Gamma(\pi(\operatorname{Hom}_A(F^{-p},D^q)))\to\mathrm{H}^1_{\mathfrak{m}}(\operatorname{Hom}_A(F^{-p},D^q))\to0,
+\end{equation*}
+Equation~\eqref{Eq_LocalCohomologyBound} implies that the canonical morphism $\xi^{p,q}:\operatorname{Hom}_A(F^{-p},D^q)\to\Gamma(\pi(\operatorname{Hom}_A(F^{-p},D^q)))$ satisfies for all elements of degree at least $e$
+\begin{equation}\label{Eq_PushingComparisonLocalCohom}
+\begin{aligned}
+\xi^{p,q}:\operatorname{Hom}_A(F^{-p},D^q)&\to\Gamma(\pi(\operatorname{Hom}_A(F^{-p},D^q)))&&\text{is surjective for }p+q=m-1,\\
+\xi^{p,q}:\operatorname{Hom}_A(F^{-p},D^q)&\to\Gamma(\pi(\operatorname{Hom}_A(F^{-p},D^q)))&&\text{is an isomorphism for $p+q=m$, and}\\
+\xi^{p,q}:\operatorname{Hom}_A(F^{-p},D^q)&\to\Gamma(\pi(\operatorname{Hom}_A(F^{-p},D^q)))&&\text{is injective for }p+q=m+1.
+\end{aligned}
+\end{equation}
+By viewing ${}^{\mathrm{I}}C^{p,q}$ and ${}^{\mathrm{II}}C^{p,q}$ as the $0$-th pages ${}^{\mathrm{I}}E_0$ and ${}^{\mathrm{II}}E_0$ of spectral sequences, one shows that \eqref{Eq_PushingComparisonLocalCohom} holds true at all pages $0\leq r\leq\infty$, as in Proposition~\ref{Prop_SheafExtToHom}.
+Hence the convergence yields our conclusion.
+\end{proof}
+
+Now combining Proposition~\ref{Prop_SheafExtToHom} and Proposition~\ref{Prop_RingExtToHom}, we have
+
+\begin{corollary}\label{Cor_RawResult}
+Fix a natural number $m$.
+Let $A$ be right Noetherian, connected graded $\kk$-algebra, satisfying $\chi_1^\circ$.
+Let $X=(\operatorname{qgr}A,\pi A,(1))$ be ample of cohomological dimension $d$, satisfying $(\mathrm{SV}_q)$ for every positive $q$.
+Let $C^\bullet,D^\bullet$ be bounded complexes of graded $A$-modules, such that $C^\bullet$ admits a graded free resolution $F^\bullet\to C^\bullet$ bounded above with $F^{-p}\cong\bigoplus_{i=1}^{r_p}A(-b_{p,i})$, and $D^q$ is finitely generated for each $q$.
+Assume the following inequalities
+\begin{equation}\label{Eq_BoundInequalities}
+\begin{split}
+e&\geq\max_{\substack{1\leq u\leq\min(m-\inf(D^\bullet)+\sup(F^\bullet),d),\\ -\sup(F^\bullet)\leq s\leq m-u-\inf(D^\bullet)}}\{N_u(\pi D^{m-u-s}(b_{s,i}))\},\\
+e&\geq\max_{\substack{2\leq v\leq\min(m-\inf(D^\bullet)+\sup(F^\bullet),d)+1,\\ -\sup(F^\bullet)\leq s\leq m-v-\inf(D^\bullet)}}\{N_{v-1}(\pi D^{m-v-s}(b_{s,i}))\}\\
+e&\geq\max_{-\sup(C^\bullet)\leq s\leq m-\inf(D^\bullet)+1}\{c_0(D^{m-s}(b_{s,i})),c_0(D^{m-s+1}(b_{s,i})),c_1(D^{m-s-1}(b_{s,i})),c_1(D^{m-s}(b_{s,i}))\},
+\end{split}
+\end{equation}
+then there is an isomorphism of graded vector spaces
+\begin{equation*}
+(\operatorname{Ext}^m_A(C^\bullet,D^\bullet))_{\geq e}\cong\bigoplus_{t\geq e}\operatorname{Ext}^m_X(\pi C^\bullet,\pi D^\bullet(t)).
+\end{equation*}
+\end{corollary}
+
+\subsection{Minimal resolutions and Betti numbers}\label{Sec_MinimalRes}
+
+In this subsection, we assume that $A$ is right Noetherian, finitely generated, and connected.
+
+\begin{definition}[{\cite[Lemma 1.5.2]{BRSSW12}}]
+Let $M$ be a right $A$-module.
+It has a graded free resolution
+\begin{equation*}
+\cdots\longrightarrow F^{-2}\longrightarrow F^{-1}\longrightarrow F^0\longrightarrow M\longrightarrow0.
+\end{equation*}
+We say the resolution is minimal if $\operatorname{im}(F{-i}\to F^{-i+1})\subseteq F^{-i+1}\mathfrak{m}$ for every $i\geq1$, where $\mathfrak{m}=A_{\geq1}$.
+Equivalently, after tensoring with $\kk$, all differentials become zero.
+\end{definition}
+
+\begin{proposition}[{\cite[p. 24, Lemma 1.5.2]{BRSSW12}}]\label{Prop_MinimalResolution}
+Let $A$ be a right Noetherian connected graded algebra and let $M$ be a finitely generated graded right $A$-module\footnote{A finitely generated module is left bounded.}.
+Then $M$ admits a minimal graded free resolution
+\begin{equation*}
+\cdots\longrightarrow F^{-2}\longrightarrow F^{-1}\longrightarrow F^0\longrightarrow M\longrightarrow0,
+\end{equation*}
+unique up to a graded isomorphism, and each $F^{-i}$ is finitely generated.
+
+If $M$ has finite projective dimension, then the minimal resolution is finite.
+\end{proposition}
+
+Proposition~\ref{Prop_MinimalResolution} holds true for bounded complexes as well, by standard homological algebra.
+Suppose $F^\bullet\to C^\bullet$ be a minimal free resolution of a bounded complex $C^\bullet$, then we always have $\sup(F^\bullet)=\sup(C^\bullet)$.
+
+\begin{definition}\label{Def_BettiNum}
+The numbers $\beta_{i,j}(M):=\dim_\kk\operatorname{Tor}^A_i(M,k)_j$ are the graded Betti numbers of $M$.
+Thus for the minimal resolution, $F^{-i}\cong\bigoplus_j A(-j)^{\beta_{i,j}(M)}$.
+\end{definition}
+
+We need to introduce some notations.
+Given a minimal resolution $F^\bullet\to M$, with the presentation $F^{-i}\cong\bigoplus_{j=1}^{r_i}A(-\beta_{i,j})$, we then define $\overline{a}_i(M):=\max_j\{\beta_{i,j}\}$, and $\underline{a}_i(M):=\min_j\{\beta_{i,j}\}$, with the conventions $\overline{a}_i(M)=-\infty$ and $\underline{a}_i(M)=+\infty$ when $F_i=0$\footnote{Here we follow the notations in \cite{S00}.}.
+Namely, $\overline{a}_i(M)$ and $\underline{a}_i(M)$ are respectively the maximal and minimal degrees of a minimal generator of the $i$-th syzygy module of $M$.
+With these notations, we can simplify the inequalities.
+
+\begin{lemma}\label{Lemma_SerreVBound}
+Let $A$ be an $\mathbb{N}$-graded right noetherian, connected $\kk$-algebra, of cohomological dimension $d$.
+Let $M$ be a finitely generated $A$-graded module, then $N_m(\pi(M))$ can be chosen to be $\max_{0\leq k\leq d-m}\{n_0(m+k)+\overline{a}_k(M)\}$.
+\end{lemma}
+\begin{proof}
+Choose the minimal resolution of $M$, then by Equation~\eqref{Eq_RecursiveBound}, following the proof of Lemma~\ref{Lemma_SerreVanishing}
+\begin{equation*}
+\max_{0\le k\le d-m}\{B_k\}=\max_{0\le k\le d-m}\max_{1\le i\le r_k}\{n_0(m+k)+\beta_{k,i}(M)\}\leq\max_{0\le k\le d-m}\{n_0(m+k)+\overline{a}_k(M)\}.
+\end{equation*}
+\end{proof}
+
+\begin{example}\label{Example_CommSerreVBound}
+Consider $A=k[x_0,\cdots,x_n]$ and $M$ being an $A$-module, then the cohomological dimension $d=n$ and
+\begin{equation}\label{Eq_BasicCohomology}
+n_0(m)=\begin{cases}
+-n&m=n,\\
+-\infty&m>0\text{ and }m\neq n.
+\end{cases}
+\end{equation}
+Then by Lemma~\ref{Lemma_SerreVBound}
+\begin{equation*}
+N_m(\pi(M))=\max_{0\le k\le n-m}\{n_0(m+k)+\overline{a}_k(M)\}=\max\{-\infty,\cdots,-\infty,\overline{a}_{n-m}(M)-n\}=\overline{a}_{n-m}(M)-n.
+\end{equation*}
+This result recovers \cite[Lemma 2.1]{S00}.
+Then inequalities~\eqref{Eq_SheafExtToHomBound} can be easily simplified to be
+\begin{equation*}
+\begin{split}
+t&\geq\max_{\substack{1\leq u\leq\min(m-\inf(D^\bullet)+\sup(C^\bullet),d),\\ -\sup(F^\bullet)\leq s\leq m-u-\inf(D^\bullet)}}\{\overline{a}_{n-u}(D^{m-u-s})-n-\underline{a}_s(C^\bullet)\},\\
+t&\geq\max_{\substack{2\leq v\leq\min(m-\inf(D^\bullet)+\sup(C^\bullet),d)+1,\\ -\sup(F^\bullet)\leq s\leq m-v-\inf(D^\bullet)}}\{\overline{a}_{n-v+1}(D^{m-v-s})-n-\underline{a}_s(C^\bullet)\}.
+\end{split}
+\end{equation*}
+where we take $\mathcal{F}^\bullet=\pi(C^\bullet)$ and $\mathcal{G}^\bullet=\pi(D^\bullet)$.
+Therefore we also recover \cite[Proposition 2.8]{BDLS26}.
+\end{example}
+
+For a finitely presented graded algebra and a finitely presented graded right module, one can compute the successive syzygies and hence a minimal free resolution by noncommutative Gröbner-basis methods; see for instance \cite{LaS17}.
+We shall not focus on the actual computation of the Betti numbers, instead, our assumption is that all Betti numbers are easily known.
+
+\subsection{Cohomological dimension, local duality, and Serre Vanishing constant}
+
+In this subsection, we will focus on expressing the necessary constants in terms of Betti numbers, which are generally regarded as computable.
+
+\begin{lemma}
+$n_0(q)=c_{q+1}(A)$ for $q\geq1$, provided both numbers exist.
+\end{lemma}
+\begin{proof}
+There is a canonical isomorphism $\underline{\mathrm{H}}^q(\pi M)\cong\mathrm{H}^{q+1}_{\mathfrak{m}}(M)$ for $q\geq1$ (\cite[Proposition 7.2]{AZ94}), so $\mathrm{H}^q(\pi M(t))\cong\mathrm{H}^{q+1}_{\mathfrak{m}}(M)_t$.
+Then the results follow.
+\end{proof}
+
+For the cohomological dimension, we have
+
+\begin{proposition}
+Let $A$ be right Noetherian, connected graded $\kk$-algebra.
+\begin{enumerate}
+\item The triple $(\operatorname{qgr}A,\pi(A),(1))$ has cohomological dimension no more than the global dimension of $A$ (\cite[Proposition 7.10 (3)]{AZ94}).
+\item The global dimension of $A$ is equal to the projective dimension of $\kk\cong A/A_{\geq1}$, which is the length of the minimal resolution of $\kk_A$ (see for instance \cite[Lemme 3.1, Th\'eor\`eme 3.3]{B05}).
+\end{enumerate}
+\end{proposition}
+
+Therefore it suffices to know the Betti numbers of the trivial module $\kk_A$ to get an upper bound of the cohomological dimension.
+Furthermore, we have
+
+\begin{corollary}
+Let $A$ be right Noetherian, connected graded $\kk$-algebra.
+If the minimal resolution of $\kk_A$ is of finite length, then $\sup\{i\in\mathbb{Z}\mid\mathrm{H}^i_{\mathfrak{m}}(A)\neq0\}<+\infty$.
+\end{corollary}
+\begin{proof}
+By the canonical isomorphism $\underline{\mathrm{H}}^i(\pi M)\cong\mathrm{H}^{i+1}_{\mathfrak{m}}(M)$ for $i\geq1$ (\cite[Proposition 7.2]{AZ94}).
+\end{proof}
+
+The following local duality theorem will be essential to link different constants:
+
+\begin{theorem}\label{Thm_LocalDuality}[{\cite[Theorem 2.3]{J99}, \cite[Theorem 5.1]{vdB97}}]
+Let $A$ be an $\mathbb{N}$-graded right noetherian, connected $\kk$-algebra.
+Suppose an object $C\in D^-(\operatorname{GrMod}(A))$ satisfies $\sup\{i\in\mathbb{Z}\mid\mathrm{H}^i_{\mathfrak{m}}(C)\neq0\}<+\infty$, then there is a natural isomorphism
+\begin{equation*}
+\mathbb{R}\Gamma_{\mathfrak{m}}(C)^\vee\cong\mathbb{R}\operatorname{Hom}_A(C,\mathbb{R}\Gamma_{\mathfrak{m}}(A)^\vee),
+\end{equation*}
+where $(-)^\vee:=\operatorname{Hom}_\kk(-,\kk)$.
+\end{theorem}
+
+\begin{proposition}\label{Proposition_ChiCircConst}
+Let $m$ be a fixed number.
+Let $A$ be an $\mathbb{N}$-graded right noetherian, connected $\kk$-algebra satisfying condition $\chi_1^\circ$, and $\operatorname{proj}A$ has cohomological dimension $d$.
+Let $M$ be a finitely generated $A$-graded module.
+For
+\begin{equation*}
+e\geq\max_{0\leq k\leq d+1-m}\{\overline{a}_k(M)+c_{m+k}(A)\},
+\end{equation*}
+we have $(\mathrm{H}_{\mathfrak{m}}^m(M))_{\geq e}=0$.
+Namely, $c_m(M)=\max_{0\leq k\leq d+1-m}\{\overline{a}_k(M)+c_{m+k}(A)\}$.
+\end{proposition}
+\begin{proof}
+Let $F^\bullet\to M$ be the minimal resolution of $M$, then $\operatorname{Hom}_A(F^{-p},\mathrm{H}_{\mathfrak{m}}^q(A)^\vee)\cong\bigoplus_{j=1}^{r_{p}}\mathrm{H}_{\mathfrak{m}}^q(A)^\vee(\beta_{p,j})$.
+Therefore $\operatorname{Hom}_A(F^{-p},\mathrm{H}_{\mathfrak{m}}^q(A)^\vee)_e=0$ when $e\leq-c_q(A)-\overline{a}_p(M)$, whose subquotient $\operatorname{Ext}_A^p(M,\mathrm{H}_{\mathfrak{m}}^q(A)^\vee)_e$ vanishes under the same assumption.
+There is a spectral sequence with $E_2^{p,-q}:=\operatorname{Ext}_A^p(M,\mathrm{H}_{\mathfrak{m}}^q(A)^\vee)$ converging to $\mathrm{H}^{p-q}(\mathbb{R}\operatorname{Hom}_A(M,\mathbb{R}\Gamma_{\mathfrak{m}}(A)^\vee))$, where by Theorem~\ref{Thm_LocalDuality}, is isomorphic to $\mathrm{H}_{\mathfrak{m}}^{q-p}(M)^\vee$.
+Notice that $\mathrm{H}_{\mathfrak{m}}^q(A)=0$ for $q<0$ and $q>d+1$, so $\mathrm{H}_{\mathfrak{m}}^m(M)^\vee_e=0$ provided $e\leq-\max_{0\leq k\leq d+1-m}\{\overline{a}_k(M)+c_{m+k}(A)\}$.
+Then the desired result follows by taking linear dual.
+\end{proof}
+
+\begin{remark}
+As in Proposition~\ref{Proposition_ChiConditionEquivalence}, $c_m(M)$ is defined to be a number without nonzero element above this degree bound in $\mathrm{H}_{\mathfrak{m}}^m(M)$.
+It need not be the minimal among all such numbers.
+In particular, the inequalities in Proposition~\ref{Proposition_ChiCircConst} are generally not strict.
+Hence later we treat the AS--Gorenstein case separately and we obtain stronger inequalities in Example~\ref{Example_ASG}. 
+\end{remark}
+
+Now all unknown constants are reduced to the Betti numbers and the $\chi_i^\circ$-constants for $A$ (viewed as a right $A$-module).
+
+\begin{lemma}\label{Lemma_SimpleForm}
+The inequalities~\eqref{Eq_BoundInequalities} can be rewritten as
+\begin{equation*}
+\begin{split}
+e&\geq\max_{\substack{-1\leq u\leq\min(m-\inf(D^\bullet)+\sup(C^\bullet),d),\\ -\sup(C^\bullet)\leq s\leq m-u-\inf(D^\bullet)}}\{\max_{0\le k\le d-u}\{c_{u+k+1}(A)+\overline{a}_k(D^{m-u-s})\}-\underline{a}_s(C^\bullet)\},\\
+e&\geq\max_{\substack{0\leq v\leq\min(m-\inf(D^\bullet)+\sup(C^\bullet),d)+1,\\ -\sup(C^\bullet)\leq s\leq m-v-\inf(D^\bullet)}}\{\max_{0\le k\le d-v+1}\{c_{v+k}(A)+\overline{a}_k(D^{m-v-s})\}-\underline{a}_s(C^\bullet)\}.
+\end{split}
+\end{equation*}
+\end{lemma}
+\begin{proof}
+For the Serre vanishing constant $N_m(\mathcal{F})$ (see Lemma~\ref{Lemma_SerreVanishing}), $N_m(\mathcal{F}(t))$ can be replaced by $N_m(\mathcal{F})-t$ by definition.
+Thus the first inequality in \eqref{Eq_BoundInequalities} comes from
+\begin{align*}
+&\max_{\substack{1\leq u\leq\min(m-\inf(D^\bullet)+\sup(C^\bullet),d),\\ -\sup(C^\bullet)\leq s\leq m-u-\inf(D^\bullet)}}\{N_u(\mathcal{G}^{m-u-s}(\beta_{s,i}(C^\bullet)))\}\\
+=&\max_{\substack{1\leq u\leq\min(m-\inf(D^\bullet)+\sup(C^\bullet),d),\\ -\sup(C^\bullet)\leq s\leq m-u-\inf(D^\bullet)}}\{N_u(\mathcal{G}^{m-u-s})-\beta_{s,i}(C^\bullet)\}\\
+\leq&\max_{\substack{1\leq u\leq\min(m-\inf(D^\bullet)+\sup(C^\bullet),d),\\ -\sup(C^\bullet)\leq s\leq m-u-\inf(D^\bullet)}}\{N_u(\mathcal{G}^{m-u-s})-\underline{a}_s(C^\bullet)\}\\
+=&\max_{\substack{1\leq u\leq\min(m-\inf(D^\bullet)+\sup(C^\bullet),d),\\ -\sup(C^\bullet)\leq s\leq m-u-\inf(D^\bullet)}}\{\max_{0\le k\le d-u}\{n_0(u+k)+\overline{a}_k(D^{m-u-s})\}-\underline{a}_s(C^\bullet)\}\\
+=&\max_{\substack{1\leq u\leq\min(m-\inf(D^\bullet)+\sup(C^\bullet),d),\\ -\sup(C^\bullet)\leq s\leq m-u-\inf(D^\bullet)}}\{\max_{0\le k\le d-u}\{c_{u+k+1}(A)+\overline{a}_k(D^{m-u-s})\}-\underline{a}_s(C^\bullet)\}.
+\end{align*}
+All other inequalities can be derived in a similar manner, with the observation that the $\chi_i^\circ$-constant $c_i(M(t))$ (see Proposition~\ref{Proposition_ChiConditionEquivalence}) can be replaced by $c_i(M)-t$ by definition.
+
+Notice that the third inequality in~\eqref{Eq_BoundInequalities} is rearranged as $u=-1,0$ or $v=0,1$ (some $0$-terms are not covered but can be omitted.).
+\end{proof}
+
+In fact, the unknown constants $c_i(A)$ can be expressed in terms of certain Betti numbers as well:
+
+\begin{proposition}\label{Proposition_LocalCohomologyBound}
+Let $A$ be a connected, locally finite, right Noetherian $\mathbb{N}$-graded $\kk$-algebra satisfying condition $\chi^\circ(A_A)$.
+Fix a natural number $m$.
+If $e\geq1-\underline{a}_0(\operatorname{Ext}_A^m(\kk_A,A)^\vee)$, then $\mathrm{H}_{\mathfrak{m}}^m(A)_{\geq e}=0$.
+Consequently, one may choose $c_m(A)=1-\underline{a}_0(\operatorname{Ext}_A^m(\kk,A)^\vee)$.
+\end{proposition}
+\begin{proof}
+Since $A$ is right Noetherian and connected, it is locally finite (see for instance \cite[p.~1593]{SZ97}), hence $\dim_\kk\operatorname{Ext}_A^m(\kk_A,A)_s\leq\sum_{j=1}^{r_m}\dim_\kk A_{s+\beta_{m,j}}<\infty$.
+By Definition~\ref{Def_ChiOneCirc}, $\operatorname{Ext}_A^m(\kk,A)$ is bounded.
+On the other hand, by condition $\chi_m^\circ(A_A)$, there exist integers $a,b$ such that $\operatorname{Ext}_A^m(\kk,A)_s=0$ unless $a\leq s\leq b$.
+Thus $\operatorname{Ext}_A^m(\kk,A)$ is finite dimensional, and so is the right $A$-module $\operatorname{Ext}_A^m(\kk,A)^\vee$.
+
+The right $A$-module $A_{\geq n-1}/A_{\geq n}$ is annihilated by $\mathfrak{m}:=A_{\geq1}$.
+Therefore, as graded right $A$-modules, $A_{\geq n-1}/A_{\geq n}\cong(A/A_{\ge1})(-(n-1))^{\dim_\kk A_{n-1}}\cong\kk(-(n-1))^{\dim_\kk A_{n-1}}$.
+The short exact sequence of graded right $A$-modules $0\to A_{\geq n-1}/A_{\geq n}\to A/A_{\geq n}\to A/A_{\geq n-1}\to0$ induces a long exact sequence
+\begin{equation*}
+\operatorname{Ext}_A^m(A/A_{\ge n-1},A)\to\operatorname{Ext}_A^m(A/A_{\ge n},A)\to\operatorname{Ext}_A^m(A_{\geq n-1}/A_{\ge n},A)\to.
+\end{equation*}
+By linear duality and the definition of Betti numbers, $\operatorname{Ext}_A^m(\kk,A)_{\geq e}=0$.
+By the decomposition $\operatorname{Ext}_A^m(A_{\geq n-1}/A_{\geq n},A)\cong\operatorname{Ext}_A^m(\kk,A)(n-1)^{\oplus\dim_{\kk}A_{n-1}}$, which also vanishes in degrees at least $e$.
+Induction then gives $\operatorname{Ext}_A^m(A/A_{\geq n},A)_{\geq e}=0$ for all positive integer $n$.
+Taking the direct limit $\mathrm{H}_{\mathfrak{m}}^m(A)=\varinjlim_n\operatorname{Ext}_A^m(A/A_{\geq n},A)$,
+we obtain $\mathrm{H}_{\mathfrak{m}}^m(A)_{\geq e}=0$.
+\end{proof}
+
+\begin{remark}
+It is necessary to state our principle for computability that we use throughout the paper.
+Taking injective resolutions is regarded as computationally inaccessible, while taking minimal resolution is computable.
+Therefore, we would view computing $\operatorname{Ext}$ groups over a ring accessible, but not yet global $\operatorname{Ext}$ groups over a (noncommutative) projective scheme.
+\end{remark}
+
+\subsection{Main result and the algorithm}
+
+We now present our main result in this section.
+As mentioned in Section~\ref{Sec_Intro}, the key idea is to take the ring-theoretic $\operatorname{Ext}$ of an appropriate truncation.
+
+\begin{theorem}\label{Thm_Main}
+Let $A$ be right Noetherian, connected graded $\kk$-algebra, satisfying condition $\chi_1^\circ$, and $X=\operatorname{proj}A$ has cohomological dimension $d$.
+Let $C^\bullet,D^\bullet$ be bounded complexes of finitely generated graded $A$-modules.
+Assume the following inequality holds:
+\begin{equation}\label{Eq_AlgRaw}
+\begin{split}
+r&\geq\max_{\substack{-1\leq u\leq\min(m-\inf(D^\bullet)+\sup(C^\bullet),d),\\ -\sup(C^\bullet)\leq s\leq m-u-\inf(D^\bullet)}}\{\max_{0\le k\le d-u}\{c_{u+k+1}(A)+\overline{a}_k(D^{m-u-s})\}\},\\
+r&\geq\max_{\substack{0\leq v\leq\min(m-\inf(D^\bullet)+\sup(C^\bullet),d)+1,\\ -\sup(C^\bullet)\leq s\leq m-v-\inf(D^\bullet)}}\{\max_{0\le k\le d-v+1}\{c_{v+k}(A)+\overline{a}_k(D^{m-v-s})\}\}.
+\end{split}
+\end{equation}
+Then there is an isomorphism of graded $\kk$-vector spaces
+\begin{equation*}
+(\operatorname{Ext}^m_A(C^\bullet_{\geq r},D^\bullet))_{\geq0}\cong\bigoplus_{t\geq0}\operatorname{Ext}^m_X(\pi C^\bullet,\pi D^\bullet(t)).
+\end{equation*}
+In the case when $A$ satisfies $\chi^\circ(A)$, inequalities~\eqref{Eq_AlgRaw} can be written as
+\begin{equation}\label{Eq_AlgDC}
+\begin{split}
+r&\geq\max_{\substack{-1\leq u\leq\min(m-\inf(D^\bullet)+\sup(C^\bullet),d),\\ -\sup(C^\bullet)\leq s\leq m-u-\inf(D^\bullet)}}\{\max_{0\le k\le d-u}\{1-\underline{a}_0(\operatorname{Ext}_A^{u+k+1}(\kk,A)^\vee)+\overline{a}_k(D^{m-u-s})\}\},\\
+r&\geq\max_{\substack{0\leq v\leq\min(m-\inf(D^\bullet)+\sup(C^\bullet),d)+1,\\ -\sup(C^\bullet)\leq s\leq m-v-\inf(D^\bullet)}}\{\max_{0\le k\le d-v+1}\{1-\underline{a}_0(\operatorname{Ext}_A^{v+k}(\kk,A)^\vee)+\overline{a}_k(D^{m-v-s})\}\}.
+\end{split}
+\end{equation}
+The case when $\kk$ is of finite projective dimension will be discussed in Remark~\ref{Rmk_Restriction} and Example~\ref{Example_ASG}.
+\end{theorem}
+\begin{proof}
+First, note that taking truncation gives the same object in $\operatorname{qgr}(A)$, i.e. $\pi(M_{\geq r})\cong\pi(M)$ for any $r\geq0$.
+This can be shown by the short exact sequence $0\to M_{\geq r}\to M\to M/M_{\geq r}\to0$ and the fact that $M/M_{\geq r}$ is torsion.
+It then suffices to show
+\begin{equation*}
+\begin{split}
+0&\geq\max_{\substack{-1\leq u\leq\min(m-\inf(D^\bullet)+\sup(C^\bullet),d),\\ -\sup(C^\bullet)\leq s\leq m-u-\inf(D^\bullet)}}\{\max_{0\le k\le d-u}\{c_{u+k+1}(A)+\overline{a}_k(D^{m-u-s})\}-\underline{a}_s(C^\bullet_{\geq r})\},\\
+0&\geq\max_{\substack{0\leq v\leq\min(m-\inf(D^\bullet)+\sup(C^\bullet),d)+1,\\ -\sup(C^\bullet)\leq s\leq m-v-\inf(D^\bullet)}}\{\max_{0\le k\le d-v+1}\{c_{v+k}(A)+\overline{a}_k(D^{m-v-s})\}-\underline{a}_s(C^\bullet_{\geq r})\}
+\end{split}
+\end{equation*}
+by Corollary~\ref{Cor_RawResult} and Lemma~\ref{Lemma_SimpleForm}.
+
+Let $F^\bullet\to C^\bullet_{\geq r}$ be a minimal free resolution, $F^{-i}\cong\bigoplus_jA(-\beta_{i,j})$, then $\beta_{i,j}\geq r$ for every $i,j$, since the differentials in the resolution $F^\bullet$ can be represented by matrices in $A$ (see \cite[Lemma 1.5.5]{BRSSW12}).
+
+The second part is due to Proposition~\ref{Proposition_LocalCohomologyBound}.
+\end{proof}
+
+\begin{corollary}
+If furthermore $\mathrm{H}^*(C^\bullet)$ is concentrated at $0$ and $\sup(C^\bullet)=\sup(D^\bullet)=0$, then the isomorphism
+\begin{equation*}
+(\operatorname{Ext}^m_A(C^\bullet_{\geq r},D^\bullet))_{\geq0}\cong\bigoplus_{t\geq0}\operatorname{Ext}^m_X(\pi C^\bullet,\pi D^\bullet(t)).
+\end{equation*}
+can be implied by the following inequalities
+\begin{equation}\label{Eq_AlgRawMod}
+\begin{split}
+r&\geq\max_{\substack{-1\leq u\leq\min(m-\inf(D^\bullet),d),\\ 0\leq s\leq m-u-\inf(D^\bullet)}}\{\max_{0\le k\le d-u}\{c_{u+k+1}(A)+\overline{a}_k(D^{m-u-s})\}-s\},\\
+r&\geq\max_{\substack{0\leq v\leq\min(m-\inf(D^\bullet),d)+1,\\ 0\leq s\leq m-v-\inf(D^\bullet)}}\{\max_{0\le k\le d-v+1}\{c_{v+k}(A)+\overline{a}_k(D^{m-v-s})\}-s\}.
+\end{split}
+\end{equation}
+\end{corollary}
+\begin{proof}
+In this case, the inequality $b_{i,j}\geq r$ can be replaced by a stronger inequality $\beta_{i,j}\geq r+i$.
+Then the statement follows by the same argument in Theorem~\ref{Thm_Main}.
+\end{proof}
+
+\begin{lemma}\label{Lemma_Simplification}
+Inequalities~\eqref{Eq_AlgRaw} follow from
+\begin{equation*}
+r\geq\max_{\substack{0\leq i\leq d+1\\
+\inf(D^\bullet)\leq j\leq\min(m+1+\sup(C^\bullet),\sup(D^\bullet))}}
+\{\overline{a}_i(D^j)\}+\max_{0\le i\leq d+1}\{c_{i}(A)\}
+\end{equation*}
+and inequalities~\eqref{Eq_AlgDC} follow from
+\begin{equation*}
+r\geq\max_{\substack{0\leq i\leq d+1\\
+\inf(D^\bullet)\leq j\leq\min(m+1+\sup(C^\bullet),\sup(D^\bullet))}}
+\{\overline{a}_i(D^j)\}+1-\min_{0\le i\leq d+1}\{\underline{a}_0(\operatorname{Ext}_A^i(\kk,A)^\vee)\}.
+\end{equation*}
+\end{lemma}
+
+We now have the following algorithm:
+
+\begin{algorithm}[H]
+  \caption{\!\!\textbf{.} \texttt{RHom(F,G)} for $A$ satisfying $\chi^\circ(A)$
+  }\label{Alg_RHomDC}
+  %  \xra{\simeq}
+  \begin{algorithmic}[1]
+    \smallskip
+    \Require two bounded complexes of finitely generated graded modules $C$ and $D$ over $A$ such that $\sup(C) = \sup(D) = 0$, representing complexes $\mathcal{F}$ and $\mathcal{G}$ in $\operatorname{qgr}(A)$
+    %\hfill\hfill
+    %\linebreak
+             
+    \Ensure a complex of $\kk$-vector spaces whose $m^{\text{th}}$ cohomology is $\operatorname{Ext}^m_X(\mathcal{F}, \mathcal{G})$.
+    \State $ExtkA :=$ complex whose formal cohomology group is $\operatorname{Ext}_A^i(\kk,A)$
+    \State $T := +\infty$
+    \ForAll { $0 \le i \le 1+$ cohomological dimension of $\operatorname{proj}A$ }
+      \State $d := $ lowest degree of a generator of $\operatorname{Hom}_\kk(\mathrm{H}^i(ExtkA),\kk)$
+      \State $T = \min\{T\,,\, d\}$
+    \EndFor
+    \State $r := -\infty$ 
+    \ForAll { $\inf(D) \le j \le 0$ }
+      \State $F :=$ minimal free resolution of $D^j$
+      \ForAll { $0 \le i \le \text{cohomological dimension}(\operatorname{proj}A)+1$ }
+        \State $d := $ highest degree of a generator of $F_i$
+        \State $r \,= \max\{r \,, \; d \}$
+      \EndFor
+    \EndFor
+    \State $C' :=$ minimal free resolution of the truncation $C_{\ge r-T+1}$
+    \State \Return $\operatorname{Hom}_A(C', D)_0$
+  \end{algorithmic}
+\end{algorithm}
+
+\begin{remark}\label{Rmk_Restriction}
+We insist that Algorithm~\ref{Alg_RHomDC} computes $\operatorname{Ext}$ groups when the projective dimension of $\kk$ is infinite.
+\cite[Theorem 3.6]{DW09} shows that if $A$ admits a balanced dualizing complex (a very mild condition), and $\kk_A$ has finite minimal resolution, then $A$ is AS--Gorenstein.
+This is a case that we will discuss in the following example, and a new algorithm only using the AS--Gorenstein information will be provided.
+Consequently, Algorithm~\ref{Alg_RHomDC} will be applied in the cases when $\kk_A$ does not have a finite minimal resolution, for instance see Example~\ref{Example_Nonnormal}.
+\end{remark}
+
+\begin{example}\label{Example_ASG}
+Let $A$ be an AS regular graded ring, of dimension $\delta$ and with AS index $l$.
+Then there is a unique ring automorphism $\phi$ of $A$ such that the complex $A(\phi,-l)[\delta]\in D(\operatorname{GrMod}(A^e))$ is a balanced dualizing complex over $A$ (\cite[Corollary 17.3.14]{Y20}).
+%In this case, the natural isomorphism can be written as
+%\begin{equation*}
+%\mathrm{H}_{\mathfrak{m}}^{-j}(M)^\vee\cong\operatorname{Ext}_A^{j+d}(M,A(\phi,-l)),
+%\end{equation*}
+%which is $\mathrm{H}^t_{\mathfrak{m}}(M)\cong (\operatorname{Ext}^{\delta-t}_A(M,A(\phi,-l)))^\vee$ by substituting $t=-j$ and taking linear dual.
+Consequently, we may take
+\begin{equation*}
+c_{m}(A)=\begin{cases}
+-l+1&m=\delta,\\
+-\infty&m\neq\delta.
+\end{cases}
+\end{equation*}
+Then by Proposition~\ref{Proposition_ChiCircConst}, $c_i(M)=\overline{a}_{\delta-i}(M)-l+1$.
+Substituting these back to inequalities~\eqref{Eq_AlgRaw}, we have
+\begin{equation*}
+\begin{split}
+r&\geq\max_{\substack{-1\leq u\leq\min(m-\inf(D^\bullet)+\sup(C^\bullet),d),\\ -\sup(C^\bullet)\leq s\leq m-u-\inf(D^\bullet)}}
+\{\overline{a}_{\delta-u-1}(D^{m-u-s})\}-l+1,\\
+r&\geq\max_{\substack{0\leq v\leq\min(m-\inf(D^\bullet)+\sup(C^\bullet),d)+1,\\ -\sup(C^\bullet)\leq s\leq m-v-\inf(D^\bullet)}}
+\{\overline{a}_{\delta-v}(D^{m-v-s})\}-l+1.
+\end{split}
+\end{equation*}
+One sufficient condition could be
+\begin{equation}\label{Eq_AlgASG}
+r\geq\max\{\overline{a}_i(D^j)\,:\,\delta-\min(m-\inf(D^\bullet)+\sup(C^\bullet),d)-1\leq i\leq\delta,\inf(D^\bullet)\leq j\leq i+m-\delta+1+\sup(C^\bullet)\}-l+1.
+\end{equation}
+Similarly, inequalities~\eqref{Eq_AlgRawMod} can be written into
+\begin{equation*}
+\begin{split}
+r&\geq\max_{\substack{-1\leq u\leq\min(m-\inf(D^\bullet),d),\\ 0\leq s\leq m-u-\inf(D^\bullet)}}
+\{\overline{a}_{\delta-u-1}(D^{m-u-s})-s\}-l+1\\
+r&\geq\max_{\substack{0\leq v\leq\min(m-\inf(D^\bullet),d)+1,\\ 0\leq s\leq m-v-\inf(D^\bullet)}}
+\{\overline{a}_{\delta-v}(D^{m-v-s})-s\}-l+1
+\end{split}
+\end{equation*}
+and a sufficient condition could be
+\begin{equation}\label{Eq_AlgASGMod}
+r\geq\max\{\overline{a}_i(D^j)-i\,:\,\delta-\min(m-\inf(D^\bullet),d)-1\leq i\leq\delta,\inf(D^\bullet)\leq j\leq i+m-\delta+1\}+\delta-m-l+1
+\end{equation}
+under the assumption that $\mathrm{H}^*(C^\bullet)$ is concentrated at $0$ and $\sup(C^\bullet)=\sup(D^\bullet)=0$.
+
+In particular, when $A=S:=\kk[x_0,\cdots,x_n]$ is the polynomial ring with standard grading, the balanced dualizing complex is $A(-n-1)[n+1]$ (\cite[Example 17.3.16]{Y20}).
+%Then the local duality isomorphism becomes
+%\begin{equation*}
+%\mathrm{H}^t_{\mathfrak{m}}(M)\cong (\operatorname{Ext}^{n+1-t}_A(M,A))^\vee(n+1)
+%\end{equation*}
+%which is exactly the form that used in \cite{S00,BDLS26} (\cite[Subsection 13.4.6]{BS98}).
+In this case, essentially inequality~\eqref{Eq_AlgASG} recovers the main result in \cite{BDLS26} and inequality~\eqref{Eq_AlgASGMod} recovers the main result in \cite{S00}.
+\end{example}
+
+\begin{algorithm}[H]
+  \caption{\!\!\textbf{.} \texttt{RHom(F,G)} for AS--Gorenstein algebra $A$ %$:= \RHom_X(\wC, \wD)$
+  }\label{Alg_RHomASG}
+  %  \xra{\simeq}
+  \begin{algorithmic}[1]
+    \smallskip
+    \Require two bounded complexes of finitely generated graded modules $C$ and $D$ over $A$ such that $\sup(C) = \sup(D) = 0$, representing complexes $\mathcal{F}$ and $\mathcal{G}$ of coherent sheaves on $X=(\operatorname{qgr}(A),\pi(A),(1))$.%\hfill\hfill \linebreak
+             
+    \Ensure  a complex of $\kk$-vector spaces whose $m^{\text{th}}$ cohomology is $\operatorname{Ext}^m_X(\mathcal{F}, \mathcal{G})$.
+    \State $MF :=$ minimal free resolution of $\kk$
+    \If{$\operatorname{length}(MF) = +\infty$}
+      \State \textbf{Exit}: The minimal resolution of $\kk$ is infinite.
+    \EndIf
+    \State $n := \text{length}(MF)$
+    \State $l :=$ lowest degree of $MF_{n}$
+    \State $r := -\infty$
+    \ForAll { $\inf(D) \le j \le 0$ }
+      \State $F :=$ minimal free resolution of $D^j$
+      \ForAll { $0 \le i \le \text{length}(F)$ }
+        \State $d := $ highest degree of a generator of $F_i$
+        \State $r \,= \max\{r \,, \; d - l + 1 \}$
+      \EndFor
+    \EndFor
+    \State $C' :=$ minimal free resolution of the truncation $C_{\ge r}$
+    \State \Return $\operatorname{Hom}_A(C', D)_0$
+  \end{algorithmic}
+\end{algorithm}
+
+\begin{remark}
+The algorithms presented in this section do not check the assumptions.
+For instance, to obtain correct computational results using Algorithm~\ref{Alg_RHomASG}, one needs to check the AS--Gorenstein property \textit{a priori}.
+Otherwise one may not get the correct computations.
+\end{remark}
+
+\section{Examples}\label{Sec_Ex}
+
+To illustrate the applicability of our algorithms, we provide several immediate applications to noncommutative projective geometry.
+
+\begin{example}[Point modules on a quantum projective plane]\label{Example_QuantumPlanePointModules}
+Let $q\in\mathbb{C}^\times$ with $q\neq1$, and let
+\begin{equation*}
+A_q=\mathbb{C}\langle X,Y,Z\rangle/(XY-qYX,\ XZ-ZX,\ YZ-ZY).
+\end{equation*}
+This is a Noetherian Koszul AS-regular algebra of global dimension $3$ and AS index $3$ (for instance \cite[Theorem 1.2 (3), (5), and (8)]{G12}).
+It is the coordinate ring of the noncommutative projective plane.
+We focus on the explicit one-parameter family of point modules supported on the line $Z=0$.
+For further discussion of the point-module geometry of quantum polynomial algebras, see \cite{BDL16}.
+
+For $a\in\mathbb{C}$, let $P_a$ be the graded right $A_q$-module with basis $e_0,e_1,\ldots$ and action $e_mX=e_{m+1}$, $e_mY=aq^m e_{m+1}$, and $e_mZ=0$.
+Equivalently, $P_a=A_q/((Y-aX)A_q+ZA_q)$.
+Its minimal free resolution is
+\begin{equation*}
+0\longrightarrow A_q(-2)\xrightarrow{\left(\begin{smallmatrix}Z\\-(Y-aX)\end{smallmatrix}\right)}A_q(-1)^2\xrightarrow{(Y-aX,Z)}A_q\longrightarrow P_a\longrightarrow0.
+\end{equation*}
+The composition vanishes because $Z$ is central. Exactness follows by reducing modulo $Z$ and using that $A_q/(Z)$ is a domain, together with the regularity of $Z$.
+
+We apply Algorithm~\ref{Alg_RHomASG} to compute $\operatorname{Ext}^*_{X_q}(\pi P_a,\pi P_b(t))$ for $t\geq0$.
+The largest generator degree in the resolution of $P_b(t)$ is $2-t$, giving the cutoff
+\begin{equation*}
+r=(2-t)-3+1=-t.
+\end{equation*}
+Since $P_a$ is concentrated in nonnegative internal degrees, $(P_a)_{\geq r}=P_a$ for $t\geq0$.
+
+Thus it suffices to compute $\operatorname{Hom}_{A_q}^\bullet(F_\bullet(P_a),P_b(t))_0$.
+Identifying its terms with $\mathbb{C},\mathbb{C}^2,\mathbb{C}$, the differentials are $\delta^0(\lambda)=((bq^t-a)\lambda,0)$, $\delta^1(u,v)=-(bq^{t+1}-a)v$ respectively.
+Write $\epsilon_0:=\mathbf{1}_{\{a=q^t b\}}$ and $\epsilon_2:=\mathbf{1}_{\{a=q^{t+1}b\}}$, then $\operatorname{rank}\delta^0=1-\epsilon_0,\operatorname{rank}\delta^1=1-\epsilon_2$.
+Consequently,
+\begin{equation*}
+(\dim\operatorname{Ext}^0,
+\dim\operatorname{Ext}^1,
+\dim\operatorname{Ext}^2)=(\epsilon_0,\epsilon_0+\epsilon_2,\epsilon_2).
+\end{equation*}
+All higher Ext groups vanish because the chosen resolution of $P_a$ has length $2$.
+In particular,
+\begin{align*}
+\operatorname{Hom}_{X_q}(\pi P_a,\pi P_b(t))\ne0&\iff a=q^t b,\\
+\operatorname{Ext}^2_{X_q}(\pi P_a,\pi P_b(t))\ne0&\iff a=q^{t+1}b.
+\end{align*}
+Thus the support of $\operatorname{Ext}^1$ is the union of these two loci.
+When $q\ne1$, they intersect precisely at $a=b=0$.
+At this intersection the dimensions are $(1,2,1)$, whereas away from the intersection each nonzero group has dimension one.
+\end{example}
+
+\begin{example}[A nonnormal quotient with a balanced dualizing complex]\label{Example_Nonnormal}
+Let $\kk=\mathbb{C}$, and consider the four-variable skew-polynomial ring
+\begin{equation*}
+S=\kk_{-1}[x,y,z,w]=\frac{\kk\langle x,y,z,w\rangle}{xy+yx,xz+zx,xw+wx,yz+zy,yw+wy,zw+wz}.
+\end{equation*}
+Then $S$ is a Noetherian connected graded AS-regular algebra.
+
+Let $B=S/(xy,xz)$.
+Since the generators anticommute in $S$, the relations in $B$ include $xy=yx=xz=zx=0$, while the remaining pairs of distinct generators anticommute.
+A PBW basis of $B$ (in the sense of \cite[\S~5.1]{P70}) is $\{w^d z^c y^b:b,c,d\geq 0\}\bigcup\{w^d x^a:a\geq 1,\ d\geq 0\}$ with respect to the monomial order $w<z<y<x$.
+Consequently, the Hilbert series is $H_B(t)=\frac{1}{(1-t)^3}+\frac{1}{(1-t)^2}-\frac{1}{1-t}$, and $\operatorname{GKdim}B=3$.
+
+Consider the quotient algebras $R=B/(x)\cong\kk_{-1}[y,z,w]$, $T=B/(y,z)\cong\kk_{-1}[x,w]$, and $D=B/(x,y,z)\cong\kk[w]$.
+The natural maps $R\to D$ and $T\to D$ give a fiber product description $B\cong R\times_D T$ in the category $\operatorname{GrAlg}(\kk)$.
+Thus $B$ is an algebraic model of gluing a quantum projective plane and a quantum projective line along a point.
+
+It is useful to observe that $B$ is \emph{not} AS--Gorenstein.
+Consider the exact sequence of graded $B$-modules
+\begin{equation*}
+0\to B\xrightarrow{f}R\oplus T\xrightarrow{g}D\to0,
+\end{equation*}
+where the map $g$ is the difference of the quotient maps.
+The quantum polynomial rings $R$, $T$, and $D$ have local cohomology concentrated in degrees $3$, $2$, and $1$, respectively.
+In particular, $\mathrm{H}^1_{\mathfrak{m}}(R\oplus T)=0$, $\mathrm{H}^1_{\mathfrak{m}}(D)\ne0$, where $\mathfrak{m}=B_{\geq1}$.
+The associated long exact sequence in local cohomology therefore gives $H^1_{\mathfrak{m}}(D)\hookrightarrow H^2_{\mathfrak{m}}(B)$, so $H^2_{\mathfrak{m}}(B)\ne0$.
+Since $\operatorname{GKdim}B=3$, the algebra $B$ is not AS--Gorenstein.
+
+We now verify that Algorithm~\ref{Alg_RHomDC} can be applied:
+\begin{enumerate}
+\item The central subalgebra $C=\kk[x^2,y^2,z^2,w^2]/(x^2y^2,x^2z^2)\subseteq B$ has the property that $B$ is a finite $C$-module, generated by $\{w^\epsilon z^\delta y^\eta:\epsilon,\delta,\eta\in\{0,1\}\}\bigcup\{x,wx\}$.
+It follows that $B$ is Noetherian and PI.
+By \cite[Theorem~5.13]{YZ99}, $B$ has a balanced dualizing complex, so $B$ satisfies condition $\chi$ and $\chi^\circ$.
+\item The central algebra $C$ has Krull dimension $3$, so $\operatorname{proj}C$ has dimension $2$.
+Thus the cohomological dimension of $\operatorname{proj}B$ is $2$ since $B$ is a finite algebra over $C$.
+\item The PBW basis implies that $B$ is Koszul (\cite[Theorem~5.3]{P70}) and so its minimal resolution of $\kk_B$ is linear and so $a_i^B(k)=i$.
+\end{enumerate}
+It is then straightforward to find that $\operatorname{Ext}_B^0(\kk,B)=0,\operatorname{Ext}_B^1(\kk,B)=0,\operatorname{Ext}_B^2(\kk,B)\cong\kk(1),$ and $\operatorname{Ext}_B^3(\kk,B)\cong\kk(2)^2$ using the Koszul resolution.
+
+For $a\in\kk$, define the graded right $B$-module $P_a=B/(xB+zB+(w-ay)B)$.
+It has basis $e_0,e_1,\ldots$, with action $e_ny=e_{n+1}$, $e_nw=(-1)^n a e_{n+1}$, and $e_nx=e_nz=0$.
+In particular, $P_0=P_y$.
+We compute $\operatorname{Ext}^i_{X_B}(\pi P_a,\pi P_b(t))$ for arbitrary $a,b\in\kk$ and $t\in\mathbb{Z}$.
+
+The algebra $B$ has a quadratic Gr\"obner basis and is Koszul.
+%Write $l_a=w-ay$.
+The first two terms of the minimal graded free resolution of $P_a$ are $F_0=B$, $F_1=B(-1)^3$ and $d_1:F_1\to F_0$ by $e_x\mapsto x$, $e_z\mapsto z$ and $e_l\mapsto w-ay$.
+Let $E$ be the vector space $\operatorname{span}_\kk\{w^rx^s:r\geq0,s\geq1\}$, then we have a decomposition of vector spaces $B=R\oplus E$.
+With this decomposition, one can show that $\ker d_1$ is generated by $5$ elements $e_xy,e_xz,e_zx,e_xw+e_lx$, and $e_zw+e_lz-ae_zy$.
+Thus $F_2\cong B(-2)^5$ with generators $h_1,\ldots,h_5$.
+A similar calculation shows that $\ker d_2$ is generated by the following eight degree-three syzygies $h_1x,h_2x,h_1z+h_2y,h_1w+h_4y,h_2w+h_4z,h_3y,h_3z$, and $h_3w+h_5x$ and so $F_3\cong B(-3)^8$.
+
+Since the cohomological dimension of $\operatorname{proj}B$ is $2$, the cutoff in Algorithm~\ref{Alg_RHomDC} is
+\begin{equation*}
+r=\max_{0\leq i\leq3}\{\overline{a}_i(P_b(t))\}-\min_{0\leq i\leq3}\{\underline{a}_0(\operatorname{Ext}_B^i(\kk,B)^\vee)\}+1=3-t.
+\end{equation*}
+If $t\geq3$, then $(P_a)_{\geq r}=P_a$, so it suffices to find the cohomology of the complex $\operatorname{Hom}_B(F_\bullet(P_a),P_b(t))_0$.
+For $t<3$, the isomorphism $(P_a)_{\geq n}\cong P_{(-1)^n a}(-n)$ helps reduce the computation to the cohomology for $t\geq3$.
+
+Now we assume $t\geq3$.
+Using the basis of $P_b$, $\operatorname{Hom}_B(B,P_b(t))_0\cong(P_b(t))_0=(P_b)_t$, so the complex for the computation is
+\begin{equation*}
+\kk\xrightarrow{\delta^0}\kk^3\xrightarrow{\delta^1}\kk^5\xrightarrow{\delta^2}\kk^8.
+\end{equation*}
+By definition, the first differential is $\delta^0(c)=(0,0,((-1)^tb-a)c)$, and hence $\operatorname{rank}\delta^0=
+\begin{cases}0,&a=(-1)^tb,\\ 1,&a\ne(-1)^tb.\end{cases}$
+Similarly, for $(u_1,u_2,u_3)\in\kk^3$, the second differential is $\delta^1(u_1,u_2,u_3)=(u_1,0,0,-(-1)^tbu_1,-(a+(-1)^tb)u_2)$ and $\operatorname{rank}\delta^1=1+\mathbf{1}_{\{a\ne-(-1)^tb\}}$.
+And for $(v_1,v_2,v_3,v_4,v_5)\in\kk^5$, the third differential is $\delta^2(v_1,v_2,v_3,v_4,v_5)=(0,0,v_2,(-1)^tbv_1+v_4,(-1)^tb v_2,v_3,0,(-1)^tbv_3)$, so $\operatorname{rank}\delta^2=3$.
+Taking cohomology we obtain
+\begin{align*}
+\dim\operatorname{Ext}^0_{X_B}(\pi P_a,\pi P_b(t))
+&=\mathbf{1}_{\{a=(-1)^tb\}},\\
+\dim\operatorname{Ext}^1_{X_B}(\pi P_a,\pi P_b(t))
+&=\mathbf{1}_{\{a=(-1)^tb\}}+\mathbf{1}_{\{a=-(-1)^tb\}},\\
+\dim\operatorname{Ext}^2_{X_B}(\pi P_a,\pi P_b(t))
+&=\mathbf{1}_{\{a=-(-1)^tb\}},
+\end{align*}
+and $\operatorname{Ext}^i_{X_B}(\pi P_a,\pi P_b(t))=0$ for $i\geq3$ by the support of $P_a$ and $P_b$.
+In particular, these Ext groups vanish in all degrees whenever $a^2\ne b^2$.
+\end{example}
+
+\begin{example}[Cohomology of a quantum hypersurface]\label{Example_Hypersurface}
+Let $S=\kk_q[x_0,\ldots,x_n]$ satisfying $x_ix_j=q_{ij}x_jx_i$ be a quantum polynomial ring, where $q_{ij}\in k^\times$, $q_{ii}=1$, and $q_{ij}q_{ji}=1$.
+Let $f\in S_e$ be a homogeneous normal regular element of degree $e\geq1$, set $A=S/(f)$, and write $X_A=\operatorname{proj}A$ and $X_S=\operatorname{proj}S$.
+We compute the Euler characteristic $\chi(\mathcal{O}_A(v))=\sum_{m\geq0}(-1)^m\dim_\kk\mathrm{H}^m(X_A,\mathcal{O}_A(v))$ using Algorithm~\ref{Alg_RHomASG}.
+
+Let $i:X_A\hookrightarrow X_S$ be the closed immersion induced by $S\twoheadrightarrow A$.
+The pushforward $i_*:\operatorname{qgr}(A)\to\operatorname{qgr}(S)$ gives a derived adjunction
+\begin{equation*}
+\mathbf{R}\operatorname{Hom}_{X_S}(\mathcal{O}_S,i_*\mathcal{O}_A(v))\simeq\mathbf{R}\operatorname{Hom}_{X_A}(\mathbf{L} i^*\mathcal{O}_S,\mathcal{O}_A(v))\simeq\mathbf{R}\operatorname{Hom}_{X_A}(\mathcal{O}_A,\mathcal{O}_A(v)).
+\end{equation*}
+Thus the cohomology of the complex computed by the algorithm over $S$ computes the desired cohomology on $X_A$.
+
+As an $S$-module, $A(v)$ has minimal free resolution
+\begin{equation*}
+0\to S(v-e)\xrightarrow{s\mapsto fs}S(v)\to A(v)\to0.
+\end{equation*}
+Then the cutoff prescribed by the algorithm is $r=\max\{(e-v)-l+1,-v-l+1\}=\max\{e-v-n,-v-n\}=e-v-n$.
+
+Suppose first that $r>0$.
+The module $S_{\geq r}$ is a noncommutative analogue of the stable ideal in the sense of \cite{EK90}\footnote{In fact, the ideal $S_{\geq r}$ should be called strongly stable, which is also known as being Borel fixed in the commutative case}.
+Thus the minimal free resolution of $S_{\geq r}$ has the form $F_i=S(-r-i)^{\beta_i(r)}$, $0\leq i\leq n$, where $\beta_i(r)=\binom{r+i-1}{i}\binom{r+n}{n-i},0\leq i\leq n$.
+A complete argument goes as follows: Denote by $R$ the polynomial ring $\kk[x_0,\cdots,x_n]$.
+Define
+\begin{equation*}
+c(\alpha,\beta):=\prod_{0\le i<j\le n}q_{ij}^{-\alpha_j\beta_i}
+\end{equation*}
+for $\alpha,\beta\in\mathbb{Z}^{n+1}$.
+Then a particular family of maps $\tau_\alpha(x^\beta)=c(\alpha,\beta)x^\beta$ gives $S$ as a twisted algebra of $R$ in the sense of \cite{Z96}, namely, $x*_\tau y=x\tau_\alpha(y)$ for $x\in R_\alpha$.
+In particular, for $i<j$, $\tau_{\varepsilon_i}(x_j)=\left(\prod_{k>j}q_{jk}^{-(\varepsilon_i)_k}\right)x_j=x_j$ and $\tau_{\varepsilon_j}(x_i)=q_{ij}^{-1}x_i$, hence $x_j*_\tau x_i=q_{ij}^{-1}x_ix_j$, which is exactly the defining relation.
+The same construction applies to right ideals as well, and the twist takes a homogeneous free right $R$-module to a free right $S$-module.
+It preserves exactness and minimality: the underlying differentials are unchanged as $\kk$-linear maps, and their homogeneous entries are only rescaled by nonzero scalars.
+Therefore the minimal resolution of $R_{\geq r}$ transfers to the minimal right $S$-free resolution of $S_{\geq r}$, preserving every multidegree and every rank.
+
+Now it suffices to find the cohomology of the finite cochain complex $K_v^\bullet=\operatorname{Hom}_S(F_\bullet,A(v))_0$.
+Since $\operatorname{Hom}_S(S(-r-i),A(v))_0\cong A_{r+i+v}$ and $r=e-v-n$, its terms are $K_v^i\cong A_{e-n+i}^{\,\beta_i(r)}$, $0\leq i\leq n$, which is finite-dimensional.
+Then it suffices to compute the Euler characteristic of this cochain complex of finite-dimensional vector spaces.
+
+The exact sequence $0\to S(-e)\xrightarrow{\cdot f}S\to A\to0$ gives, for $0\leq i\leq n$, $\dim_\kk A_{e-n+i}=\dim_\kk S_{e-n+i}-\dim_\kk S_{i-n}=\binom{e+i}{n}-\binom{i}{n},$ where $S_d=0$ for $d<0$ and $\dim_k S_d=\binom{d+n}{n}$ for $d\geq0$\footnote{We use the convention that $\binom{i}{n}=\frac{i(i-1)\cdots(i-n+1)}{n!}$ when $i<n$.}.
+Therefore $\chi(\mathcal{O}_A(v))=\sum_{i=0}^n(-1)^i\dim_k K_v^i=\sum_{i=0}^n(-1)^i\beta_i(r)\left[\binom{e+i}{n}-\binom{i}{n}\right]$.
+The binomial identities for the Betti numbers of $S_{\geq r}$ give $\sum_{i=0}^n(-1)^i\beta_i(r)\binom{e+i}{n}=\binom{e-r}{n}$ and $\sum_{i=0}^n(-1)^i\beta_i(r)\binom{i}{n}=\binom{-r}{n}$.
+It follows that
+\begin{equation*}
+\chi(\mathcal{O}_A(v))=\binom{e-r}{n}-\binom{-r}{n}=\binom{v+n}{n}-\binom{v-e+n}{n}.
+\end{equation*}
+
+For $r\leq0$, we have $S_{\geq r}=S$ and $F_0=S$, $F_i=0$ for $i>0$; equivalently, $\beta_0(0)=1$ and $\beta_i(0)=0$ for $i>0$.
+It then suffices to find the dimension of the vector space $K_v^0=\operatorname{Hom}_S(S,A(v))_0\cong A_v$.
+Thus $\chi(\mathcal{O}_A(v))=\dim_k A_v=\binom{v+n}{n}-\binom{v-e+n}{n}$ in this case as well.
+
+For a plane cubic, take $n=2$ and $e=3$.
+Then $\chi(\mathcal{O}_A(v))=\binom{v+2}{2}-\binom{v-1}{2}=3v$.
+This is a Riemann-Roch type formula over $X_A$ for the sheaf represented by the right module $A(v)$.
+\end{example}
+
+\begin{example}\label{Example_SklyaninAlg}
+Let $A=A(E,-\tau)$ be a non-degenerate four-dimensional Sklyanin algebra over $\kk=\mathbb{C}$, with associated smooth elliptic quartic $E\subset\mathbb{P}(A_1^*)$ and translation automorphism $p\mapsto p-\tau$ on $E$.
+Its point scheme is $E\cup\Sigma,\Sigma=\{e_0,e_1,e_2,e_3\}$, where $e_0,e_1,e_2,e_3$ are the four additional points.
+The algebra is Koszul AS-regular of global dimension $4$ and has Hilbert series $H_A(t)=(1-t)^{-4}$; see \cite[Introduction, pp.~36--37]{LS93}.
+We denote $X:=\operatorname{proj}A$.
+
+For $s\in E\cup\Sigma$, let $U_s=\{a\in A_1:a(s)=0\}\subseteq A_1$ be the three-dimensional space of linear forms vanishing at $s$.
+The corresponding \emph{right}\footnote{
+Our fundamental convention is the opposite to \cite{LS93}, with the identification $A(E,\tau)^{\mathrm{op}}\cong A(E,-\tau)$, for us it suffices to remember the sign before the translation $\tau$.
+} point module is $P_R(s)=A/(U_sA)$, and we denote $P_R^H(s)=\pi(P_R(s))$.
+For $p,q\in E$, let $\ell_{p,q}$ denote the secant (or tangent, if $p=q$) line through $p$ and $q$.
+Choose linearly independent $u,v\in A_1$ with $\ell_{p,q}=V(u,v):=\{s\in\mathbb{P}(A_1^*):u(s)=v(s)=0\}$.
+The corresponding \emph{right} line module is $L_R(p,q)=A/(uA+vA)$, and $L_R^H(p,q)=\pi L_R(p,q)$.
+Let $\sigma$ be the automorphism of the point scheme given by $\sigma(s)=\begin{cases}s-\tau,&s\in E,\\ s,&s\in\Sigma=\{e_0,e_1,e_2,e_3\}
+\end{cases}$ (\cite[p.~40]{LS93}).
+
+First, fix $p,q\in E$ and $s\in E$, and we compute $\operatorname{Ext}^*_X(L_R^H(p,q),P_R^H(s))$.
+The point module has minimal free resolution
+\begin{equation}
+0\to A(-3)\to A(-2)^3\xrightarrow{\partial_2}A(-1)^3\xrightarrow{\partial_1}A\to P_R(s)\longrightarrow0,
+\end{equation}
+see \cite[Proposition~2.13]{LS93}.
+Hence the cutoff for Algorithm~\ref{Alg_RHomASG} is $r=\max\{\overline{a}_i(P_R(s))\}-l+1=0$.
+The minimal resolution for $(L_R(p,q))_{\geq0}=L_R(p,q)$ is
+\begin{equation}\label{Eq_SklyaninLineRes}
+0\to A(-2)\xrightarrow{\begin{pmatrix}-b\\ a\end{pmatrix}\cdot}A(-1)^2\xrightarrow{\begin{pmatrix}u&v\end{pmatrix}\cdot}A\to L_R(p,q)\longrightarrow0,
+\end{equation}
+where $va-ub=0$, see \cite[Corollary~2.9 (a)]{LS93}.
+Define the syzygy line $\ell^\sharp:=V(a,b)$.
+
+Applying the functor $\operatorname{Hom}_A(-,P_R(s))_0$ we have a cochain complex
+\begin{equation*}
+0\to\kk\xrightarrow{\delta^0}\kk^2\xrightarrow{\delta^1}\kk\to0,
+\end{equation*}
+where $\delta^0(\lambda)=\begin{pmatrix}\lambda u(s)\\ \lambda v(s)\end{pmatrix}$, and $\delta^1(\alpha,\beta)=-\alpha b(\sigma(s))+\beta a(\sigma(s))$.
+The geometric meaning of the two differentials is now completely explicit: The first differential vanishes precisely when $s\in\ell_{p,q}$, while the second differential vanishes precisely when $\sigma(s)\in V(a,b)$.
+
+The following argument is standard in the study of Sklyanin algebras, showing $\ell^\sharp:=V(a,b)=\ell_{p+\tau,q+\tau}$.
+We have $V(a,b)=\mathbb{P}((\kk a+\kk b)^\perp)$.
+By the computation in the proof of \cite[Proposition~4.6]{LS93}, $va\in uA_1$ gives $a(\sigma^{-1}(p))=a(\sigma^{-1}(q))=0$.
+Similarly, $ub\in vA_1$ gives $b(\sigma^{-1}(p))=b(\sigma^{-1}(q))=0$.
+Consequently, when $p\neq q$, $\kk a+\kk b\subseteq U_{\sigma^{-1}(p)}\cap U_{\sigma^{-1}(q)}$.
+Since $a,b$ are linearly independent and $\dim_{\kk}(U_{\sigma^{-1}(p)}\cap U_{\sigma^{-1}(q)})=2$, we obtain $\kk a+\kk b=U_{\sigma^{-1}(p)}\cap U_{\sigma^{-1}(q)}$.
+Therefore we obtain the result.
+
+Therefore
+\begin{equation*}
+(\dim\operatorname{Hom},\dim\operatorname{Ext}^1,\dim\operatorname{Ext}^2)=(1,1,0)\cdot\mathbf{1}_{\{s\in\ell_{p,q}\}}+(0,1,1)\cdot\mathbf{1}_{\{s\in\ell_{p+2\tau,q+2\tau}\}}.
+\end{equation*}
+The first term equality could be seen as an implication of \cite[Remark following Lemma~5.3, p.~74]{LS93}, although written in a different language.
+The author has not found the higher $\operatorname{Ext}$ computations in the literature.
+
+When $s\in\Sigma$, a similar argument shows that the two differentials vanish under the respective conditions: $\delta^0=0$ if and only if $p+q=\omega_i$, and $\delta^1=0$ if and only if $p+q+2\tau=\omega_i$.
+Consequently, the dimensions are $(\dim\operatorname{Hom},\dim\operatorname{Ext}^1,
+\dim\operatorname{Ext}^2)=(1,1,0)\mathbf{1}_{p+q=\omega_i}+(0,1,1)\mathbf{1}_{p+q+2\tau=\omega_i}$.
+See \cite[Remark 1 following Lemma 5.3, p. 74]{LS93} for information about the exceptional points.
+\end{example}
+
+The next example is the most complicated one we provide, in which we will show that the algorithm could (re)prove results about cohomology groups.
+It can be noticed that much of the work consists in finding the minimal resolution, which is a task amenable to computer algebra systems such as \verb|Singular|, or by a large language model.
+
+\begin{example}[The Rees algebra of the first Weyl algebra]\label{Example_ReesWeyl}
+Let $A_1=\mathbb{C}\langle x,y\rangle/(xy-yx-1)$ be the first Weyl algebra with its Bernstein filtration $F_iA_1=\operatorname{span}_{\mathbb{C}}\{x^ay^b:a+b\leq i\}$.
+Its Rees algebra
+\begin{equation*}
+H=\operatorname{Rees}_F(A_1)=\bigoplus_{i\geq0}F_iA_1t^i
+\end{equation*}
+is generated by $X=xt$, $Y=yt$, and $Z=t$, with relations $XZ=ZX$, $YZ=ZY$, $XY-YX=Z^2$.
+It is known that $H$ is a connected graded Noetherian AS-regular algebra of global dimension $3$ and AS-index $3$ (\cite[Proposition~3.1]{BW02}).
+It is also known that $\dim_{\mathbb{C}}H_d=\binom{d+2}{2}$ for $d\geq0$.
+We denote $h_d:=\dim_{\mathbb{C}}H_d$.
+
+For $p\geq1$, let $M_p=x^{p+1}A_1+(xy+p)A_1$, and $M_p^H=X^{p+1}H+(XY+pZ^2)H$, where $M_p^H$ is the homogenized right ideal (see \cite[\S\,5.2]{BW02}).
+We shall apply Algorithm~\ref{Alg_RHomASG} to compute $\mathrm{H}^*(X_H,M_p^H)$, which is a result stated in \cite[Theorem 4.5]{BW02}.
+The relation $xy-yx=1$ gives $x^{p+1}y=(xy+p)x^p$, and homogenization gives the exact sequence of graded right $H$-modules
+\begin{equation*}
+0\to H(-p-2)\xrightarrow{\begin{pmatrix}Y\\-X^p\end{pmatrix}}H(-p-1)\oplus H(-2)\xrightarrow{(X^{p+1},XY+pZ^2)}M_p^H\to0,
+\end{equation*}
+which is a minimal free resolution.
+Therefore the cutoff for $M_p^H(t)$ is
+\begin{equation*}
+r\geq(p+2-t)-3+1=p-t.
+\end{equation*}
+The choice $r=p+2$ is sufficient for all three twists $t=-2,-1,0$.
+Below we carry out the computation for $t=0$.
+
+We have a minimal resolution of the truncation 
+\begin{equation*}
+0\to H(-p-4)^{\binom{p+3}{2}}\xrightarrow{d_2}H(-p-3)^{(p+2)(p+4)}\xrightarrow{d_1}H(-p-2)^{\binom{p+4}{2}}\xrightarrow{\varepsilon}H_{\geq p+2}\to0.
+\end{equation*}
+Even computing the cohomology of this complex in the case of $p=1$ involves matrices of size $135\times50$ and $84\times135$.
+Hence we give an abstract argument by explicitly stating the necessary linear algebra.
+We introduce a basis-dependent specification of its maps.
+
+\begin{enumerate}
+\item Let $\mathcal{B}_r=\{X^aY^bZ^c:a+b+c=r\}$ be the PBW basis of $H_{r}$, whose cardinality is $\binom{r+2}{2}$.
+Write $e_{abc}=X^aY^bZ^c\in H_r,a+b+c=r$.
+Let $F_0=\bigoplus_{e_{abc}\in\mathcal{B}_r}e_{abc}H\cong H(-r)^{\binom{r+2}{2}}$, and $\varepsilon(e_{abc}h)=X^aY^bZ^ch$.
+Since $H$ is generated by degree $1$ elements, $H_r\otimes_{\mathbb{C}}H_{d-r}\twoheadrightarrow H_d$, and hence $\varepsilon$ is surjective.
+\item Let $W_1=\ker(H_r\otimes H_1\xrightarrow{\mu}H_{r+1})$, where $\mu(u\otimes v)=uv$.
+We then claim that $W_1$ generates the kernel of $\varepsilon$, where the vector space is of dimension $\dim W_1=3h_r-h_{r+1}=r(r+2)$.
+Therefore $F_1=W_1H\cong H(-p-3)^{(p+2)(p+4)}$.
+
+In fact, let $V=H_1$, and so $H=T(V)/\langle R_2\rangle$.
+Write $q_d:V^{\otimes d}\to H_d$ for the quotient map, and let $I_d=\ker q_d=\sum_{i=0}^{d-2}V^{\otimes i}\otimes R_2\otimes V^{\otimes(d-i-2)}$.
+Fix $s\geq1$ and consider the surjection $\alpha_{r,s}=q_r\otimes q_s:V^{\otimes r}\otimes V^{\otimes s}\to H_r\otimes H_s$.
+The multiplication map $\mu_{r,s}:H_r\otimes H_s\to H_{r+s}$ satisfies $\mu_{r,s}\alpha_{r,s}=q_{r+s}$, so $\ker\mu_{r,s}=\alpha_{r,s}(I_{r+s})$.
+Being quadratic implies $I_{r+s}=I_r\otimes V^{\otimes s}+V^{\otimes r}\otimes I_s+V^{\otimes(r-1)}\otimes R_2\otimes V^{\otimes(s-1)}$, where the first two summands are annihilated by $\alpha_{r,s}$.
+Thus, we obtain $\ker\mu_{r,s}=\alpha_{r,s}(V^{\otimes(r-1)}\otimes R_2
+\otimes V^{\otimes(s-1)})$.
+Now take $s=1$.
+By definition, $W_1=\ker\mu_{r,1}=(q_r\otimes\operatorname{id}_V)(V^{\otimes(r-1)}\otimes R_2)$.
+Define the map $\rho_s:W_1\otimes H_{s-1}\to H_r\otimes H_s$ by $\rho_s((u\otimes v)\otimes h)=u\otimes vh$.
+A generic element $a\otimes(\sum_j x_j\otimes y_j)\otimes b\in V^{\otimes(r-1)}\otimes R_2\otimes V^{\otimes(s-1)}$ is mapped to $\sum_j q_r(ax_j)\otimes q_s(y_jb)$ by $\alpha_{r,s}$.
+The element $\sum_j q_r(ax_j)\otimes y_j$ belongs to $W_1$, so $\sum_j q_r(ax_j)\otimes q_s(y_jb)$ is exactly $\rho_s((\sum_j q_r(ax_j)\otimes y_j)\otimes q_{s-1}(b))$.
+Thus $\ker\mu_{r,s}=\operatorname{im}\rho_s$ for every fixed $s\geq1$.
+Since $H_r\otimes H=\bigoplus_{s\geq0}H_r\otimes H_s$, and the degree-zero component is an isomorphism, so $\ker\varepsilon=\bigoplus_{s\geq1}\operatorname{im}\rho_s$.
+Equivalently, define a graded map $\rho:W_1\otimes H\to H_r\otimes H,(u\otimes v)\otimes h\to u\otimes vh$.
+Then $\ker\varepsilon=\operatorname{im}\rho$.
+\item Recall that $\mu_{r,1}:H_r\otimes H_1\to H_{r+1}$, $u\otimes v\mapsto uv$, and a PBW basis of $H_r\otimes H_1$, $\{e_{abc}\otimes X,e_{abc}\otimes Y:a+b+c=r\}\cup\{e_{abc}\otimes Z:a+b+c=r\}$.
+With the defining relations of $H$, we obtain $\mu(e_{abc}\otimes X)=X^{a+1}Y^bZ^c-bX^aY^{b-1}Z^{c+2}$, $\mu(e_{abc}\otimes Y)=X^aY^{b+1}Z^c$, and $\mu(e_{abc}\otimes Z)=X^aY^bZ^{c+1}$ respectively.
+Choose the following subset of the \emph{images}: $\mathcal{B}_{r+1}=\{\mu(e_{abc}\otimes Y):a+b+c=r\}\cup\{\mu(e_{a,0,c}\otimes X):a+c=r\}\cup\{\mu(e_{0,0,r}\otimes Z)\}$, they are exactly $\{X^aY^{b+1}Z^c\}\cup\{X^{a+1}Z^c\}\cup\{Z^{r+1}\}$.
+This is a PBW basis of $H_{r+1}$.
+Now express every remaining image in terms of this basis:
+\begin{enumerate}
+\item For $e_{abc}\otimes X$ with $b\geq2$, $\mu(e_{a,b,c}\otimes X)=\mu(e_{a+1,b-1,c}\otimes Y)-b\mu(e_{a,b-2,c+2}\otimes Y)$.
+\item For $e_{a,1,c}\otimes X$ with $a\geq1$, $\mu(e_{a,1,c}\otimes X)=\mu(e_{a+1,0,c}\otimes Y)-\mu(e_{a-1,0,c+2}\otimes X)$.
+\item For $e_{0,1,r-1}\otimes X$, $\mu(e_{0,1,r-1}\otimes X)=\mu(e_{1,0,r-1}\otimes Y)-\mu(e_{0,0,r}\otimes Z)$.
+\item For $e_{a,b,c}\otimes Z$ with $b\geq1$, $\mu(e_{a,b,c}\otimes Z)=\mu(e_{a,b-1,c+1}\otimes Y)$.
+\item For $e_{a,0,c}\otimes Z$ with $a\geq1$, $\mu(e_{a,0,c}\otimes Z)=\mu(e_{a-1,0,c+1}\otimes X)$.
+\end{enumerate}
+These give a basis of $W_1=\ker\mu_{r,1}$
+\begin{equation}\label{Eq_SecondSyzygy}
+\begin{aligned}
+w^X_{a,b,c}=&e_{a,b,c}\otimes X-e_{a+1,b-1,c}\otimes Y+b e_{a,b-2,c+2}\otimes Y,&&b\geq2,\\
+w^X_{a,1,c}=&e_{a,1,c}\otimes X-e_{a+1,0,c}\otimes Y+e_{a-1,0,c+2}\otimes X,&&a\geq1,\\
+w^X_{0,1,r-1}=&e_{0,1,r-1}\otimes X-e_{1,0,r-1}\otimes Y+e_{0,0,r}\otimes Z,\\
+w^Z_{a,b,c}=&e_{a,b,c}\otimes Z-e_{a,b-1,c+1}\otimes Y,&&b\geq1,\\
+w^Z_{a,0,c}=&e_{a,0,c}\otimes Z-e_{a-1,0,c+1}\otimes X,&&a\geq1.
+\end{aligned}
+\end{equation}
+The number of the elements is $\binom{r+1}{2}+\left(\binom{r+2}{2}-1\right)=r(r+2)$, which is $\dim W_1$.
+\item We now have $F_1\cong w^-_{*,*,*}H$, of rank $r(r+2)$.
+The differential is determined by the corresponding syzygies in \eqref{Eq_SecondSyzygy}.
+More explicitly, let the rows be indexed by $(i,j,k)$, for $i+j+k=r$, and the columns by the five families above.
+Then we have the block matrix $d_1=\begin{pmatrix}d_X^{(\geq2)}&d_X^{(1)}&d_X^{(0)}&d_Z^{(\geq1)}&d_Z^{(0)}\end{pmatrix}\in\operatorname{Mat}_{\binom{r+2}{2}\times r(r+2)}(H_1)$, whose entries is as follows:
+\begin{enumerate}
+\item For $b\geq2$, $(d_X^{(\geq2)})^{(i,j,k)}_{(a,b,c)}=\delta^{(i,j,k)}_{(a,b,c)}X-\delta^{(i,j,k)}_{(a+1,b-1,c)}Y+b\delta^{(i,j,k)}_{(a,b-2,c+2)}Y$.
+\item For $a\geq1$, $(d_X^{(1)})^{(i,j,k)}_{(a,1,c)}=\delta^{(i,j,k)}_{(a,1,c)}X-\delta^{(i,j,k)}_{(a+1,0,c)}Y+\delta^{(i,j,k)}_{(a-1,0,c+2)}X$.
+\item The column $d_X^{(0)}$ has entries $(d_X^{(0)})^{(i,j,k)}=\delta^{(i,j,k)}_{(0,1,r-1)}X-\delta^{(i,j,k)}_{(1,0,r-1)}Y+\delta^{(i,j,k)}_{(0,0,r)}Z$.
+\item For $b\geq1$, $(d^{(\geq1)}_Z)^{(i,j,k)}_{(a,b,c)}=\delta^{(i,j,k)}_{(a,b,c)}Z-\delta^{(i,j,k)}_{(a,b-1,c+1)}Y$.
+\item For $a\geq1$, $(d_Z^0)^{(i,j,k)}_{(a,0,c)}=\delta^{(i,j,k)}_{(a,0,c)}Z-\delta^{(i,j,k)}_{(a-1,0,c+1)}X$.
+\end{enumerate}
+\item Recall that $\rho_2:W_1\otimes H_1\to H_r\otimes H_2$ satisfies $\rho_2((u\otimes v)\otimes w)=u\otimes vw$.
+We construct elements of its kernel.
+For every $u\in H_{r-1}$, define three elements of $W_1$:
+\begin{align*}
+A(u)&=uX\otimes Y-uY\otimes X-uZ\otimes Z,\\
+B(u)&=uX\otimes Z-uZ\otimes X,\\
+C(u)&=uY\otimes Z-uZ\otimes Y.
+\end{align*}
+A straightforward calculation shows that they belong to $W_1$.
+Consider $z(u)=A(u)\otimes Z-B(u)\otimes Y+C(u)\otimes X$, then $z(u)\in\ker\rho_2$ for every $u\in H_{r-1}$.
+Take $u=e_{abc}=X^aY^bZ^c$, with $a+b+c=r-1$, we notice in particular $C(e_{abc})=w^Z_{a,b+1,c}$.
+Thus every $z(e_{abc})$ can be written in the given basis of $W_1\otimes H_1$, namely $z(e_{abc})=A(e_{abc})\otimes Z-B(e_{abc})\otimes Y+w^Z_{a,b+1,c}\otimes X$.
+We will show that $\{z(e_{abc})\}_{a+b+c=r-1}$ is a basis of $W_2=\ker\rho_2$.
+First, they are linearly independent because one notices that the coefficient of the last tensor factor $X$ is $w^Z_{a,b+1,c}$.
+We now prove they span $W_2$ by calculating the dimension of $W_2$.
+We have seen in part (2) that $\ker\mu_{r,2}=\operatorname{im}\rho_2$.
+Since multiplication $H_r\otimes H_2\to H_{r+2}$ is surjective, $\operatorname{rank}\rho_2=6\binom{r+2}{2}-\binom{r+4}{2}$.
+The domain of $\rho_2$ has dimension $\dim(W_1\otimes H_1)=3r(r+2)$, therefore $\dim W_2=\dim\ker\rho_2=3r(r+2)-6\binom{r+2}{2}+\binom{r+4}{2}=\binom{r+1}{2}$.
+We then conclude that $\{z(e_{abc}):a+b+c=r-1\}$ is a basis of $W_2$.
+\item By the projective dimension of $H$, we know that $d_2$ is injective.
+This is because there is a short exact sequence $0\to H_{\geq r}\to H\to H/H_{\geq r}\to0$ and $\operatorname{pdim}_HH/H_{\geq r}=3$, hence $\operatorname{pdim}_HH_{\geq r}=2$.
+\item We write out the matrix of $d_2$ under the basis given, where the rows are indexed by the basis \eqref{Eq_SecondSyzygy} of $W_1$; the columns are indexed by $z(e_{abc})$ with $a+b+c=r-1$:
+\begin{equation*}
+d_2=\begin{pmatrix}
+d_2^{(2)}&d_2^{(1,+)}&d_2^{(1,0)}&d_2^{(0,+)}&d_2^{(0,0)}
+\end{pmatrix}\in\operatorname{Mat}_{r(r+2)\times\binom{r+1}{2}}(H_1).
+\end{equation*}
+\begin{enumerate}
+\item For columns $z(e_{abc})$, with $a+b+c=r-1$, and $b\geq2$, $(d_2^{(2)})^{w^X_{i,j,k}}_{z(e_{abc})}=-\delta^{(i,j,k)}_{(a,b+1,c)}Z+\delta^{(i,j,k),}_{(a,b,c+1)}Y$ and $(d_2^{(2)})^{w^Z_{i,j,k}}_{z(e_{abc})}=-\delta^{(i,j,k)}_{(a,b,c+1)}Z-\delta^{(i,j,k)}_{(a+1,b,c)}Y+b\delta^{(i,j,k)}_{(a,b-1,c+2)}Y+\delta^{(i,j,k)}_{(a,b+1,c)}X$, with all other entries equal to $0$.
+\item For columns $z(e_{a,1,c})$, with $a\geq1$, $(d_2^{(1,+)})^{w^X_{i,j,k}}_{z(e_{a,1,c})}=-\delta^{(i,j,k)}_{(a,2,c)}Z$ when $j\geq2$,  $(d_2^{(1,+)})^{w^X_{i,1,k}}_{z(e_{a,1,c})}=\delta^{(i,k)}_{(a,c+1)}Y$ when $i+k=r-1$ and $i\geq1$,  $(d_2^{(1,+)})^{w^Z_{i,j,k}}_{z(e_{a,1,c})}=-\delta^{(i,j,k)}_{(a,1,c+1)}Z-\delta^{(i,j,k)}_{(a+1,1,c)}Y+\delta^{(i,j,k)}_{(a,2,c)}X$ when $i+j+k=r$ and $j\geq1$, $(d_2^{(1,+)})^{w^Z_{i,0,k}}_{z(e_{a,1,c})}=\delta^{(i,k)}_{(a,c+2)}Y$ when $i+k=r$ and $i\geq1$, and all other entries are $0$.
+\item For the column $z(e_{0,1,r-2})$: $(d_2^{(1,0)})^{w^X_{i,j,k}}_{z(e_{0,1,r-2})}=-\delta^{(i,j,k)}_{(0,2,r-2)}Z$ when $i+j+k=r$ and $j\geq2$, $(d_2^{(1,0)})^{w^X_{0,1,r-1}}_{z(e_{0,1,r-2})}=Y$, $(d_2^{(1,0)})^{w^Z_{i,j,k}}_{z(e_{0,1,r-2})}=-\delta^{(i,j,k)}_{(0,1,r-1)}Z-\delta^{(i,j,k)}_{(1,1,r-2)}Y+\delta^{(i,j,k)}_{(0,2,r-2)}X$ when $i+j+k=r$ and $j\geq1$, and all other entries are $0$.
+\item For columns $z(e_{a,0,c})$, with $a\geq1$ and $a+c=r-1$: $(d_2^{(0,+)})^{w^X_{i,1,k}}_{z(e_{a,0,c})}=-\delta^{(i,k)}_{(a,c)}Z$ when $i+k=r-1$, and $i\geq1$,  $(d_2^{(0,+)})^{w^Z_{i,j,k}}_{z(e_{a,0,c})}=\delta^{(i,j,k)}_{(a,1,c)}X$ when $i+j+k=r$ and $j\geq1$,  $(d_2^{(0,+)})^{w^Z_{i,0,k}}_{z(e_{a,0,c})}=-\delta^{(i,k)}_{(a,c+1)}Z-\delta^{(i,k)}_{(a+1,c)}Y$ when $i+k=r$ and $i\geq1$, and all other entries are $0$.
+\item For the column $z(e_{0,0,r-1})$: $(d_2^{(0,0)})^{w^X_{0,1,r-1}}_{z(e_{0,0,r-1})}=-Z$, $(d_2^{(0,0)})^{w^Z_{i,j,k}}_{z(e_{0,0,r-1})}=\delta^{(i,j,k)}_{(0,1,r-1)}X$ when $i+j+k=r$ and $j\geq1$,  $(d_2^{(0,0)})^{w^Z_{i,0,k}}_{z(e_{0,0,r-1})}=-\delta^{(i,k)}_{(1,r-1)}Y$ when $i+k=r$ and $i\geq1$, and all other entries are $0$.
+\end{enumerate}
+\end{enumerate}
+Now apply the functor $\operatorname{Hom}_H(-,M_p^H)_0$ to the resolution above, recall that $\operatorname{Hom}_H(H(-s),M_p^H)_0\cong (M_p^H)_s$, we have a cochain complex
+\begin{equation*}
+0\to(M_p^H)_r^{\oplus\binom{r+2}{2}}\xrightarrow{d^0}(M_p^H)_{r+1}^{\oplus r(r+2)}\xrightarrow{d^1}(M_p^H)_{r+2}^{\oplus\binom{r+1}{2}}\to0
+\end{equation*}
+with $r=p+2$, and $\dim(M_p^H)_r=3+\frac{p(p+3)}{2}$, $\dim(M_p^H)_{r+1}=6+\frac{p(p+5)}{2}$, and $\dim(M_p^H)_{r+2}=10+\frac{p(p+7)}{2}$.
+If we can show that $d^0$ is injective and $d^1$ is surjective, then $\mathrm{H}^0(X_H,M_p^H)=\mathrm{H}^2(X_H,M_p^H)=0$ and $\dim\mathrm{H}^1(X_H,M_p^H)=r(r+2)(6+\frac{p(p+5)}{2})-\binom{r+2}{2}(3+\frac{p(p+3)}{2})-\binom{r+1}{2}(10+\frac{p(p+7)}{2})=p$.
+
+~\par
+
+First we show that $d^0$ is injective.
+Take $\varphi\in\ker d^0$, by definition, $d^0(\varphi)=\varphi\circ d_1$.
+Recall that $F_0$ is freely generated by the formal generators $e_{abc}$ for $a+b+c=r$.
+Since $\varphi$ has degree zero, $\varphi(e_{abc})\in(M_p^H)_r$.
+We have $d_1(w^Z_{a,b,c})=e_{abc}Z-e_{a,b-1,c+1}Y$ for $b\geq1$, and $d_1(w^Z_{a,0,c})=e_{a,0,c}Z-e_{a-1,0,c+1}X$ for $a\geq1$.
+Applying $\varphi$, the condition $\varphi\circ d_1=0$ therefore implies $\varphi(e_{a,b,c})Z=\varphi(e_{a,b-1,c+1})Y$, and $\varphi(e_{a,0,c})Z=\varphi(e_{a-1,0,c+1})X$.
+There is a right $R=\mathbb{C}[Y,Z]$-basis of $M_p^H$:
+\begin{equation*}
+\mathcal{E}=\{X^{p+1+i}:i\geq0\}\cup\{(XY+pZ^2)X^j:0\leq j<p\}.
+\end{equation*}
+It has the following consequence: whenever $f,g\in M_p^H$ satisfy $fZ^n=gY^n$, there exists $t\in M_p^H$ such that $f=tY^n$, and $g=tZ^n$.
+Indeed, expanding $f,g$ in the free $R$-basis, this follows coefficientwise from the coprimality of $Y^n$ and $Z^n$ in $R$.
+The same freeness shows that right multiplication by $Z^n$ is injective on $M_p^H$.
+Fix $a$, and put $n=r-a$.
+Iterating equation $\varphi(e_{a,b,c})Z=\varphi(e_{a,b-1,c+1})Y$, gives $\varphi(e_{a,b,n-b})Z^b=\varphi(e_{a,0,n})Y^b$, for $0\leq b\leq n$.
+In particular, $\varphi(e_{a,n,0})Z^n=\varphi(e_{a,0,n})Y^n$.
+By the consequence of freeness just proved, there is $t_a\in M_p^H$ such that $\varphi(e_{a,n,0})=t_aY^n$ and $\varphi(e_{a,0,n})=t_aZ^n$.
+Substituting the second equality into the iterated equation gives $\varphi(e_{a,b,n-b})Z^b=t_aZ^nY^b=t_aY^bZ^n=(t_aY^bZ^{n-b})Z^b$.
+Cancelling $Z^b$, using its injectivity, yields $\varphi(e_{a,b,n-b})=t_aY^bZ^{n-b}$.
+Thus, for every $a+b+c=r$,
+\begin{equation*}
+\varphi(e_{abc})=t_aY^bZ^c.
+\end{equation*}
+By homogeneity, $t_a\in(M_p^H)_a$.
+Finally, substitute $\varphi(e_{abc})=t_aY^bZ^c$ into $\varphi(e_{a,0,c})Z=\varphi(e_{a-1,0,c+1})X$, with $c=r-a$.
+We obtain $t_aZ^{r-a+1}=t_{a-1}Z^{r-a+1}X=t_{a-1}XZ^{r-a+1}$, where the last equality uses $XZ=ZX$.
+Injectivity of right multiplication by $Z^{r-a+1}$ gives $t_a=t_{a-1}X$, when $1\leq a\leq r$.
+Since every element of the basis $\mathcal{E}$ has positive degree, $(M_p^H)_0=0$.
+Hence $t_0=0$, and the recurrence implies $t_1=\cdots=t_r=0$.
+The equation $\varphi(e_{abc})=t_aY^bZ^c$ now shows that $\varphi(e_{abc})=0$ for every $a+b+c=r$.
+As the $e_{abc}$ freely generate $F_0$, this forces $\varphi=0$.
+We have now proved $\ker d^0=0$, namely, $d^0$ is injective.
+
+Now we show that $d^1$ is surjective.
+Put $r=p+2$.
+Throughout, $(a,b,c)$ denotes a nonnegative triple with $a+b+c=r-1$.
+We construct a full minor of $d^1$, specify all its rows and columns, and compute its determinant.
+Notice that a basis of $(M_p^H)_{r+1}$ is $\{(XY+pZ^2)X^sY^uZ^v\}_{0\leq s\leq p-1, u,v\geq0, u+v=p+1-s}\allowbreak\bigcup\allowbreak\{X^{p+1+t}Y^uZ^v\}_{0\leq t\leq2,u,v\geq0,u+v=2-t}$.
+Consequently, $\dim_{\mathbb{C}}(M_p^H)_{r+1}=\sum_{s=0}^{p-1}(p+2-s)+3+2+1=\frac{p(p+5)}{2}+6$.
+The $Z$-free basis of the complementary subspace in $(M_p^H)_{r+2}$ is $\{(XY+pZ^2)X^sY^{p+2-s}\}_{0\leq s\leq p-1}\allowbreak\bigcup\allowbreak\{X^{s+1}Y^{p+3-s}\}_{p\leq s\leq r}\bigcup\{X^{r+2}\}$.
+Writing $E$ for their span, we have $(M_p^H)_{r+2}=E\oplus (M_p^H)_{r+1}Z$.
+In particular, $\dim_{\mathbb{C}}(M_p^H)_{r+2}=\frac{p(p+7)}2+10$.
+Recall that the columns of $d_2$ are indexed by $z(e_{abc})$, with $a+b+c=r-1$.
+The rows indexed by $w^X_{ijk}$, where $i+j+k=r$ and $j\geq1$, are given by $(d_2)^{w^X_{ijk}}_{z(e_{abc})}=-\delta_{(a,b,c)}^{(i,j-1,k)}Z+\delta_{(a,b,c)}^{(i,j,k-1)}Y$.
+The rows indexed by $w^Z_{ijk}$, where $i+j+k=r$ and $j\geq1$, are $(d_2)^{w^Z_{ijk}}_{z(e_{abc})}=\delta_{(a,b,c)}^{(i,j-1,k)}X-\delta_{(a,b,c)}^{(i,j,k-1)}Z-\delta_{(a,b,c)}^{(i-1,j,k)}Y+(j+1)\delta_{(a,b,c)}^{(i,j+1,k-2)}Y$.
+Finally, the rows indexed by $w^Z_{i,0,k}$, where $i+k=r$ and $i\geq1$, are $(d_2)^{w^Z_{i,0,k}}_{z(e_{abc})}=-\delta_{(a,b,c)}^{(i,0,k-1)}Z-\delta_{(a,b,c)}^{(i-1,0,k)}Y+\delta_{(a,b,c)}^{(i,1,k-2)}Y$.
+%Applying $\operatorname{Hom}_H(-,M_p^H)_0$, a column of $d^1$ is determined by assigning a specified basis element of $(M_p^H)_{r+1}$ to one $W_1$-generator and zero to all other generators.
+We give the entries of all selected columns of $d^1=\operatorname{Hom}_H(d_2,M_p^H)_0$.
+Here for the matrix $d^1$, columns are indexed by the basis elements in \eqref{Eq_SecondSyzygy} and basis elements of $(M_p^H)_{r+1}$, and rows are indexed by $z(e_{abc})$ and basis elements of $(M_p^H)_{r+2}$.
+Before giving the full minor, we give the rows and columns a fixed order.
+There are two families of basis elements of $(M_p^H)_d$: $(XY+pZ^2)X^sY^{d-s-2-v}Z^v$ for $0\leq s\leq p-1$ and $X^{p+1+s}Y^{d-p-1-s-v}Z^v$, where all exponents are nonnegative integers.
+Order the basis elements according to the following priorities:
+\begin{enumerate}
+\item Increasing $v$, the exponent of variable $Z$.
+\item For each fixed $v$, the first family precedes the second family.
+\item Within each family, increasing $s$.
+\end{enumerate}
+Since the rows are indexed by $(\beta,z(e_{abc}))$ where $\beta$ is a basis element, the order of rows are the lexicographical order of $(\beta,a,b,c)$.
+Similarly, the columns are indexed by $(\text{type $X$ or $Z$},\beta,a,b,c)$ where $\beta$ is a basis element, and columns are ordered lexicographically such that $w^X<w^Z$ regardless of the $\beta$ and $(a,b,c)$ indices.
+We make this order since there is a bijection from the basis of $(M_p^H)_{r+1}$ to the $Z$-containing part of the basis of $(M_p^H)_{r+2}$, simply by right multiplication by $Z$.
+The right multiplication of $Z$ preserves this order.
+
+Denote $h=h_{r-1}:=\binom{r+1}{2}$.
+First select every generator $w^X_{ijk}$ for $i+j+k=r$ where $j\geq1$.
+\begin{enumerate}
+\item For the basis element $(XY+pZ^2)X^sY^uZ^v$ where $0\leq s\leq p-1$ and $u+v=p+1-s$,
+\begin{equation}\label{Eq_Not}
+(d^1)_{(w^X_{ijk},(XY+pZ^2)X^sY^uZ^v)}^{z(e_{abc})}=-\delta_{(a,b,c)}^{(i,j-1,k)}(XY+pZ^2)X^sY^uZ^{v+1}+\delta_{(a,b,c)}^{(i,j,k-1)}(XY+pZ^2)X^sY^{u+1}Z^v.
+\end{equation}
+Before moving forward, we need to explain the notations:
+\eqref{Eq_Not} means the matrix $d^1$ has term $-\delta_{(a,b,c)}^{(i,j-1,k)}$ at the position with column labeled $(w^X_{ijk},(XY+pZ^2)X^sY^uZ^v)$ and row labeled $((XY+pZ^2)X^sY^uZ^{v+1},z(e_{abc}))$, and has term $\delta_{(a,b,c)}^{(i,j,k-1)}$ at the position with column labeled $(w^X_{ijk},(XY+pZ^2)X^sY^uZ^v)$ and row labeled $((XY+pZ^2)X^sY^{u+1}Z^v,z(e_{abc}))$.
+All other terms in this column are $0$.
+\item For the basis element $X^{p+1+t}Y^uZ^v$, where $0\leq t\leq2$ and $u+v=2-t$,
+\begin{equation*}
+(d^1)_{(w^X_{ijk},X^{p+1+t}Y^uZ^v)}^{z(e_{abc})}=-\delta_{(a,b,c)}^{(i,j-1,k)}X^{p+1+t}Y^uZ^{v+1}+\delta_{(a,b,c)}^{(i,j,k-1)}
+X^{p+1+t}Y^{u+1}Z^v.
+\end{equation*}
+\end{enumerate}
+There are $h\frac{p(p+5)}{2}+6h$ selected $w^X$-columns.
+Then select every generator $w^Z_{ijk}$ with $i+j+k=r$ and $j\geq1$.
+\begin{enumerate}
+\setcounter{enumi}{2}
+\item For $0\leq s\leq p-2$, the columns with basis elements $(XY+pZ^2)X^sY^{p+1-s}$ are given by
+\begin{equation*}
+\begin{aligned}
+(d^1)_{(w^Z_{ijk},(XY+pZ^2)X^sY^{p+1-s})}^{z(e_{abc})}=&\delta_{(a,b,c)}^{(i,j-1,k)}(XY+pZ^2)(X^{s+1}Y^{p+1-s}-(p+1-s)X^sY^{p-s}Z^2)\\
+&-\delta_{(a,b,c)}^{(i,j,k-1)}(XY+pZ^2)X^sY^{p+1-s}Z-\delta_{(a,b,c)}^{(i-1,j,k)}(XY+pZ^2)X^sY^{p+2-s}\\
+&+(j+1)\delta_{(a,b,c)}^{(i,j+1,k-2)}(XY+pZ^2)X^sY^{p+2-s}.
+\end{aligned}
+\end{equation*}
+\item For $s=p-1$, the columns with basis elements $(XY+pZ^2)X^{p-1}Y^2$ are given by
+\begin{equation*}
+\begin{aligned}
+(d^1)_{(w^Z_{ijk},(XY+pZ^2)X^{p-1}Y^2)}^{z(e_{abc})}=&\delta_{(a,b,c)}^{(i,j-1,k)}(X^{p+1}Y^3-2(XY+pZ^2)X^{p-1}YZ^2)\\
+&-\delta_{(a,b,c)}^{(i,j,k-1)}(XY+pZ^2)X^{p-1}Y^2Z-\delta_{(a,b,c)}^{(i-1,j,k)}(XY+pZ^2)X^{p-1}Y^3\\
+&+(j+1)\delta_{(a,b,c)}^{(i,j+1,k-2)}(XY+pZ^2)X^{p-1}Y^3.
+\end{aligned}
+\end{equation*}
+\item For $p\leq s\leq r-1$, the columns with basis elements $X^{s+1}Y^{p+2-s}$ are given by
+\begin{equation*}
+\begin{aligned}(d^1)_{(w^Z_{ijk},X^{s+1}Y^{p+2-s})}^{z(e_{abc})}&=\delta_{(a,b,c)}^{(i,j-1,k)}(X^{s+2}Y^{p+2-s}-(p+2-s)X^{s+1}Y^{p+1-s}Z^2)\\
+&-\delta_{(a,b,c)}^{(i,j,k-1)}X^{s+1}Y^{p+2-s}Z-\delta_{(a,b,c)}^{(i-1,j,k)}X^{s+1}Y^{p+3-s}\\
+&+(j+1)\delta_{(a,b,c)}^{(i,j+1,k-2)}X^{s+1}Y^{p+3-s}.
+\end{aligned}
+\end{equation*}
+\item For $s=r$, the column with basis element $X^{r+1}$ is given by
+\begin{equation*}(d^1)_{(w^Z_{ijk},X^{r+1})}^{z(e_{abc})}=\delta_{(a,b,c)}^{(i,j-1,k)}X^{r+2}-\delta_{(a,b,c)}^{(i,j,k-1)}X^{r+1}Z-\delta_{(a,b,c)}^{(i-1,j,k)}X^{r+1}Y+(j+1)\delta_{(a,b,c)}^{(i,j+1,k-2)}X^{r+1}Y.
+\end{equation*}
+\end{enumerate}
+All other entries in these columns are zero.
+There are $h(r+1)$ selected columns from this family.
+Finally for every $0\leq a\leq r-1,0\leq b\leq r-1-a$, and $c=r-a-b-1$, select $w^Z_{a+b+1,0,c}$.
+\begin{enumerate}
+\setcounter{enumi}{6}
+\item When $0\leq b\leq p-1$, the columns with basis elements $(XY+pZ^2)X^bY^{p+1-b}$ are
+\begin{equation*}
+\begin{aligned}
+(d^1)_{(w^Z_{a+b+1,0,c},(XY+pZ^2)X^bY^{p+1-b})}^{z(e_{\alpha\beta\gamma})}=(XY+pZ^2)[&-\delta_{(\alpha,\beta,\gamma)}^{(a+b+1,0,c-1)}X^bY^{p+1-b}Z\\
+&-\delta_{(\alpha,\beta,\gamma)}^{(a+b,0,c)}X^bY^{p+2-b}+\delta_{(\alpha,\beta,\gamma)}^{(a+b+1,1,c-2)}X^bY^{p+2-b}].
+\end{aligned}
+\end{equation*}
+\item When $p\leq b\leq r-1$, the columns with basis elements $X^{b+1}Y^{p+2-b}$ are
+\begin{equation*}
+\begin{aligned}
+(d^1)_{(w^Z_{a+b+1,0,c},X^{b+1}Y^{p+2-b})}^{z(e_{\alpha\beta\gamma})}=&-\delta_{(\alpha,\beta,\gamma)}^{(a+b+1,0,c-1)}X^{b+1}Y^{p+2-b}Z\\
+&-\delta_{(\alpha,\beta,\gamma)}^{(a+b,0,c)}X^{b+1}Y^{p+3-b}+\delta_{(\alpha,\beta,\gamma)}^{(a+b+1,1,c-2)}X^{b+1}Y^{p+3-b}.
+\end{aligned}
+\end{equation*}
+\end{enumerate}
+All other entries in these columns are zero.
+There are exactly $h$ selected columns from this family.
+The total number of all selected columns is
+\begin{equation*}
+h\left(\frac{p(p+5)}2+6\right)+h(r+1)+h=h\left(\frac{p(p+7)}2+10\right),
+\end{equation*}
+which equals the number of rows, since there are $h$ generators $z(e_{abc})$ and each copy of $(M_p^H)_{r+2}$ has dimension $\frac{p(p+7)}2+10$.
+Hence the selected minor is square.
+
+Now we find the determinant of the selected minor.
+Under the prescribed row and column orders, the selected minor has the block form $\begin{pmatrix}B&C\\ A&D\end{pmatrix}$.
+The rows of $B,C$ correspond to the $Z$-free basis elements of $(M_p^H)_{r+2}$, and the rows of $A,D$ correspond to the $Z$-containing basis elements. The columns of $B,A$ are the selected $w^X$-columns, and the columns of $C,D$ are the selected $w^Z$-columns.
+There is an order-preserving bijection from the columns of $A$ to its rows given by
+\begin{equation*}
+(w^X_{ijk},\beta)\longmapsto(\beta Z,z(e_{i,j-1,k})).
+\end{equation*}
+Indeed, right multiplication by $Z$ preserves the prescribed basis order, and the map $(i,j,k)\to(i,j-1,k)$ preserves the lexicographical order of the generator indices.
+For every column indexed by ($w^X_{ijk},\beta)$, the only possible nonzero entries are
+\begin{enumerate}
+\item $-1$ at the row position $(\beta Z,z(e_{i,j-1,k}))$, and
+\item $1$ at the row position $(\beta Y,z(e_{i,j,k-1}))$, where the second entry is absent when $k=0$.
+\end{enumerate}
+By the order-preserving bijection, the former entries are precisely the diagonal entries of $A$.
+The other term either in the block $B$ when $v=0$ or belongs to $A$ and lies strictly above the diagonal since $\beta Y<\beta Z$ in this basis order.
+Therefore $A$ is upper triangular, with diagonal entries $-1$, hence $\det A\neq0$.
+
+We then do column operations on the $w^Z$-columns to eliminate the block $D$.
+\begin{enumerate}
+\item For $j\geq1$ and $0\leq s\leq p-1$, do the column operation
+\begin{equation*}
+\begin{aligned}
+\operatorname{col}_{(w^Z_{ijk},(XY+pZ^2)X^sY^{p+1-s})}\leftarrow&\operatorname{col}_{(w^Z_{ijk},(XY+pZ^2)X^sY^{p+1-s})}-(p+1-s)\operatorname{col}_{(w^X_{ijk},(XY+pZ^2)X^sY^{p-s}Z)}\\
+&-(p+2-s)\operatorname{col}_{(w^X_{i,j+1,k-1},(XY+pZ^2)X^sY^{p+1-s})}.
+\end{aligned}
+\end{equation*}
+When $k=0$, omit the last subtraction.
+\item For $j\geq1$ and $p\leq s\leq r-1$ do the column operation
+\begin{equation*}
+\begin{aligned}
+\operatorname{col}_{(w^Z_{ijk},X^{s+1}Y^{p+2-s})}\leftarrow&\operatorname{col}_{(w^Z_{ijk},X^{s+1}Y^{p+2-s})}-(p+2-s)\operatorname{col}_{(w^X_{ijk},X^{s+1}Y^{p+1-s}Z)}\\
+&-(p+3-s)\operatorname{col}_{(w^X_{i,j+1,k-1},X^{s+1}Y^{p+2-s})}.
+\end{aligned}
+\end{equation*}
+When $k=0$, omit the last subtraction.
+\item For $j\geq1$ and $s=r$, when $k\geq1$, do the column operation
+\begin{equation*}
+\operatorname{col}_{(w^Z_{ijk},X^{r+1})}\leftarrow\operatorname{col}_{(w^Z_{ijk},X^{r+1})}-\operatorname{col}_{(w^X_{i,j+1,k-1},X^{r+1})},
+\end{equation*}
+and when $k=0$, no operation is needed.
+\item For columns labeled by $w^Z_{*,0,*}$, when $0\leq b\leq p-1$, do the column operation
+\begin{equation*}
+\operatorname{col}_{(w^Z_{a+b+1,0,c},(XY+pZ^2)X^bY^{p+1-b})}\leftarrow\operatorname{col}_{(w^Z_{a+b+1,0,c},(XY+pZ^2)X^bY^{p+1-b})}-\operatorname{col}_{(w^X_{a+b+1,1,c-1},(XY+pZ^2)X^bY^{p+1-b})},
+\end{equation*}
+and when $p\leq b\leq r-1$, do the column operation
+\begin{equation*}
+\operatorname{col}_{(w^Z_{a+b+1,0,c},X^{b+1}Y^{p+2-b})}\leftarrow\operatorname{col}_{(w^Z_{a+b+1,0,c},X^{b+1}Y^{p+2-b})}-\operatorname{col}_{(w^X_{a+b+1,1,c-1},X^{b+1}Y^{p+2-b})}.
+\end{equation*}
+No operation is needed when $c=0$.
+\end{enumerate}
+All remaining entries of the selected $w^Z$-columns belong to the $Z$-free rows, namely, we obtain a set of column operations that reduces $\begin{pmatrix}B&C\\ A&D\end{pmatrix}$ to $\begin{pmatrix}B&C'\\ A&0\end{pmatrix}$.
+
+Next we perform column operations to compute the determinant of $C'$.
+Recall that the columns of $C'$ are ordered first by their basis elements and then lexicographically by $(i,j,k)$ satisfying $i+j+k=r$.
+For each $0\leq s\leq r$, we consider all columns with $j\geq1$, together with the columns with $j=0$ and $s<i$.
+For $0\leq s\leq p-2$, the column labeled with $(w^Z_{ijk},(XY+pZ^2)X^sY^{p+1-s})$ has possible nonzero entries at the row positions $((XY+pZ^2)X^sY^{p+2-s},z(e_{i-1,j,k}))$, $((XY+pZ^2)X^sY^{p+2-s},z(e_{i,j+1,k-2}))$, and $((XY+pZ^2)X^{s+1}Y^{p+1-s},z(e_{i,j-1,k}))$.
+For $s=p-1$, the column labeled with $(w^Z_{ijk},(XY+pZ^2)X^{p-1}Y^2)$ has possible nonzero entries at the row positions $((XY+pZ^2)X^{p-1}Y^3,z(e_{i-1,j,k}))$, $((XY+pZ^2)X^{p-1}Y^3,z(e_{i,j+1,k-2}))$, and $(X^{p+1}Y^3,z(e_{i,j-1,k}))$.
+For $p\leq s\leq r$, the column labeled with $(w^Z_{ijk},X^{s+1}Y^{p+2-s})$ has possible nonzero entries at the row positions $(X^{s+1}Y^{p+3-s},z(e_{i-1,j,k}))$, $(X^{s+1}Y^{p+3-s},z(e_{i,j+1,k-2}))$, and $(X^{s+2}Y^{p+2-s},z(e_{i,j-1,k}))$.
+In each case, when $j=0$, only the first entry exists. Entries with negative generator indices or zero coefficients are omitted.
+The entries of $C'$ appearing as coefficients are evaluated immediately before the corresponding column operation.
+\begin{enumerate}
+\item For the selected columns with $j=0$, no operation is needed.
+\item For $(w^Z_{ijk},(XY+pZ^2)X^sY^{p+1-s})$ where $0\leq s\leq p-1$, when $j\geq1$ and $s\geq i$, do the column operation
+\begin{equation*}
+\begin{aligned}
+\operatorname{col}_{(w^Z_{ijk},(XY+pZ^2)X^sY^{p+1-s})}\leftarrow&\operatorname{col}_{(w^Z_{ijk},(XY+pZ^2)X^sY^{p+1-s})}+\operatorname{col}_{(w^Z_{i-1,j+1,k},(XY+pZ^2)X^{s-1}Y^{p+2-s})}\\
+&-(j-p-1+s)\operatorname{col}_{(w^Z_{i,j+2,k-2},(XY+pZ^2)X^{s-1}Y^{p+2-s})}.
+\end{aligned}
+\end{equation*}
+Omit the first addition when $i=0$, and omit the last subtraction when $s=i$ or $k\leq1$; when $j\geq1$ and $s\leq i$, do the following column operation successively for $a=i,\ldots,r-1$, in increasing order:
+\begin{equation*}
+\begin{aligned}
+&\operatorname{col}_{(w^Z_{ijk},(XY+pZ^2)X^sY^{p+1-s})}\leftarrow
+\operatorname{col}_{(w^Z_{ijk},(XY+pZ^2)X^sY^{p+1-s})}\\
++&\sum_{b+c=r-1-a}
+\sum_{t=s}^{\min(p-1,a)}
+(C')^{((XY+pZ^2)X^tY^{p+2-t},z(e_{abc}))}
+_{(w^Z_{ijk},(XY+pZ^2)X^sY^{p+1-s})}\cdot
+\operatorname{col}_{(w^Z_{a+1,b,c},(XY+pZ^2)X^tY^{p+1-t})}\\
++&\sum_{b+c=r-1-a}\sum_{t=p}^{a}
+(C')^{(X^{t+1}Y^{p+3-t},z(e_{abc}))}_{(w^Z_{ijk},(XY+pZ^2)X^sY^{p+1-s})}\cdot\operatorname{col}_{(w^Z_{a+1,b,c},X^{t+1}Y^{p+2-t})}.
+\end{aligned}
+\end{equation*}
+After all the column operations, the only remaining nonzero row position is $((XY+pZ^2)\allowbreak X^sY^{p+2-s},\allowbreak z(e_{i-1,j,k}))$ when $s<i$, $((XY+pZ^2)X^{s+1}Y^{p+1-s},\allowbreak z(e_{i,j-1,k}))$ when $i\leq s\leq p-2$, and $(X^{p+1}Y^3,z(e_{i,j-1,k}))$ when $i\leq s=p-1$.
+\item For $(w^Z_{ijk},X^{p+1}Y^2)$, when $j\geq1$ and $p\geq i$, do the column operation
+\begin{equation*}
+\begin{aligned}
+\operatorname{col}_{(w^Z_{ijk},X^{p+1}Y^2)}\leftarrow&\operatorname{col}_{(w^Z_{ijk},X^{p+1}Y^2)}+\operatorname{col}_{(w^Z_{i-1,j+1,k},(XY+pZ^2)X^{p-1}Y^2)}\\
+&-(j-2)\operatorname{col}_{(w^Z_{i,j+2,k-2},(XY+pZ^2)X^{p-1}Y^2)}.
+\end{aligned}
+\end{equation*}
+Omit the first addition when $i=0$, and omit the last subtraction when $p=i$ or $k\leq1$;
+when $j\geq1$ and $p\leq i$, do the following column operation successively for $a=i,\ldots,r-1$, in increasing order:
+\begin{equation*}
+\operatorname{col}_{(w^Z_{ijk},X^{p+1}Y^2)}\leftarrow\operatorname{col}_{(w^Z_{ijk},X^{p+1}Y^2)}+\sum_{b+c=r-1-a}\sum_{t=p}^{a}(C')^{(X^{t+1}Y^{p+3-t},z(e_{abc}))}
+_{(w^Z_{ijk},X^{p+1}Y^2)}\cdot\operatorname{col}_{(w^Z_{a+1,b,c},X^{t+1}Y^{p+2-t})}.
+\end{equation*}
+The only remaining nonzero row position is $(X^{p+1}Y^3,z(e_{i-1,j,k}))$ when $p<i$, and $(X^{p+2}Y^2,\allowbreak z(e_{i,j-1,k}))$ when $p\geq i$.
+\item
+For $(w^Z_{ijk},X^{s+1}Y^{p+2-s})$ where $p+1\leq s\leq r$, when $j\geq1$ and $s\geq i$, do the column operation
+\begin{equation*}
+\begin{aligned}
+\operatorname{col}_{(w^Z_{ijk},X^{s+1}Y^{p+2-s})}\leftarrow&\operatorname{col}_{(w^Z_{ijk},X^{s+1}Y^{p+2-s})}+\operatorname{col}_{(w^Z_{i-1,j+1,k},X^sY^{p+3-s})}\\
+&-(j-p-2+s)\operatorname{col}_{(w^Z_{i,j+2,k-2},X^sY^{p+3-s})}.
+\end{aligned}
+\end{equation*}
+Omit the first addition when $i=0$, and omit the last subtraction when $s=i$ or $k\leq1$;
+when $j\geq1$ and $s\leq i$, do the following column operation successively for $a=i,\ldots,r-1$, in increasing order:
+\begin{equation*}
+\begin{aligned}
+\operatorname{col}_{(w^Z_{ijk},X^{s+1}Y^{p+2-s})}\leftarrow&\operatorname{col}_{(w^Z_{ijk},X^{s+1}Y^{p+2-s})}\\
+&+\sum_{b+c=r-1-a}\sum_{t=s}^{a}
+(C')^{(X^{t+1}Y^{p+3-t},z(e_{abc}))}_{(w^Z_{ijk},X^{s+1}Y^{p+2-s})}\cdot\operatorname{col}_{(w^Z_{a+1,b,c},X^{t+1}Y^{p+2-t})}.
+\end{aligned}
+\end{equation*}
+The only remaining nonzero row position is $(X^{s+1}\allowbreak Y^{p+3-s},z(e_{i-1,j,k}))$ when $s<i$, and $(X^{s+2}Y^{p+2-s},\allowbreak z(e_{i,j-1,k}))$ when $s\geq i$.
+\end{enumerate}
+We now reduce $\begin{pmatrix}B&C'\\ A&0\end{pmatrix}$ to $\begin{pmatrix}B&C''\\ A&0\end{pmatrix}$ where $C''$ is a square matrix where each column has exactly $1$ nonzero entry, with all row labels of the nonzero entries are different.
+Thus $\det C''\neq0$ and the full minor has determinant $\det A\det C''\neq0$.
+\end{example}
+
+\appendix
+
+\section*{Acknowledgement}
+
+The author would like to thank Prof. Xingting Wang for helpful discussions, and for mentioning the notion of Sklyanin algebra.
+The author would also like to thank Isaac Goldberg for introducing Example~\ref{Example_ReesWeyl}.
+
+\subsection*{Use of generative AI}
+
+Large language models\footnote{The author has opted not to identify the specific models used here, for reasons similar to those given in \cite[Footnote 3]{K26}} were used in the preparation of this manuscript
+%to explore proof strategies,
+to locate relevant literature,
+%to critically examine mathematical arguments,
+to perform complicated computations,
+to check mathematical contents,
+and to assist with copyediting and LaTeX typesetting.
+They are heavily used in Section~\ref{Sec_Ex} for computing the examples.
+The structure of the paper and the mathematical content before Section~\ref{Sec_Ex} were developed by the author, who used large language models in these sections primarily to check grammar and mathematical correctness.
+The author reviewed and revised the resulting text and is responsible for all mathematical statements and proofs.
+
+\end{document}
