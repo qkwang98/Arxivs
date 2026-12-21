@@ -1,0 +1,58 @@
+\usepackage{tikz}
+
+\newcommand\jtqftpt[1]{
+\pgfmathsetmacro\x{mod(#1,10)}
+\pgfmathsetmacro\y{1-2*div(#1,10)}
+\coordinate (n-#1-1) at (\x*\w+\r*\y*\w,\y*\h);
+\coordinate (n-#1-2) at (\x*\w-\r*\y*\w,\y*\h);
+%\node at (n-#1-1) {$#1_1$}; \node at (n-#1-2) {$#1_2$};
+\draw (n-#1-2) to[out=90,in=90] (n-#1-1) (n-#1-2);
+\pgfmathsetmacro\sign{#1 < 10 ? 1 : -1}
+\pgfmathtruncatemacro\txt{#1 < 10 ? #1 : (#1-10)}
+\pgfmathsetmacro\suff{#1 < 10 ? "" : "'"}
+\node at (\x*\w,\y*\h+\sign*\doff) {\txt\suff};
+}
+
+\newcommand\jtqfthandle[2]{
+\bgroup
+\def\x{#1*\w}\def\y{#2*\h}\def\ww{0.33cm}\def\hh{0.12cm}\def\ang{80}
+\def\arcA{(\x,\y) to[out=\ang,in=180-\ang] (\x+\ww,\y)}
+\def\arcB{(\x,\y+\hh) to[out=-\ang,in=-180+\ang] (\x+\ww,\y+\hh) -- (\x+.5*\ww,\y+3*\hh) -- cycle}
+\begin{scope}[looseness=1.1]
+\begin{scope}
+\clip \arcA; \draw[fill=white] \arcB; 
+\end{scope}
+\draw \arcA;
+\end{scope}
+%\node at (\x,\y) {x};
+%\errmessage{\x \y}
+\egroup
+}
+
+\newcommand\jtqft[2]{ \bgroup
+\def\w{0.8cm} \def\h{0.6cm}
+\def\r{0.33} \def\doff{0.35cm} 
+\def\loocirc{0.6} \def\looshape{0.9}
+% no blank lines in math mode
+\tikz[remember picture,looseness=\loocirc,line width=0.8pt,font={\sffamily\small},baseline=0]{
+\foreach \i [remember=\i as \ii (initially 0)] in {#1,0} {
+\ifnum\i>0 \jtqftpt{\i}; \fi
+\ifnum\ii=0
+   \global\edef\jtqftstart{\i}
+   \global\edef\jtqftpath{(n-\i-1)}
+\else\ifnum\i=0
+   \pgfmathsetmacro\dout{\ii<10 ? -90 : 90}
+   \pgfmathsetmacro\din{\jtqftstart<10 ? -90 : 90}
+   \pgfmathsetmacro\dloo{\ii==\jtqftstart ? 3*\looshape :((\ii<10) == (\i<10) ? 1.3*\looshape : \looshape)}
+   \global\edef\jtqftpath{\jtqftpath to[out=\dout,in=\din,looseness=\dloo] (n-\jtqftstart-2) to[out=-90,in=-90] (n-\jtqftstart-1)}
+   %\errmessage{\jtqftpath}
+   \draw[fill=white,fill opacity=0.9] \jtqftpath;
+\else
+   \pgfmathsetmacro\dout{\ii<10 ? -90 : 90}
+   \pgfmathsetmacro\din{\i<10 ? -90 : 90}
+   \pgfmathsetmacro\dloo{(\ii<10) == (\i<10) ? 1.3*\looshape : \looshape}
+   \global\edef\jtqftpath{\jtqftpath to[out=\dout,in=\din,looseness=\dloo] (n-\i-2) to[out=-90,in=-90] (n-\i-1)}
+\fi\fi } % foreach 
+#2
+} % tikz
+\egroup }
