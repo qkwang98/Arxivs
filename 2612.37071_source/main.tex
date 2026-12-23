@@ -1,0 +1,1893 @@
+\documentclass[letterpaper,runningheads,envcountsame,envcountsect,orivec]{llncs}
+\usepackage[headings]{fullpage}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,mathtools,booktabs,tikz-cd}
+\usepackage{microtype}
+\usepackage[unicode,hidelinks,hypertexnames=false,bookmarksnumbered=true,bookmarksdepth=2]{hyperref}
+\pdfstringdefDisableCommands{\def\\{ }}
+\hypersetup{pdftitle={Lean-Formalized Proof of the Internal Language Conjecture for Homotopy Type Theory and Elementary ∞-Toposes},
+ pdfauthor={Yoshihiro Maruyama, Kiyoshi Seya},
+ pdfsubject={A formal proof of the equivalence induced by context localization},
+ pdfkeywords={Homotopy type theory, Elementary ∞-topos, Internal language conjecture, Simplicial localization}}
+\newcommand{\C}{\mathcal C}
+\newcommand{\T}{\mathcal T}
+\newcommand{\X}{\mathcal X}
+\newcommand{\E}{\mathcal E}
+\newcommand{\B}{\mathcal B}
+\newcommand{\D}{\mathcal D}
+\newcommand{\F}{\mathcal F}
+\newcommand{\Psh}{\mathcal P}
+\newcommand{\Map}{\operatorname{Map}}
+\newcommand{\Fun}{\operatorname{Fun}}
+\newcommand{\Ctx}{\operatorname{Ctx}}
+\newcommand{\Ty}{\mathsf{Ty}}
+\newcommand{\Id}{\mathsf{Id}}
+\newcommand{\El}{\mathsf{El}}
+\newcommand{\Eq}{\mathsf{Equiv}}
+\newcommand{\refl}{\mathsf{refl}}
+\newcommand{\id}{\mathrm{id}}
+\newcommand{\lcc}{\mathrm{lcc}}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\ho}{\mathrm{h}}
+\newcommand{\core}{^{\simeq}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\arxivref}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newenvironment{lean}{\begin{center}\small\ttfamily\begin{tabular}{@{}l@{}}}{\end{tabular}\end{center}}
+\newcommand{\ind}{\hspace*{1.2em}}
+\title{Lean-Formalized Proof of the Internal Language Conjecture for Homotopy Type Theory and Elementary \texorpdfstring{$\infty$}{∞}-Toposes}
+\titlerunning{Lean-Formalized Proof of the Internal Language Conjecture}
+\author{Yoshihiro Maruyama\inst{1} \and Kiyoshi Seya\inst{2}}
+\authorrunning{Y. Maruyama and K. Seya}
+\institute{Kyoto University\\
+\email{maruyama@i.h.kyoto-u.ac.jp}
+\and Nagoya University\\
+\email{seya.kiyoshi.s8@s.mail.nagoya-u.ac.jp}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a Lean-formalized proof of the internal language conjecture for
+elementary $\infty$-toposes and homotopy type theory with enough
+univalent universes. The proof uses
+context localization to identify the $\infty$-category of strict models
+localized at weak equivalences with that of elementary $\infty$-toposes.
+Translations correspond to functors preserving finite limits and
+dependent products, and homotopies between translations correspond
+to natural equivalences.
+The formalization develops a boundary criterion for equivalences of
+spaces and a finite approximation criterion for equivalences of
+localizations.
+\keywords{Homotopy type theory \and Elementary $\infty$-topos \and
+Internal language conjecture}
+\end{abstract}
+
+\section{Introduction}
+
+We present a Lean~4 formalization~\cite{Artifact} of the internal
+language theorem for homotopy type theory and elementary
+$\infty$-toposes~\cite{Paper}. The formalization develops several
+techniques for reasoning about $\infty$-categorical localizations.
+We prove full faithfulness by testing one simplex boundary at a time,
+establish equivalences of localizations by simultaneous approximation
+of finite families of arrows, and construct coherent comparisons while
+prescribing their restriction to a subdiagram. These constructions
+allow us to carry out the proof directly in the theory of quasicategories.
+
+A type $A$ over a context $\Gamma$ describes a family
+$\Gamma.A\to\Gamma$. A term of $A$ is a section of this family,
+and substitution acts by pullback. Consider two successive substitutions
+$\Theta\xrightarrow{\tau}\Delta\xrightarrow{\sigma}\Gamma$.
+In a strict model, $A[\sigma][\tau]\equiv A[\sigma\circ\tau]$.
+In an $\infty$-category, the universal property of pullback gives a
+canonical equivalence between the two families over $\Theta$.
+Can we recover a model with strict substitution from these categorical semantics?
+How much of a translation between two models can we recover from
+its action on contexts?
+
+For a strict model $M$ of homotopy type theory with enough univalent
+universes, let $LM$ be the
+$\infty$-category obtained by inverting internal equivalences in its
+category of contexts. Then $LM$ is an elementary $\infty$-topos
+(Definition~\ref{def:topos}). Under the size hypothesis of
+Section~\ref{sec:localizations}, every such topos is equivalent to some $LM$,
+and the reconstruction is functorial on any full subcategory spanned
+by a small set of toposes.
+
+For fixed models $M,N$, a translation is a morphism $M\to N$ in the
+localization $\X$ of strict models at weak equivalences. Under the same
+hypothesis, context localization induces an equivalence of spaces
+\begin{equation}\label{eq:main}
+ q:\Map_{\X}(M,N)\ \xrightarrow{\ \simeq\ }\
+       \Fun_{\lcc}(LM,LN)\core .
+\end{equation}
+On the right are functors preserving finite limits and dependent products,
+with natural equivalences as paths. Each such functor is naturally
+equivalent to $q(f)$ for some translation $f$. We can also lift a
+prescribed natural equivalence $a:q(f)\simeq q(g)$ between the images
+of two given translations. A lift of $a$
+consists of a path $h:f\simeq g$ and a homotopy from $q(h)$ to $a$.
+The space of such pairs is contractible.
+
+Two finiteness arguments lie at the heart of the proof. The first
+concerns the reconstruction of strict models, and the second concerns
+the recovery of higher homotopies between translations.
+
+\paragraph{One universe for several types.}
+To code $\prod_{x:A}B(x)$, we need codes for $A$ over $\Gamma$ and
+for $B$ over $\Gamma.A$ in the same universe. If the first code $a$
+decodes to an equivalent type $A'$, the product operation expects its
+second input over $\Gamma.A'$. To use $B$ directly, we need
+$\El(a)\equiv A$. Starting from a common univalent classifier for a
+finite list of families, Section~\ref{sec:graph} constructs one decoder
+that recovers each prescribed type exactly.
+
+\paragraph{One reconstruction for a boundary.}
+Realizing a functor $LM\to LN$ on the right-hand side of~\eqref{eq:main}
+gives a strict map
+$P\to Q$ with $LP\simeq LM$ and $LQ\simeq LN$. To compare $P,Q$ with
+$M,N$ in $\X$, we realize a diagram with prescribed models
+(Theorem~\ref{thm:relative}). This comparison is a key step in proving
+full faithfulness.
+
+For a triangle, we seek a single comparison at each vertex shared by
+both incident edges. In Lean, we represent a whole
+boundary in the space of translations by a single cylinder
+$\partial\Delta^n\times\Delta^1\to\X$ with constant ends $M,N$.
+Up to homotopy, it involves only finitely many models
+(Lemma~\ref{lem:finite}). Just as one universe serves a given list of
+types, one reconstruction serves all the faces of a given boundary.
+The boundary criterion of Lemma~\ref{lem:boundary} allows the
+reconstruction to depend on the boundary. We can therefore establish
+full faithfulness one boundary at a time.
+
+\paragraph{Relative realization.}
+The relative realization theorem (Theorem~\ref{thm:relative}) connects
+these two arguments. It allows us to reconstruct a strict
+diagram of models from a coherent diagram of elementary
+$\infty$-toposes, respecting a prescribed realization on a full sieve
+up to objectwise weak equivalence. The first finiteness argument
+ensures that each reconstructed model has enough univalent universes.
+For the second, we apply relative realization twice. We first
+reconstruct the full subcategory spanned by the localizations of the
+finitely many models involved in a boundary. We then compare the
+reconstructed diagram with the original one by prescribing both at the
+outer vertices of a cospan. The resulting comparison is natural with
+respect to all arrows in the diagram and therefore applies simultaneously
+to every face of the boundary.
+
+\paragraph{Related work.}
+Kapulkin and Lumsdaine formulated internal language conjectures for the
+homotopy theory of type theories~\cite{KL}. The finite-limit case was
+studied using tribes~\cite{KS} and proved using $\infty$-type theories~\cite{NU}.
+Kapulkin established local cartesian closure for localized models~\cite{Kapulkin},
+and Cherradi proved a Dwyer--Kan equivalence for $\pi$-tribes~\cite{Cherradi}.
+Apol and Petrowitsch obtained univalent classifiers from type-theoretic
+models~\cite{AP}.
+The internal language conjecture for homotopy type theory and elementary
+$\infty$-toposes was proved in~\cite{Paper}, and the proof was subsequently
+formalized in Lean~4~\cite{Artifact}.
+We refer to~\cite{Paper} for further discussion of related work.
+
+\paragraph{Organization of the paper.}
+Section~\ref{sec:theorem} defines the two $\infty$-categories and states
+the internal language theorem. Section~\ref{sec:test} constructs the
+context localization functor and reduces full faithfulness to finite
+tests. Section~\ref{sec:relative} proves the relative realization
+theorem, which Section~\ref{sec:proof} uses to reconstruct strict models
+and complete the proof. Section~\ref{sec:lean} explains how to check
+the proof in Lean and derive the lifting result for natural equivalences.
+
+\section{The internal language correspondence}\label{sec:theorem}
+
+\subsection{Types, codes and strict homomorphisms}
+
+In a split contextual model, the empty context $1$ is terminal. Each context
+has a unique presentation as a finite telescope of extensions beginning
+at $1$. A type $A\in\Ty_M(\Gamma)$ specifies a display
+$\Gamma.A\to\Gamma$, and terms of $A$ are sections. Substitution along
+$\sigma:\Delta\to\Gamma$ forms a chosen pullback display for $A[\sigma]$.
+Substitution on types and terms satisfies the identity and composition
+laws strictly.
+
+We use a unit type with dependent elimination, dependent sums with pairing
+and dependent elimination, intensional identity types, and dependent
+products with judgmental $\beta$ and $\eta$. The unit, sum and identity
+eliminators compute judgmentally at their constructors. Sum induction
+gives propositional $\eta$. The chosen identity eliminator is based
+path induction. For fixed $x:A$, a motive $C(y,p)$ with
+$y:A$ and $p:\Id_A(x,y)$, and $d:C(x,\refl_x)$, it gives
+\[
+  J_x(C,d,y,p):C(y,p),\qquad J_x(C,d,x,\refl_x)\equiv d .
+\]
+Function extensionality supplies a map from pointwise paths to a path
+between functions, with a propositional computation rule at reflexivity.
+All these operations are stable under substitution.
+
+A \emph{strict universe} has a closed type $U$, a decoding family
+$a:U\vdash\El(a)$, code operations for the four type formers, and a
+witness that the map
+\[
+  \Id_U(a,b)\longrightarrow\Eq(\El(a),\El(b))
+\]
+defined by path induction is an equivalence. Here $\Eq(A,B)$ consists
+of functions with contractible fibers. Decoding commutes
+judgmentally with the four code operations.
+Each code operation is specified in its generic parameter context,
+and its instances are obtained by substitution.
+
+\begin{definition}\label{def:enough}
+An \emph{exact code} for $A$ is a term $a$ with $\El(a)\equiv A$.
+A model has \emph{enough univalent universes} if for every finite list
+of judgments $\Gamma_i\vdash A_i$ there is a single strict universe
+$U$ with an exact code $\Gamma_i\vdash a_i:U$ for each $A_i$.
+\end{definition}
+
+Consider the two judgments $\Gamma\vdash A$ and $\Gamma.A\vdash B$
+from the introduction. Definition~\ref{def:enough} gives codes $a$ and
+$c(x)$ in one universe. Since $\El(a)\equiv A$, the context in which
+$c$ is given is exactly the context required by the product operation.
+Its decoding law gives
+\begin{equation}\label{eq:pi}
+ \El(\widehat\Pi(a,c))\equiv\prod_{x:\El(a)}\El(c(x))
+                         \equiv\prod_{x:A}B(x).
+\end{equation}
+
+\noindent\begin{minipage}{\linewidth}
+In Lean, the model's judgmental equality is expressed by equality in
+its set of types. The declarations in \code{Models.ClosedDecoder} and
+\code{Models.StrictUniverse} make the quantifiers explicit.
+\begin{lean}
+abbrev ExactCode (A : M.Ty $\Gamma$) := \{a : D.Code $\Gamma$ // D.el a = A\}\\[3pt]
+def HasEnoughUniverses : Prop :=\\
+\ind $\forall$ L : List (TypeInContext M), $\exists$ V : StrictUniverse M empty U S J P,\\
+\ind\ind $\forall$ t $\in$ L, Nonempty (V.toClosedDecoder.ExactCode t.2)
+\end{lean}
+Here \code{D} is a decoder and \code{U S J P} denote the four structures
+for the type formers. Each entry \code{t} carries its own context
+\code{t.1} and type \code{t.2}. The quantifier over lists precedes the
+choice of \code{V}, which is then fixed for all entries of that list.
+\end{minipage}\par\smallskip
+
+Let $\C$ be the ordinary category of models with enough univalent universes.
+A homomorphism preserves the split contextual structure and the chosen
+type and term operations strictly, including $J$, the sum eliminator and
+the function-extensionality data. Since the field \code{enough}
+of \code{StrictModel} is a proposition, homomorphisms need not preserve
+any particular choice of universes.
+
+\subsection{Families and their classifiers}
+
+Let $\E$ be a finitely complete, locally cartesian closed
+$\infty$-category. Write $\E\core$ for its maximal subgroupoid.
+An arrow $p:\widetilde U\to U$ is \emph{univalent} if for every $\Gamma$
+the decoding map
+\begin{equation}\label{eq:classify}
+ d_{p,\Gamma}:\Map_\E(\Gamma,U)\longrightarrow(\E_{/\Gamma})\core,
+ \qquad a\longmapsto a^*p
+\end{equation}
+is a monomorphism of spaces. Equivalently, decoding identifies the code
+space with a union of components of the slice core. In particular, paths
+between codes correspond to equivalences over the base~\cite{GK}.
+Write $S_p$ for the class of pullbacks of $p$, closed under equivalence.
+
+\begin{definition}\label{def:topos}
+A \emph{closed univalent classifier} is a univalent $p$ for which $S_p$
+contains $\id_1$ and the relative diagonal
+$\Delta_p:\widetilde U\to\widetilde U\times_U\widetilde U$,
+and contains $fg$ and $\Pi_f g$ for every composable pair
+$Z\xrightarrow{g}Y\xrightarrow{f}X$ in $S_p$. Here $\Pi_f$ is right adjoint
+to pullback along $f$. We call $\E$ an \emph{elementary $\infty$-topos}
+if each arrow belongs to $S_p$ for some such $p$~\cite{Paper}.
+\end{definition}
+
+The relative diagonal has a direct interpretation. For a code $a:\Gamma\to U$
+and terms $x,y$ of the type it classifies, the pair $(x,y)$ defines a map
+$\Gamma\to\widetilde U\times_U\widetilde U$. Pulling back $\Delta_p$ along
+it gives the identity family of $x$ and $y$. Thus $\Delta_p\in S_p$
+keeps the identity type in the same universe. Univalence, in turn,
+describes paths between the \emph{codes} themselves.
+
+\begin{lemma}\label{lem:joint}
+Every finite list of arrows in an elementary $\infty$-topos has a common
+closed univalent classifier.
+\end{lemma}
+\begin{proof}
+List all domains and codomains as $X_i$. For each $X_i\to1$, choose a
+classifier $p_i:E_i\to U_i$ as in Definition~\ref{def:topos} and a
+point $e_i:1\to U_i$ classifying $\id_1$. Choose such a classifier $q$
+for the arrow $\prod_i p_i$. Pull this product back to $U_j$ by using
+the identity in coordinate $j$ and $e_i$ elsewhere. The resulting arrow
+is equivalent to $p_j$. Thus $S_q$ contains each $p_j$ and, by
+pullback, each $X_j\to1$. Now factor
+each $f:A\to B$ in the list as
+\[
+ A\xrightarrow{(\id_A,f)} A\times B\xrightarrow{\mathrm{pr}_2}B .
+\]
+The first map is a pullback of $\Delta_{B\to1}$ along
+$(f\mathrm{pr}_1,\mathrm{pr}_2)$. This diagonal is itself a pullback of
+$\Delta_q$. The second map is a pullback of $A\to1$. Composition gives
+$f\in S_q$. For the empty list, take a classifier of $\id_1$.\qed
+\end{proof}
+
+The field \code{ElementaryTopos.classifiers} in Lean expresses this finite
+form of the axiom. Its equivalence with Definition~\ref{def:topos}
+is \code{ElementaryTopos.joint_iff_per_arrow}.
+
+\subsection{Two localizations and one functor}\label{sec:localizations}
+
+A homotopy between substitutions is a sequence of paths between
+corresponding entries, with each later entry transported along the
+preceding paths. Let $H_M$ consist of substitutions admitting inverses
+up to such homotopies. Let $W$ consist of strict homomorphisms inducing
+equivalences on the ordinary categories of contexts modulo homotopy.
+We form two $\infty$-categorical localizations
+\[
+ LM=\Ctx(M)[H_M^{-1}],\qquad \X=\C[W^{-1}].
+\]
+Let $\T$ have elementary $\infty$-toposes as objects and functors preserving
+finite limits and dependent products as arrows. Preservation of $\Pi$
+means that the canonical map $F(\Pi_f g)\to\Pi_{Ff}(Fg)$ is an equivalence.
+The mapping spaces of $\T$ are the cores of the full subcategories of
+the corresponding functor categories spanned by these functors. Context localization defines $L:\X\to\T$.
+
+Fix a universe level $u$ for contexts, substitutions, types and small
+simplicial presentations. The two $\infty$-categories $\X$ and $\T$ live
+at level $u+1$. The standing size hypothesis \code{UnboundedRanks} says that for
+every cardinal of level $u$ there is a strictly larger strongly inaccessible
+cardinal of level $u$.
+
+\begin{theorem}[Internal language theorem, \cite{Paper,Artifact}]\label{thm:main}
+The following statements hold for $L$.
+\begin{enumerate}
+\item $L:\X\to\T$ is an equivalence of $\infty$-categories.
+\item For each $M,N$ in $\C$, the map $q$ induced by $L$ in~\eqref{eq:main}
+is an equivalence of spaces.
+\item For any full subcategory $D:K\hookrightarrow\T$ with a small set of
+vertices, there exist $R:K\to\X$ and a natural equivalence $\epsilon:LR\simeq D$.
+\item Fix any full inclusion $D:K\hookrightarrow\T$, a functor
+$R:K\to\X$ and a natural equivalence $\epsilon:LR\simeq D$.
+Given $j:J\to\X$ with $Lj$ taking values in $K$, write
+$m:J\to K$ for its corestriction. The space of pairs
+\begin{equation}\label{eq:unit}
+  \eta:j\simeq Rm,\qquad H:(\epsilon m)\circ L\eta\simeq\id_{Lj}
+\end{equation}
+is contractible. Here $J$ may be any simplicial set at level $u+1$.
+\end{enumerate}
+\end{theorem}
+
+In part~1, the Lean predicate \code{IsCategoricalEquivalence} asserts
+the existence of a functor $G:\T\to\X$ with natural equivalences
+$\id_\X\simeq GL$ and $LG\simeq\id_\T$.
+Part~3 constructs $R$ on a small collection of vertices together with
+\emph{all} maps among them. Part~4 applies to every full subcategory
+for which $R$ and $\epsilon$ are given, with no smallness assumption
+on its set of vertices. Each point of the space in~\eqref{eq:unit}
+includes the homotopy $H$ as part of its data.
+
+\paragraph{Proof strategy.}
+Section~\ref{sec:test} constructs $L$ and reduces full faithfulness
+to a question about a single simplex boundary. Up to homotopy, that
+boundary involves only finitely many models. To compare all its faces
+at once, we need to reconstruct a diagram with prescribed models.
+Section~\ref{sec:relative} establishes the relative realization theorem
+that makes this possible. Section~\ref{sec:proof} uses it twice.
+The first application constructs $R$ and $\epsilon$ and gives essential
+surjectivity. The second compares the reconstructed models with the
+original ones and supplies the map required by the boundary criterion.
+Once $L$ is an equivalence, the contractibility in part~4 follows by
+passing to functor categories.
+
+\section{From context localization to a finite test}\label{sec:test}
+
+We use quasicategories to model $\infty$-categories and Kan complexes
+to model spaces. We will use the same extension property twice, first
+to define $L$ on the localization of models and then to keep the
+endpoints of a family of translations fixed.
+
+\subsection{Localization with prescribed restrictions}\label{sec:completion}
+
+For a simplicial set $A$ with a family $V=(v_i)_{i\in I}$ of marked edges, let
+$\mathbb I$ be the nerve of the groupoid on two objects with a unique
+arrow between each ordered pair. Form the pushout on the left and
+then apply functorial inner horn completion to $A^+$.
+\[
+\begin{tikzcd}[column sep=large,row sep=1.4em]
+ \coprod_{i\in I}\Delta^1 \arrow[r,"{(v_i)}"] \arrow[d,hook] & A \arrow[d] \\
+ \coprod_{i\in I}\mathbb I \arrow[r] & A^+ \arrow[r] & A[V^{-1}]
+\end{tikzcd}
+\]
+Each copy of $\mathbb I$ supplies a coherent inverse for the corresponding
+edge. For the completion we use the countable small object argument
+of~\cite[Prop.~4.1.3.2 and Cor.~4.1.3.3]{Kerodon}. Starting with
+$K_0=A^+$, form $K_{m+1}$ by attaching a copy of $\Delta^n$ along
+every map $\Lambda_i^n\to K_m$ with $0<i<n$. We take
+\[
+  A[V^{-1}]=\operatorname*{colim}_{m<\omega}K_m.
+\]
+Attaching a simplex for every inner horn makes the construction
+functorial. The map $A^+\to A[V^{-1}]$ is inner anodyne and bijective
+on vertices. By finite presentability, each inner horn in the colimit
+factors through some $K_m$ and has a filler in $K_{m+1}$. Thus
+$A[V^{-1}]$ is a quasicategory. In Lean, \code{InnerFibrantReplacement}
+applies the small object argument to the map from $A^+$ to the terminal
+simplicial set.
+
+For a quasicategory $Q$, write $\Fun_V(A,Q)$ for the full subcategory
+on the diagrams inverting the marked edges. The formal result
+\code{MarkedEdgeLocalization.completion_rlp} says that
+\begin{equation}\label{eq:restrict}
+ \Fun(A[V^{-1}],Q)\longrightarrow\Fun_V(A,Q)
+\end{equation}
+has the right lifting property against all monomorphisms of simplicial
+sets. For each $v_i$, the construction extends the diagrams specifying
+inverses from the boundary of the parameter space and then extends
+across the inner horn completion.
+In particular, the case $\varnothing\hookrightarrow\Delta^0$ gives an
+extension of an individual diagram. The case
+$\partial\Delta^1\hookrightarrow\Delta^1$ allows us to extend a
+transformation with prescribed extensions of its source and target. We will use the
+latter case with a constant transformation in the proof of Lemma~\ref{lem:finite}.
+
+\subsection{How a map becomes a type}
+
+\begin{definition}[Roofs over a context]\label{def:roofs}
+Fix $B\in\Ctx(M)$. A \emph{context fibration} over $B$ is a map
+isomorphic over $B$ to a finite composite of displays. Let $\F_B$ be
+the full subcategory of the ordinary slice $\Ctx(M)_{/B}$ on these maps.
+Write $W_B$ for the class of arrows of $\F_B$ whose underlying
+substitutions lie in $H_M$. We call these arrows \emph{marked}.
+
+For $P,R\in\F_B$, the objects of $\operatorname{Roof}_B(P,R)$ are
+diagrams $P\xleftarrow{w}Z\xrightarrow{g}R$ in $\F_B$ with $w$ an
+\emph{acyclic fibration}, that is, a marked arrow whose underlying
+substitution is a context fibration. A morphism of roofs from $(w,g)$
+to $(w',g')$ is a map $h:Z\to Z'$ over $B$ satisfying $w'h=w$ and
+$g'h=g$.
+\end{definition}
+
+Write $\mathrm{B}\operatorname{Roof}_B(P,R)$ for the classifying space
+of the roof category, obtained by inverting all its morphisms.
+We use these spaces to prove the slice equivalence
+of \code{Semantics.Proposition23Objects},
+\begin{equation}\label{eq:slice}
+  \F_B[W_B^{-1}]\ \simeq\ (LM)_{/B}.
+\end{equation}
+We first compute the mapping spaces on the left.
+
+\begin{lemma}[Roof calculus]\label{lem:roofs}
+Fix $P\in\F_B$.
+\begin{enumerate}
+\item For every $f:R\to T$ in $W_B$, postcomposition induces an equivalence
+\[
+  f_*:\mathrm{B}\operatorname{Roof}_B(P,R)
+  \xrightarrow{\simeq}\mathrm{B}\operatorname{Roof}_B(P,T).
+\]
+\item For every $R\in\F_B$, evaluation of roofs induces an equivalence
+\[
+  \mathrm{B}\operatorname{Roof}_B(P,R)
+  \xrightarrow{\simeq}\Map_{\F_B[W_B^{-1}]}(P,R).
+\]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+If $f$ is an acyclic fibration, pulling back the right leg of a roof
+along $f$ gives a right adjoint to postcomposition, since acyclic
+fibrations are stable under pullback. The adjunction induces an
+equivalence on classifying spaces.
+
+For a general $f\in W_B$, use the mapping path factorization of its
+graph $(\id_R,f)$ over $B$,
+\[
+  R\xrightarrow{i}Z\xrightarrow{(u,v)}R\times_B T,
+  \qquad ui=\id_R,\quad vi=f,
+\]
+where $i\in W_B$ and $(u,v)$ is a context fibration. Both projections
+from $R\times_B T$ are context fibrations, so $u$ and $v$ are as well.
+Both belong to $W_B$ by two-out-of-three. Thus $u_*$ and $v_*$
+are equivalences. Since $u_*i_*\simeq\id$, the map $i_*$ is also
+an equivalence, and the first assertion follows from $f_*\simeq v_*i_*$.
+
+Put $\D_B=\F_B[W_B^{-1}]$. By the first assertion, the family
+$R\mapsto\mathrm{B}\operatorname{Roof}_B(P,R)$ descends to $\D_B$.
+Let $E_P\to\D_B$ be the corresponding left fibration. To prove the
+second assertion, we show that the identity roof gives an initial
+object of $E_P$.
+
+Let $\mathcal R_P$ be the category of roofs with source $P$ and varying
+target. Its morphisms are commuting maps of diagrams fixing $P$.
+Each roof $(w,g)$ fits into a natural zigzag in $\mathcal R_P$
+\[
+  (\id_P,\id_P)\ \longleftarrow\ (w,\id_Z)\ \longrightarrow\ (w,g).
+\]
+Projection to the target sends the left arrow to $w\in W_B$.
+In Lean, a left fibrant replacement over $N\F_B$ followed by extension
+over the localization (\code{extends_completion}) gives a left anodyne
+map $j:N\mathcal R_P\to E_P$. Its restriction to the roofs with target
+$R$ exhibits the fiber over $R$ as their classifying space.
+
+Let $e$ be the image of the identity roof. Since $j$ sends arrows
+over $W_B$ to equivalences, we can coherently invert the image of the
+left arrow to obtain a cone from $e$ to $j$.
+At the identity roof both arrows are identities, so we can
+choose the cone to be constant there. The projection $(E_P)_{e/}\to E_P$
+is a left fibration. Lifting against $j$ extends the cone to one on
+$\id_{E_P}$ whose component at $e$ is the identity. Hence $e$ is initial.
+
+The left legs of the roofs form a pointwise equivalence in $\D_B$
+from the diagram of apices to the constant diagram at $P$. Inverting
+this equivalence and composing with the right legs gives the coherent
+evaluation $(w,g)\mapsto g w^{-1}$. This defines a map over $\D_B$
+from $N\mathcal R_P$ to $(\D_B)_{P/}$. Since the latter projects to
+$\D_B$ by a left fibration, the map extends along $j$ to a map of
+left fibrations $E_P\to(\D_B)_{P/}$. It carries $e$ to an object
+equivalent to $\id_P$ and hence is an equivalence
+by~\cite[Cor.~5.6.6.20]{Kerodon}. Taking fibers over $R$ gives the
+evaluation map up to homotopy and proves the second assertion.\qed
+\end{proof}
+
+In Lean, the two assertions are \code{postcompose_weak_equivalence}
+and \code{sourceEvaluation_equivalence} in \code{FibrantSliceCocycles}.
+
+Apply Lemma~\ref{lem:roofs} both over $B$ and at the empty context.
+For $P=(P_0\xrightarrow{p_0}B)$ and $R=(R_0\xrightarrow{r_0}B)$,
+the comparison identifies the roof space over $B$ with the homotopy
+fiber at $p_0$ of
+\[
+ \Map_{LM}(P_0,R_0)\xrightarrow{\,r_0\circ(-)\,}\Map_{LM}(P_0,B).
+\]
+A point of this fiber supplies a map together with a homotopy making
+the triangle over $B$ commute. This is the mapping space in the slice,
+giving full faithfulness in~\eqref{eq:slice}.
+
+For essential surjectivity, one can see explicitly how a map becomes
+a type. Represent the source and target telescopes by iterated
+dependent sums and the unit type. For a map $f:A\to B$ of closed types, use
+\[
+    b:B\ \vdash\ \sum_{a:A}\Id_B(fa,b).
+\]
+The total context is equivalent to $A$ by path induction, with
+$a\mapsto(fa,(a,\refl_{fa}))$ as a homotopy inverse to the projection
+$(b,(a,p))\mapsto a$.
+For a roof $1.A\xleftarrow{w}Z\xrightarrow{g}1.B$ with $w$ an acyclic
+fibration, choose a homotopy inverse $s$ of $w$. Identify $w$ over
+$1.A$ with a composite of displays. Starting at $s$, lift the homotopy
+$ws\simeq\id_{1.A}$ by successive transport along these displays.
+The other endpoint $s'$ satisfies $ws'=\id_{1.A}$ strictly
+(\code{splitEpi_of_acyclic_fibration}).
+Since $w$ becomes invertible after localization, $s'$ represents its
+inverse, so $f=gs'$ represents the roof. Reindexing along the
+comparison map produces a display over the original base.
+
+The empty context gives a terminal object. Under~\eqref{eq:slice},
+substitution squares become pullbacks, and the display presentations
+above give pullbacks along arbitrary maps. Currying
+on displays, together with function extensionality, gives the adjunction
+between substitution and dependent product after localization.
+Transport along display presentations gives the adjunction for each
+map. The functor $F$ induced by a strict homomorphism preserves the
+terminal object, the substitution squares and the evaluation maps.
+Transposing the image of evaluation gives the canonical comparison
+$F(\Pi_f g)\to\Pi_{Ff}(Fg)$. It is invertible for displays, hence
+for arbitrary maps by transport, independently of the choice of slice
+adjunctions.
+
+For a strict universe $V$, apply localization to its decoding display
+to obtain $p_V$. The internal type of equivalences between two decoded
+types represents the object of equivalences between the corresponding
+families. The comparison map from the diagonal sends reflexivity to
+the identity equivalence. Path induction identifies it with the interpretation
+of the map in the univalence rule. The univalence witness in $V$ therefore
+identifies paths between codes with equivalences between the corresponding
+decoded families. The four code operations give the
+unit, composition, relative diagonal and dependent product conditions
+of Definition~\ref{def:topos} for this same $p_V$.
+For a finite list of arrows, apply Definition~\ref{def:enough} to
+their display presentations. The resulting single $p_V$ classifies
+the entire list, as expressed by \code{common_decoder}.
+
+\subsection{How the homotopy category detects equivalences}
+
+The isomorphism \code{homotopyCategoryIso} identifies $\ho(LM)$ with
+the category of contexts modulo internal homotopy, naturally in strict
+maps. Why does the definition of $W$ then suffice to control higher
+paths? Consider a functor $F:\D\to\E$ between finitely complete
+$\infty$-categories that preserves finite limits and induces a fully
+faithful functor on homotopy categories.
+For $x,y$ over $B$, a morphism from $x$ to $y$ in $\ho(\D_{/B})$ amounts
+to a section of $x\times_B y\to x$ in that category. The projection
+$\D_{/B}\to\D$ is a right fibration. For any arrow in the slice, its
+sections in $\ho(\D_{/B})$ correspond bijectively to the sections of
+its image in $\ho(\D)$. Indeed, lifting the triangle expressing the section
+equation supplies a section. If two sections have the same image in
+the homotopy category, lifting a triangle comparing them produces an
+endomorphism of their common source that relates the two sections. Composing with their common retraction
+identifies this endomorphism with the identity.
+
+Full faithfulness of $\ho(F)$ gives a bijection on sections of the
+projected arrow in the homotopy categories. Since $F$ preserves the
+pullback defining the slice product, the same holds for sections in
+the slices. Thus full faithfulness on homotopy categories passes to
+slices, where the induced functor again preserves finite limits.
+
+To iterate, let $f:X\to Y$, put $\D'=\D_{/X}$, and regard the
+graph of $f$, $s=(\id_X,f)$, as a section of $a:X\times Y\to X$. We obtain
+\begin{equation}\label{eq:loop}
+  \Omega_f\Map_\D(X,Y)\simeq\Map_{\D'_{/a}}(s,s).
+\end{equation}
+Indeed, $\Map_{\D'}(\id_X,a)\simeq\Map_\D(X,Y)$. An endomorphism of
+$s$ over $a$ consists of an endomorphism $u$ of $\id_X$ in $\D'$ together
+with a homotopy $su\simeq s$. Since the space of such $u$ is contractible,
+the remaining datum is a loop at $s$.
+Thus the loop space is equivalent to an endomorphism space in an
+iterated slice, naturally with respect to $F$.
+The proof of \code{SliceInvariant.loops} retains the basepoint in this
+comparison. Iterating~\eqref{eq:loop} gives bijections on components of all iterated
+loop spaces at every basepoint, hence equivalences on mapping spaces.
+For a member of $W$, the induced functor on homotopy categories is
+also essentially surjective. Its action on localized contexts is
+therefore an equivalence.
+
+The proof in~\cite{Paper} applies Cisinski's criterion for exact functors
+of fibration categories. In Lean, we show directly that a
+finite-limit-preserving functor between finitely complete
+$\infty$-categories is fully faithful whenever it induces a fully
+faithful functor on homotopy categories. Iterating~\eqref{eq:loop}
+reduces the comparison of higher homotopy groups of mapping spaces to
+the comparison of endomorphism sets in the homotopy categories of
+iterated slices.
+
+We can now use~\eqref{eq:restrict} to descend context localization
+along the localization of models. Lean constructs $\T$ as the homotopy coherent
+nerve of a simplicial category whose mapping spaces are the Kan complexes
+$\Fun_{\lcc}(\E,\E')\core$.
+
+\noindent\begin{minipage}{\linewidth}
+The theorem \code{Proposition23.restriction} records the following
+equality, with $f\gg g$ denoting $g\circ f$.
+\begin{lean}
+modelLocalizationUnit $\gg$ L = nerveMap strictFunctor $\gg$ toTarget
+\end{lean}
+Here \code{modelLocalizationUnit} is the localization map $N\C\to\X$,
+and \code{strictFunctor} sends each model to its localized category of
+contexts and each strict homomorphism to the induced functor.
+The map \code{toTarget} sends the nerve of the underlying ordinary
+category of elementary $\infty$-toposes and locally cartesian closed
+functors into the homotopy coherent nerve $\T$.
+The equality holds on the entire nerve $N\C$. Thus every composable string of
+strict homomorphisms has the prescribed image under $L$.
+\end{minipage}
+
+\subsection{One boundary at a time}
+
+For fixed $M,N$, put
+\begin{equation}\label{eq:p}
+ X=\Map_{\X}(M,N),\qquad Y=\Map_{\T}(LM,LN),\qquad p=\Map(L):X\to Y.
+\end{equation}
+We want to recover translations and all their homotopies. How much
+of an inverse to $p$ do we need to construct at once?
+
+\begin{lemma}[Boundary criterion]\label{lem:boundary}
+A map $p:X\to Y$ of Kan complexes is an equivalence if and only if,
+for every $n\geq0$ and $t:\partial\Delta^n\to X$, there exists
+$s:Y\to X$ with $ps$ an equivalence and $spt\simeq t$.
+\end{lemma}
+\begin{proof}
+A homotopy inverse works for every $t$. Conversely, fix $y\in Y$
+and write $F_y(p)=\{(x,\gamma)\mid\gamma:y\to p(x)\}$ for the homotopy
+fiber. The projection $F_y(p)\to X$ is a Kan fibration, being the
+pullback of endpoint evaluation on the space of paths starting at $y$.
+Given $a:\partial\Delta^n\to F_y(p)$, let $t$ be its projection
+to $X$. Choose $s$ for $t$ and lift $spt\simeq t$ through this fibration
+with final endpoint $a$. The initial endpoint
+$a'=(spt,\gamma')$ factors as
+\[
+ \partial\Delta^n\xrightarrow{(pt,\gamma')}F_y(ps)
+       \xrightarrow{(v,\gamma)\,\mapsto\,(sv,\gamma)}F_y(p).
+\]
+Since $ps$ is an equivalence, $F_y(ps)$ is a contractible Kan complex.
+Fill $(pt,\gamma')$ there and compose with the second map to fill $a'$.
+Extend the lifted homotopy over this filler using the trivial cofibration
+\[
+ (\Delta^n\times\{0\})\cup(\partial\Delta^n\times\Delta^1)
+       \hookrightarrow\Delta^n\times\Delta^1 .
+\]
+The final endpoint fills $a$, including the case $n=0$.
+Hence all homotopy fibers are contractible.\qed
+\end{proof}
+
+In \code{InternalLanguage.Boundary}, the existential quantifier for
+$s$ comes \emph{after} the choice of $t$. The predicate
+\code{IsSpaceEquivalence} asserts the existence of a simplicial
+homotopy inverse.
+\begin{lean}
+def BoundaryTest : Prop :=\\
+\ind $\forall$ (n : $\mathbb N$) (t : ($\partial\Delta$[n] : SSet.\{u\}) $\longrightarrow$ X), $\exists$ s : Y $\longrightarrow$ X,\\
+\ind\ind IsSpaceEquivalence (s $\gg$ p) $\land$ Nonempty (SSet.Homotopy (t $\gg$ p $\gg$ s) t)
+\end{lean}
+When $n=1$, the map $a:\partial\Delta^1\to F_y(p)$ in the proof
+specifies two points of the homotopy fiber.
+Using the same $s$ for both lets us join the two corresponding points
+in $F_y(ps)$ by a path, since this fiber is contractible.
+In higher dimensions, we likewise need one choice for all faces.
+
+\subsection{Why finitely many models suffice}
+
+A simplicial set is finite if it has finitely many nondegenerate simplices.
+In particular, each $\partial\Delta^n$ is finite, including the empty
+boundary for $n=0$.
+
+\begin{lemma}[Finite support]\label{lem:finite}
+Given finitely many maps $t_i:A_i\to X$ from finite simplicial sets,
+there is a full subcategory $\C_0\subseteq\C$ on finitely many objects,
+including $M,N$, such that all the $t_i$ factor up to homotopy through
+$\Map_{\C_0[W_0^{-1}]}(M,N)$ with $W_0$ the induced marking.
+\end{lemma}
+\begin{proof}
+For each finite set $S$ of models, let $\X_S$ be the localization of
+the full subcategory on $S$. Functoriality of localization gives a filtered
+diagram of simplicial sets. Form its colimit
+$U=\operatorname{colim}_S\X_S$. It is a quasicategory since each inner
+horn factors through a single stage. There is a canonical map $r:U\to\X$.
+
+Every simplex of $N\C$ is a finite string of arrows. Thus the units at
+the stages assemble to a map $N\C\to U$ inverting $W$. By~\eqref{eq:restrict},
+it extends to $j:\X\to U$. The maps $rj$ and $\id_\X$ agree on $N\C$.
+Lifting the constant transformation there gives
+\[
+   \X\xrightarrow{j}U\xrightarrow{r}\X,\qquad
+   rj\simeq\id_\X\quad\text{stationary on every vertex}.
+\]
+Here every vertex comes from $N\C$ by construction.
+
+A map $A_i\to X$ is presented by a cylinder $A_i\times\Delta^1\to\X$
+with constant ends $M,N$. After composition with $j$, the finite
+cylinder factors through some stage. Each of its two endpoint equations holds
+after passage to a larger stage, by finite presentability of $A_i$.
+Take a common stage for these data and the two endpoints, including
+$M,N$ even when the family of tests is empty. Projecting
+back along $r$ gives the required factorizations. Stationarity ensures
+that the homotopies take place in the mapping space with both endpoints
+fixed.\qed
+\end{proof}
+
+\pagebreak[2]
+\begin{remark}[Strict finite support]\label{rem:strict-support}
+For the completion of Section~\ref{sec:completion}, the finite tests
+in Lemma~\ref{lem:finite} factor strictly through a common stage.
+We form $\X_S$ and $\X$ at the same universe level $u+1$, use the
+maps induced by the inclusions of full subcategories and model mapping
+spaces by cylinders with fixed endpoints.
+
+Let $\C_S$ be the full subcategory on $S$ and $W_S$ its induced
+marking. Each simplex of $N\C$ uses finitely many objects, and every
+marked arrow occurs as soon as its endpoints do. Thus $(N\C,W)$ is
+the filtered colimit of the pairs $(N\C_S,W_S)$, with the colimit
+taken both on nerves and on indexing sets of marked arrows.
+By the pushout formula, attaching the copies of $\mathbb I$ commutes
+with these colimits. So does each step of inner horn completion,
+since the horns are finitely presentable. Taking the colimit over
+the steps shows that the canonical map
+$r:\operatorname*{colim}_S\X_S\to\X$ is an isomorphism of simplicial sets.
+
+The finite sets $S$ containing $M,N$ form a cofinal subposet.
+In degree $n$, fixing the two ends of a cylinder imposes a pullback
+condition on maps out of $\Delta^n\times\Delta^1$. Both this product
+and $\Delta^n$ are finitely presentable, and filtered colimits of sets
+commute with finite limits. Hence the canonical map
+\[
+  \operatorname*{colim}_{S\supseteq\{M,N\}}\Map_{\X_S}(M,N)
+  \xrightarrow{\cong}\Map_{\X}(M,N)
+\]
+is an isomorphism of simplicial sets. Each $A_i$ is finitely
+presentable, so each $t_i$ factors through some stage. Since the
+family is finite, we can choose a single finite $S$ containing $M,N$
+and maps $t_{i,S}:A_i\to\Map_{\X_S}(M,N)$ such that
+$t_i=(\iota_S)_*t_{i,S}$ for all $i$, where $\iota_S:\X_S\to\X$
+is induced by inclusion.
+
+The Lean proof of Lemma~\ref{lem:finite} uses the extension
+property~\eqref{eq:restrict} in place of this colimit calculation.
+The resulting factorization up to homotopy also holds after passing
+to a small presentation of the chosen stage.
+\end{remark}
+
+The hom-sets of $\C_0$ may be infinite. In
+\code{FiniteSupport.factor_small}, Lean reindexes the objects by a
+small type, so that we can apply the realization theorem of
+Section~\ref{sec:relative}. In~\cite{Paper}, finite hammocks~\cite{DK}
+establish finite support, and a subsequent argument on homotopy groups
+establishes full faithfulness. The formalization works directly with
+cylinders in the quasicategorical localization. The homotopy
+$rj\simeq\id_\X$, stationary on vertices, suffices to transfer every
+finite test while preserving both endpoints. We can therefore use the resulting
+factorization directly in the boundary criterion.
+
+Write $i_*:\Map_{\C_0[W_0^{-1}]}(M,N)\to X$ for the map induced by
+inclusion. By Lemma~\ref{lem:finite}, any given boundary $t$ factors
+as $t\simeq i_*t_0$ for some $\C_0$. To apply Lemma~\ref{lem:boundary},
+it therefore suffices to find $s:Y\to X$ with $ps$ an equivalence
+and $sp i_*\simeq i_*$.
+
+How can finitely many models suffice to define $s$ on all of $Y$?
+Let $K$ be the full subcategory of $\T$ spanned by the objects $LP$
+for $P\in\C_0$. Since $M,N\in\C_0$, fullness gives
+$\Map_K(LM,LN)\simeq Y$, including all higher homotopies.
+Reconstruction on $K$ thus gives a map from all of $Y$ to the space
+of translations between the reconstructed models. A natural equivalence
+between the original diagram and its reconstruction identifies the
+reconstructed endpoints with $M,N$.
+Naturality supplies one homotopy $sp i_*\simeq i_*$ for all faces of $t$.
+
+\section{Realizing diagrams by strict models}\label{sec:relative}
+
+To define $s$, we reconstruct models from the localizations of the
+objects of $\C_0$ in Lemma~\ref{lem:finite} and compare the resulting
+models with the original ones. Both steps use the following theorem.
+For a strict diagram $F:I\to\C$, write $[F]:NI\to\X$ for its image
+under localization and $LF$ for $L[F]$. For a small ordinary category $I$, a
+\emph{full sieve} $I_r\subseteq I$ is a full subcategory closed under
+taking sources of arrows with target in $I_r$. Thus arrows crossing
+between the two parts always point out of the prescribed part $I_r$.
+
+\begin{theorem}[Relative realization, \cite{Paper,Artifact}]\label{thm:relative}
+Let $E:NI\to\T$ be a coherent diagram.
+Suppose given a strict diagram $M:I_r\to\C$ on a full sieve and a
+natural equivalence $e:LM\simeq E|_{NI_r}$. There exist a strict diagram
+$P:I\to\C$, a strict natural transformation $\nu:P|_{I_r}\to M$ and
+a natural equivalence $\epsilon:LP\simeq E$ fitting into the following
+comparison triangle.
+\[
+\begin{tikzcd}[column sep=3em,row sep=1.6em]
+ LP|_{NI_r} \arrow[rr,"L\nu"] \arrow[dr,swap,"\epsilon|_{NI_r}"] &&
+ LM \arrow[dl,"e"]\\
+ & E|_{NI_r} &
+\end{tikzcd}
+\]
+Each $\nu_i$ lifts types and terms strictly and belongs to $W$.
+If $E(\alpha)$ is an equivalence, then $P(\alpha)\in W$.
+\end{theorem}
+
+Strict lifting means surjectivity on types over each source context
+and on terms of each fixed source type. The Lean theorem
+\code{Realization.theorem_3_1} supplies a \code{Witness}.
+Its \code{triangle} field is a $2$-simplex of
+the functor quasicategory with precisely the displayed edges,
+witnessing $e\circ L\nu\simeq\epsilon|_{NI_r}$.
+
+We apply this theorem in two cases. With the empty sieve, it reconstructs
+a strict diagram of models from a coherent diagram of elementary
+$\infty$-toposes. In the second case, consider the cospan
+$0\to1\leftarrow2$, prescribe models $M^0,M^2$ at its outer vertices,
+and choose $E$ so that both arrows are sent to equivalences with a
+common target.
+The result is a zigzag
+\begin{equation}\label{eq:zig}
+ M^0\xleftarrow{\nu_0}P_0\longrightarrow P_1
+               \longleftarrow P_2\xrightarrow{\nu_2}M^2
+\end{equation}
+in $W$. Taking the product of this shape with a small ordinary category
+$J$ gives a zigzag of natural transformations of strict $J$-diagrams,
+each an objectwise weak equivalence.
+
+\paragraph{Overview of the proof of Theorem~\ref{thm:relative}.}
+The key idea is to make the choices at different vertices compatible
+with every transition map. For example, forming a dependent sum and then applying a
+transition map of $P$ must give exactly the same type as first applying
+the transition to the inputs and then forming their sum. We therefore
+construct the type formers once for the whole diagram.
+
+We begin with a single family of types and terms. On the sieve, it
+records the types and terms of the prescribed models. Elsewhere it
+records arrows and their sections. Along an arrow $\alpha:i\to k$
+leaving the sieve, we interpret a type and a term of $M_i$ as a
+display and a section, then carry them into $E_k$ using context
+localization, $e_i$ and $E(\alpha)$. This gives a common description
+of context extension at every vertex.
+
+We then present this family in simplicial presheaves. We represent
+each type by a triple consisting of its original interpretation, a
+chosen display and an equivalence relating the two. The display
+determines how to extend a context, while the equivalence lets us
+compare the extension with its original interpretation. Substitution
+becomes precomposition.
+We enforce the computation rules on generic inputs so that the same
+equations hold after every substitution.
+
+We obtain enough universes by turning homotopies into exact codes. In the product
+example~\eqref{eq:pi}, decoding the first input must recover
+exactly the type $A$ on which the second input depends. Classification supplies
+a path between the first coordinates of two triples. To obtain
+an exact code, we lift the decoder to the space of triples and factor
+its graph. We can then lift the given path twice, first to a path
+ending at the prescribed triple and then, using the graph factorization,
+to a path of universe codes over a fixed base. The final code decodes
+to the prescribed triple exactly. One factorization serves every entry
+of a finite list once we choose a common rank bound.
+
+Finally, finite telescopes of these triples give the contexts of
+$P_i$. Evaluating the telescopes gives the strict comparison
+$\nu_i:P_i\to M_i$ on the sieve and recovers $E_i$ after localization
+at the remaining vertices. The same distinction governs univalence.
+On the sieve, we lift the given witness along $\nu_i$. Elsewhere
+univalence of the classifier makes the space of presentations of a
+classified family contractible. We realize this contraction by a
+cylinder of telescopes and use based path induction to obtain the
+internal witness.
+
+\subsection{A common family of types and terms}
+
+We now construct the common family of types and terms.
+Begin with a diagram $G$
+whose value at $i\in I_r$ is $N\Ctx(M_i)$ and whose value at each
+remaining $k$ is $E_k$. For an arrow $\alpha:i\to k$ leaving the
+sieve, use
+\[
+ N\Ctx(M_i)\xrightarrow{\lambda_i}LM_i
+       \xrightarrow{e_i}E_i\xrightarrow{E(\alpha)}E_k ,
+\]
+where $\lambda_i$ is context localization. To supply all the coherences,
+Lean constructs a cylinder from $G$ to $E$. It prescribes $e\lambda$
+on the sieve, the identity cylinder on its complement and $E$ on the
+top. Every simplex meeting both parts ends outside the sieve, so its
+last vertical edge is an identity. This is the edge used to fill the
+remaining prisms in \code{Foundations.MixedCylinder}.
+
+Let $\B\to N(I^\op)$ be the cartesian unstraightening of $G$.
+Its objects, called \emph{tests}, are pairs $(k,z)$ with $k\in I$ and
+$z\in G_k$. A map $(k,z)\to(i,x)$ over $\alpha^\op$ amounts to a map
+$z\to G_\alpha x$ in $G_k$. Thus the
+representable $y(i,x)$ has the following values, with a projection
+to the discrete presheaf $H_i$ that remembers the summand.
+\begin{equation}\label{eq:yoneda}
+ y(i,x)(k,z)\simeq
+ \coprod_{\alpha:i\to k}\Map_{G_k}(z,G_\alpha x)
+   \longrightarrow H_i(k,z)=\operatorname{Hom}_I(i,k).
+\end{equation}
+The functor $r_i:x\mapsto(y(i,x)\to H_i)$ is fully faithful by Yoneda.
+Indeed, a map $r_i x\to r_i x'$ over $H_i$ corresponds to a point of
+$y(i,x')(i,x)$ in the identity summand, namely a map $x\to x'$ in $G_i$.
+For $\alpha:i\to k$, precomposition gives $h_\alpha:H_k\to H_i$,
+with $h_\alpha^*r_i\simeq r_kG_\alpha$.
+
+Over these tests, form a map of presheaves $S\to T$ sending each
+type--term pair to its underlying type. We call vertices in $I_r$
+\emph{prescribed} and those outside $I_r$ \emph{semantic}. An arrow
+between vertices of different kinds is called \emph{mixed}.
+At a prescribed vertex $i$, let
+$T(i,x)$ be the discrete space of types over $x$ in $M_i$, and let
+$S(i,x)$ be the discrete space of pairs $(A,t)$ with $t:A$. At a semantic vertex, take
+$T(k,z)=((E_k)_{/z})\core$ and let $S(k,z)$ be the space of arrows
+to $z$ equipped with a section. Along a mixed arrow, carry a display
+and its section into $E_k$ and pull them back along $z\to G_\alpha x$.
+By Yoneda, a code $A:y(i,x)\to T$ determines a type over $x$ at a
+prescribed vertex and an arrow to $x$ at a semantic vertex. Write $x.A$
+for the context extension in the first case and the domain of the
+arrow in the second. In both cases,
+\[
+ y(i,x)\times_T S\simeq y(i,x.A).
+\]
+On each summand of~\eqref{eq:yoneda}, a map to the extended context
+is exactly a map to the base together with a section of the induced
+family. Iterating this observation describes the parameters of type
+formers. For example, at a semantic vertex, a sum is represented by
+the composite display. The space of its presentations equipped with
+an equivalence from that composite is contractible. This allows the
+chosen pairing on the sieve to extend coherently. The formal proof
+uses right fibrations to represent these presheaves and extends the
+operations together with their computation data.
+
+\subsection{From families to strict operations}\label{sec:strict}
+
+To define substitution by composition of maps, the formalization
+passes to simplicial presheaves. It uses the simplicial category of
+right representables $\B_{/b}\to\B$ with mapping complexes over $\B$.
+Evaluation at the identity of $b$ compares maps out of a representable
+with the fiber at $b$. The simplicial enrichment gives strictly
+associative composition, so that successive substitutions agree
+strictly with substitution along the composite.
+
+For a simplicial category $\mathcal A$, a presheaf enriched in simplicial
+sets can be written as an ordinary presheaf on tests $(b,[n])$. An arrow
+$(b,[n])\to(c,[m])$ consists of $\alpha:[n]\to[m]$ and
+$f\in\mathcal A(b,c)_n$. Composition is
+\[
+    (\beta,g)\circ(\alpha,f)=(\beta\alpha,(\alpha^*g)\circ f).
+\]
+This is \code{Test.comp} in \code{Strictification.TowerTests}.
+This description allows us to bound the number of simplices and construct
+small families using ordinary presheaves while retaining simplicial
+path lifting.
+
+Present the family of types and terms by a fibration $d:S_0\to T_0$
+between fibrant objects in the injective model structure. Cofibrations
+are monomorphisms and weak equivalences are objectwise weak equivalences
+of simplicial sets.
+
+We use generic choices for substitution~\cite{LW} and strict univalent
+universes in presheaf models~\cite{Shulman}. The formalization constructs
+a tower of univalent fibrations $\pi_n:\widetilde U_n\to U_n$ and a top
+stage $\pi_\Omega$. Cartesian inclusions connect each stage to the
+next and to $\pi_\Omega$.
+The universe bases are fibrant. At rank $n$, $\pi_n$ classifies
+injective fibrations whose fibers at every test $(b,[m])$ have
+cardinality less than $\kappa_n$.
+We use \code{UnboundedRanks} to choose strongly inaccessible cardinals
+$\kappa_0<\kappa_1<\cdots<\Omega$. We take $\kappa_0$ above the size
+of the initial data, including $d$, and $\kappa_{n+1}$ above the size of
+stage $n$ and its auxiliary objects.
+
+We form the object $Q_n$ of type codes and its display
+$\widetilde Q_n\to Q_n$ by setting
+\begin{equation}\label{eq:triple}
+ Q_n=\sum_{b:T_0}\sum_{c:U_n}\Eq\big((S_0)_b,(\widetilde U_n)_c\big),
+ \qquad \widetilde Q_n=Q_n\times_{U_n}\widetilde U_n .
+\end{equation}
+The first coordinate remembers a type in the common family, the second
+chooses a strict display, and the third compares the two. More precisely,
+\code{Triples.homEquiv} identifies a map $X\to Q_n$ with maps
+$b:X\to T_0$, $c:X\to U_n$ and a weak equivalence
+$b^*S_0\to c^*\widetilde U_n$ over $X$. The projection $b_n:Q_n\to T_0$
+is a trivial fibration. Indeed, $d$ is already classified at
+rank zero, and univalence makes the space of codes equipped with
+such equivalences contractible. The fibration property follows
+from the construction of the object of equivalences.
+
+Using the same formula at the top stage, call a map $X\to Q_\Omega$
+\emph{of rank at most $n$} if it factors through the inclusion
+$\iota_n:Q_n\hookrightarrow Q_\Omega$. The inclusions
+$Q_n\hookrightarrow Q_{n+1}$ commute with the maps to $Q_\Omega$.
+Types are maps of finite rank. Substitution is precomposition and
+preserves each rank bound. In particular, the two substitutions of the
+introduction give $(A\circ\sigma)\circ\tau=A\circ(\sigma\circ\tau)$.
+Each type former acts on the top stage
+and preserves every common bound on its input ranks. The tower
+construction achieves this by extending classifying squares relative to
+already classified subobjects. Thus its generic choices agree along
+the inclusions.
+
+To see how the computation rule for dependent sums is made strict,
+let $Z\to V$ be the composite of two input displays over a generic
+parameter object $V$. A coherent sum display $D\to V$ comes with
+a pairing map $i:Z\to D$, a map $r:D\to Z$ given by the two projections,
+and a homotopy $H:ri\simeq\id_Z$ over $V$. Write $P_VZ$ for the object of paths in
+the fibers of $Z\to V$. The construction in \code{SplitSumPair} replaces
+$D$ by
+\[
+ D'=D\times_{r,Z,\mathrm{ev}_0}P_VZ,\qquad
+ j(z)=(i(z),H_z),\qquad \rho(d',\gamma)=\gamma(1).
+\]
+Then $\rho j=\id_Z$ strictly, so $j$ is a monomorphism. The projection
+$q:D'\to D$ is a trivial fibration and $qj=i$.
+
+Let $B_i$ and $B_j$ parametrize motives equipped with a branch
+for $i$ and $j$, respectively. Pullback along $q$ sends
+$(C_0,t_0)$ to $(q^*C_0,t_0)$, since $j^*q^*C_0=i^*C_0$.
+The induced map $B_i\to B_j$ is a weak equivalence. Indeed,
+precomposition with $q$ induces a weak equivalence on motives
+by fibrancy of the object of motive codes, and the branch
+fibration for $i$ is the pullback of that for $j$.
+
+Over a weakly equivalent presentation $T\to B_i$ carrying the
+coherent eliminator $s_0$, its computation homotopy gives
+\[
+  j^*q^*s_0=i^*s_0\simeq t_0.
+\]
+Since $j$ is a cofibration and the motive is fibrant,
+restriction of sections is a Kan fibration. Lifting this path
+from $q^*s_0$ gives a section satisfying the computation rule
+strictly over $T$. To descend this solution, factor the weak
+equivalence $T\to B_j$ as a trivial cofibration followed by
+a trivial fibration. The fibration of strict solutions over
+$B_j$ allows extension across the first map. Pullback along
+a section of the second then gives the generic eliminator
+$\mathsf{split}_{C,t}$ satisfying $j^*\mathsf{split}_{C,t}=t$.
+Making this choice at the generic motive and branch gives the strict
+computation law after every substitution. A similar argument applies
+to unit elimination and based path induction. For products, an actual bijection
+of term sets implements currying and application, so the two inverse
+laws give $\beta$ and $\eta$. The construction transports function
+extensionality together with its computation witness, since the type
+of the latter depends on the chosen operator.
+
+\subsection{How a homotopy gives an exact code}\label{sec:graph}
+
+Return to the inputs $\Gamma\vdash A$ and $\Gamma.A\vdash B$
+of~\eqref{eq:pi}. A common classifier determines the first coordinate
+of each triple in~\eqref{eq:triple} up to a path. For the second
+input to have exactly the required context, decoding the first code
+must recover the entire triple for $A$. We obtain equality of all
+three coordinates by factoring the graph of a lift of the decoder.
+
+Let $n$ be a common rank bound as in Section~\ref{sec:strict}.
+Fix $i$ and put $H=H_i$. Choose a candidate universe base $a:H\to T_0$
+and a decoder $\beta:B_0=a^*S_0\to T_0$. Write $r:B_0\to H$ for the projection.
+Since $b_n$ is a trivial fibration, $\beta$ lifts to a map
+$k:B_0\to Q_n$. Factor $(r,k)$ as a trivial cofibration followed by
+a fibration,
+\begin{equation}\label{eq:graph}
+ B_0\xrightarrow[\sim]{\ell} B'
+    \xrightarrow{(r',g)} H\times Q_n,\qquad
+ (r',g)\ell=(r,k).
+\end{equation}
+The cardinal bound at stage $n+1$ is chosen to accommodate these
+factorizations for all candidates at stage $n$.
+The factorization~\eqref{eq:graph} lets us lift paths of triples while keeping the
+map to $H$ fixed. Since $Q_n$ is fibrant, $B'\to H\times Q_n\to H$ is a fibration.
+The bound on $B'$ lets us classify it at rank $n+1$. Using $\ell$ as the
+comparison in~\eqref{eq:triple} gives a split display $D\to H$ with
+an isomorphism $\phi:D\cong B'$ over $H$. Define the new decoder by
+$\delta=\iota_n g\phi$. The universe has rank at most $n+1$,
+while its decoded types have rank at most $n$.
+
+\begin{lemma}[Exact decoding]\label{lem:exact}
+Let $u:X\to H$ and $c:X\to Q_n$. If $t:X\to B_0$ lies over $u$ and
+$\beta t\simeq b_nc$, there is a map $v:X\to D$ over $u$ with
+$\delta v=\iota_n c$.
+\end{lemma}
+\begin{proof}
+In the first square below, prescribe the endpoints $kt$ and $c$ of
+a lift of the given path. In the second, use that lifted path $w$
+with the $H$-coordinate held fixed.
+\[
+\begin{tikzcd}[column sep=3.6em,row sep=2em]
+ X\times\partial\Delta^1 \arrow[r,"{(kt,c)}"] \arrow[d,hook] &
+ Q_n \arrow[d,"b_n"] \\
+ X\times\Delta^1 \arrow[r,swap,"\beta t\,\simeq\, b_nc"] \arrow[ur,dashed,"w" description] & T_0
+\end{tikzcd}
+\qquad\qquad
+\begin{tikzcd}[column sep=4.4em,row sep=2em]
+ X\times\{0\} \arrow[r,"\ell t"] \arrow[d,hook] &
+ B' \arrow[d,"{(r',g)}"]\\
+ X\times\Delta^1 \arrow[r,swap,"{(u\,\mathrm{pr}_X,w)}"] \arrow[ur,dashed,"\widetilde w" description] &
+ H\times Q_n
+\end{tikzcd}
+\]
+The first lift exists because $b_n$ is a trivial fibration. The second
+exists because the endpoint inclusion is a trivial cofibration. At
+time $1$, $z=\widetilde w(-,1)$ satisfies $r'z=u$ and $gz=c$. Thus
+$v=\phi^{-1}z$ has $\delta v=\iota_n g z=\iota_n c$.\qed
+\end{proof}
+
+The proof of \code{Candidate.graph_lift} implements both squares.
+In \code{Realization.CoverageLift}, \code{L} records the tower
+and its graph factorizations, and \code{C} records the candidate
+universe $(a,\beta)$ together with the factorization
+in~\eqref{eq:graph} and its size bound. The input and output
+conditions take the following form, with $r$ denoting the map
+$u$ of the lemma and $c$ now a top-stage code.
+\begin{lean}
+def Represents (r : X $\longrightarrow$ H) (c : X $\longrightarrow$ L.filtration.top.right) : Prop :=\\
+\ind $\exists$ t : X $\longrightarrow$ fiber d C.a, t $\gg$ fst d C.a = r $\land$ Connected (t $\gg$ C.$\beta$) (c $\gg$ base d p$_0$)\\[3pt]
+def Decodes (r : X $\longrightarrow$ H) (c : X $\longrightarrow$ L.filtration.top.right) : Prop :=\\
+\ind $\exists$ t : X $\longrightarrow$ C.D, t $\gg$ fst q$_0$ C.code = r $\land$ t $\gg$ C.decoder = c
+\end{lean}
+The local names $\mathtt{p}_0$ and $\mathtt{q}_0$ denote the top-stage
+ambient and triple displays, respectively. The predicate \code{Connected}
+gives a path of first coordinates.
+The lemma \code{Candidate.exact_code} takes a rank bound and a proof
+of \code{Represents} and produces a proof of \code{Decodes}.
+
+\subsection{Building the model from telescopes}
+
+We first construct each $P_i$ as a \code{PreModel}, with all the
+specified type-theoretic structure but without assuming
+Definition~\ref{def:enough}. Its category of contexts and the
+class $H_{P_i}$ of internal homotopy equivalences are already
+defined at this stage.
+
+The contexts of $P_i$ are finite telescopes of these codes starting
+at $H_i$. Write $X_\Gamma$ for the evaluation of a telescope $\Gamma$.
+For a finite-rank code $c:X_\Gamma\to Q_\Omega$, the extension
+$\Gamma.c$ evaluates to the chosen pullback
+\[
+ X_{\Gamma.c}=X_\Gamma\times_{Q_\Omega}\widetilde Q_\Omega
+    \longrightarrow X_\Gamma .
+\]
+Terms of $c$ are sections of this projection.
+In \code{Realization.TelescopeBasic}, Lean defines telescopes and their
+evaluations together by induction on length. Here \code{F} is the tower
+of triple displays and \code{snoc} extends a telescope by one code.
+\begin{lean}
+def Ctx : Type u := $\Sigma$ n : $\mathbb N$, (levels F H n).ctx\\[2pt]
+theorem X\_snoc ($\Gamma$ : Ctx F H) (a : Code F (X $\Gamma$)) :\\
+\ind X (snoc $\Gamma$ a) = fiber F.top.hom a.val := rfl
+\end{lean}
+The simultaneous construction keeps contexts small by avoiding a
+quantifier over all presheaves. The proof \code{rfl} shows that the
+displayed equality for the evaluation of an extension holds definitionally. A substitution
+$\Delta\to\Gamma$ is a map $X_\Delta\to X_\Gamma$ over $H_i$.
+
+To reindex a telescope along $\alpha:i\to k$, begin with
+$h_\alpha:H_k\to H_i$. At each extension, precompose the code with
+the comparison of evaluations already constructed. The pullback
+determines the next comparison uniquely from its two projections.
+Induction then gives strict preservation of identities and composition
+both on telescopes and on substitutions.
+
+At a prescribed vertex, evaluation of the first coordinate defines the
+normalization map $\nu_i:P_i\to M_i$. The third coordinate compares the
+displays together with their generic terms. For each dependent
+eliminator, we also compare the motive, the branch and the resulting
+section simultaneously. This places the normalized result and the
+result of the chosen eliminator in $M_i$ on the normalized inputs
+in the same connected component of the prescribed term space.
+Since this space is discrete, the two terms are equal. Thus $\nu_i$
+preserves the chosen dependent eliminators strictly. A lift of
+a type uses a rank-zero presentation. Given a type $A$ in $P_i$ and a
+term $t:\nu_i A$, the comparison of displays provides a lift
+$\widetilde t:A$. Since the prescribed term space is discrete,
+$\nu_i\widetilde t=t$ holds strictly.
+
+At a semantic vertex $i$, write $\operatorname{ev}_i(\Gamma)=X_\Gamma$.
+The \emph{identity telescope} of $\Gamma$ represents pairs of substitutions
+into $\Gamma$ together with a homotopy between them as in
+Section~\ref{sec:localizations}. For each entry of $\Gamma$ we adjoin
+two variables $x,y$. We transport $x$ along the preceding paths and
+adjoin a path from the result to $y$.
+Each element of $H_i(k,z)$ is an arrow $i\to k$, so every test
+over $H_i$ is semantic by the sieve condition. At each such test the
+identity family presents the relative diagonal, so the space of based
+paths with variable endpoint is contractible at each stage of the
+telescope. Thus the first endpoint projection is a trivial fibration
+with section given by reflexivity. The joint endpoint map is a fibration,
+so the identity telescope evaluates to a path object over $H_i$.
+Internal homotopy therefore agrees with simplicial homotopy over $H_i$
+(\code{semantic_witness_iff}). Every map over $H_i$ between evaluations
+is a substitution. Since evaluations are cofibrant and fibrant in the
+slice, weak equivalences between them are precisely homotopy equivalences.
+Applying the homotopy criterion to both inverse laws gives, for every
+substitution $f$ (\code{semantic_weak_iff}),
+\[
+ f\in H_{P_i}\quad\Longleftrightarrow\quad
+ \operatorname{ev}_i(f)\text{ is an objectwise weak equivalence}.
+\]
+
+Call $Y$ over $H_i$ a \emph{representative} of $x\in E_i$ if it admits
+a weak equivalence from $r_i x$ over $H_i$. It is \emph{bounded} if its total number of simplices
+across all tests is below some $\kappa_n$. By induction, each $X_\Gamma$
+represents some $x$ and is bounded, since $H_i$ has size below $\kappa_0$
+and the ranks in $\Gamma$ have a common bound.
+The family $A_x$ corresponding to the single display $x\to 1$
+represents $x$.
+For any fibrant representative $Y$ of $x$, the span
+$A_x\xleftarrow{\sim}r_i x\xrightarrow{\sim}Y$ yields a weak equivalence
+$u:A_x\to Y$ over $H_i$ by cofibrancy of $A_x$ and fibrancy of $Y$.
+If $Y$ has size below $\kappa_n$, then $\pi_n$ classifies it and $u$
+supplies the third coordinate of~\eqref{eq:triple}. Thus $Y$ is
+isomorphic to the evaluation of a telescope of length one. Evaluation therefore identifies
+$\Ctx(P_i)[H_{P_i}^{-1}]$ with the localization of the bounded
+fibrant representatives.
+
+The proof in~\cite{Paper} compares bounded and arbitrary fibrant
+representatives using Cisinski's criterion. Here we establish the
+comparison by simultaneous approximation of finite families of arrows.
+
+Consider now all representatives that are bounded or fibrant. For any
+finite collection of arrows, keep bounded objects fixed. In each
+unbounded $Y$, start with the image of $u$ and choose a homotopy inverse
+$v$ of $u$. Close the subsets simultaneously under restrictions, the
+given arrows and the homotopies $uv\simeq\id_Y$. Countably many steps
+suffice and preserve a common bound $\kappa_n$ by regularity and the
+bound on the tests. For the resulting $S\subseteq Y$, $uv$ factors
+through $S$ and the homotopy restricts to $S$. Hence $S\hookrightarrow Y$
+is a homotopy equivalence and $r_i x\to A_x\to S$ exhibits $S$ as a
+representative, possibly nonfibrant.
+
+For a finite set $d$ of arrows, write
+$r_Y^d:S_dY\hookrightarrow Y$ for the chosen inclusions. Monicity makes
+the restriction of each arrow in $d$ unique. Whenever $f,g,gf\in d$,
+uniqueness therefore ensures that restriction preserves their composition.
+
+For a simplicial set $Z$, a \emph{germ of $n$-simplices} is an
+equivalence class of families $(z_d)_d$ with $z_d\in Z_n$, indexed by
+finite sets $d$ of arrows. Two families are identified if they agree
+for every $d\supseteq d_0$ for some finite set $d_0$ of arrows.
+Faces and degeneracies act componentwise.
+
+Every simplex of the nerve involves only finitely many arrows, including
+their composites. Thus each simplicial identity for the restrictions
+holds for all sufficiently large $d$, ordered by inclusion. Passing to
+germs of these families turns eventual equalities into equalities of
+simplices. The inclusions $r_Y^d$ similarly give a cylinder stationary
+on the bounded subcategory.
+
+To prove full faithfulness, factor the induced map of localizations as
+an inner anodyne map followed by an inner fibration $p$. For each
+lifting problem against $\partial\Delta^n\hookrightarrow\Delta^n$
+with $n\geq1$, the cylinder gives a filler in germs, represented by a
+family of simplices $(v_d)_d$. Each prescribed face equation holds for
+all sufficiently large $d$, as does the equation $pv_d=b$ for the given
+base simplex $b$. Since there are only finitely many equations,
+a single $d$ satisfies them simultaneously. Thus $v_d$ fills the
+original square (\code{Approx.descend}). These lifts give full
+faithfulness, while the weak equivalences $r_Y^\varnothing$ give
+essential surjectivity.
+
+By \code{Approx.equivalence}, inclusion of bounded representatives
+into this intermediate category induces an equivalence on localizations.
+Functorial fibrant replacement preserves each bound. On each side, the
+natural weak equivalence from the identity to fibrant replacement
+shows that fibrant replacement is inverse to the inclusion of fibrant
+objects after localization. Thus inclusion induces an equivalence between
+the localization of the bounded fibrant representatives and that of all
+fibrant representatives.
+Relative Yoneda identifies the resulting mapping spaces with those of $E_i$.
+
+To construct a single universe for a given finite list of types in $P_i$,
+choose a common bound $n$ for their ranks, taking $n=0$ for the empty
+list. At a semantic vertex, use Lemma~\ref{lem:joint} for the corresponding
+displays. At a prescribed vertex, use Definition~\ref{def:enough} for the
+normalized types.
+These choices give a single pair $(a,\beta)$ and an instance
+of \code{Represents} for each entry. Lemma~\ref{lem:exact} supplies exact
+codes with the same decoder $\delta$ for all of them. In the example
+of~\eqref{eq:pi}, the code for $A$ thus decodes to $A$ itself, so
+the code for $B$ can be used over $\Gamma.A$ without transport.
+
+Apply the lemma again to the generic parameters for each code operation.
+For example, the two decoded inputs to a product have rank at most $n$
+because they come from $\delta$. Their product has the same bound.
+Closure under $\Pi$ ensures that the same universe classifies their
+product. The lemma supplies
+the product code with the equality in~\eqref{eq:pi} after every
+substitution.
+
+It remains to show that the resulting universe is univalent.
+At a prescribed vertex, the normalization map lifts the original
+univalence witness as a term. At a semantic vertex, let $D$ be the new
+code object. Consider the projection and its section
+\[
+ s:(a,b:D,\,e:\Eq(\El(a),\El(b)))\longrightarrow D,\qquad
+ s(a,b,e)=a,\qquad d(a)=(a,a,\id).
+\]
+For fixed $a$, each pair $(b,e)$ presents $\El(a)$ as a pullback of the
+classifier. By univalence of the original classifier in $E_i$, the space
+of such presentations equipped with a comparison equivalence from
+$\El(a)$ is contractible.
+
+To realize a path between two such pullback squares in context $\Gamma$,
+we use a \emph{cylinder of telescopes}. It consists of a telescope $C$,
+a substitution $\pi:C\to\Gamma$ and a trivial cofibration
+$j:X_\Gamma\times\Delta^1\to X_C$ with
+$\operatorname{ev}_i(\pi)\circ j=\mathrm{pr}_1$. We extend the path of
+codes across $j$ and the path of maps between total spaces across the
+pullback of $j$ along the reindexed display. The two ends of $j$ induce
+sections of $\pi$ along which we recover the given squares exactly.
+Applying this construction to
+the generic triple and its image under $ds$ gives
+$ds\simeq\id$. Thus $s$ is an internal equivalence. Based path induction
+gives the same conclusion for the source projection on triples
+$(a,b,p:\Id_D(a,b))$. The map from paths to equivalences commutes with
+these projections, hence is itself an equivalence. Acyclic displays at
+a semantic vertex have sections, so the criterion
+\code{univalence_iff_source} turns this calculation into a term of the
+univalence type.
+
+This proves the universe property in \code{lemma_3_6}. Since
+\code{enough} is a proposition, the choices for individual lists
+impose no further conditions on the transition maps. Thus the $P_i$
+form a strict diagram $P:I\to\C$.
+At a prescribed vertex, we lift entire telescopes by lifting their types
+one at a time. By lifting terms, we show that $\nu_i$ is full on
+substitutions and reflects homotopies between them. Hence $\nu_i$ induces
+an equivalence on homotopy categories of contexts and belongs to $W$.
+
+\paragraph{Assembling the comparison.}
+To make the vertexwise comparisons coherent along chains of transitions,
+we record the arrow along which each context is transported to $i$.
+Let $\mathcal A_i$ have objects $(\beta:j\to i,\Gamma)$ with
+$\Gamma\in\Ctx(P_j)$. An arrow from $(\beta,\Gamma)$ to $(\gamma:k\to i,\Delta)$
+consists of $\alpha:j\to k$ with $\gamma\alpha=\beta$ and a substitution
+$\sigma:\Delta\to P(\alpha)\Gamma$ in $P_k$. Transport to $i$ reverses
+the arrow, giving $P(\gamma)\sigma:P(\gamma)\Delta\to P(\beta)\Gamma$.
+
+The objects of the subdivision $D_i=\Delta/N\mathcal A_i$ are chains
+$x:[m]\to\mathcal A_i$. A morphism from $x$ to $y:[n]\to\mathcal A_i$
+is an order-preserving map $u:[m]\to[n]$ with $x=y\circ u$.
+First-vertex evaluation gives a covariant functor
+\[
+ \rho_i:D_i\longrightarrow\Ctx(P_i),\qquad
+ \rho_i(x)=P(\beta)\Gamma\quad\text{if }x(0)=(\beta,\Gamma).
+\]
+Indeed, transport sends $y(0)\to y(u(0))=x(0)$ to
+$\rho_i(u):\rho_i(x)\to\rho_i(y)$. Since $h:i\to i'$ acts by
+postcomposition on each $\beta$, the $\rho_i$ are strictly natural in $i$.
+With $V_i=\rho_i^{-1}(H_{P_i})$ and $S_i=D_i[V_i^{-1}]$, they induce
+a natural equivalence $\kappa:S\simeq LP$ by \code{Subdivision.equivalence}.
+
+We first work with the underlying $\infty$-categories. The evaluations
+give a cylinder from the diagram $(ND_i)_i$ to $G$. On the sieve, this
+cylinder is induced by the functors $\nu_i\rho_i$. Composing it with
+the cylinder from $G$ to $E$ constructed in Section~\ref{sec:relative}.1
+gives a comparison whose components invert the marked arrows.
+
+Choose a composite $\theta$ of $L\nu$ and $e$ on the sieve, together
+with its witnessing $2$-simplex. Relative descent (\code{Descent.lift})
+gives a comparison $\bar\epsilon:S\to E$ with the chosen composite of
+$\kappa|_{NI_r}$ and $\theta$ prescribed on the sieve. The vertexwise
+identifications make $\bar\epsilon$ a natural equivalence
+(\code{Assemble.invertible}). Cancelling $\kappa$ relative to the sieve
+and lifting the resulting equivalence to $\T$ gives
+\[
+ \epsilon:LP\simeq E,\qquad \epsilon|_{NI_r}=\theta.
+\]
+The chosen $2$-simplex now supplies the required comparison triangle.
+If $E(\alpha)$ is an equivalence, naturality of $\epsilon$
+makes $LP(\alpha)$ an equivalence. Passing to homotopy categories
+gives $P(\alpha)\in W$, as required in Theorem~\ref{thm:relative}.
+
+\section{One reconstruction for all faces}\label{sec:proof}
+
+We return to the boundary problem of Section~\ref{sec:test}. Fix $M,N$ and let
+$p:X\to Y$ be the map in~\eqref{eq:p}. Given a boundary
+$t:\partial\Delta^n\to X$, Lemma~\ref{lem:finite} supplies a full
+subcategory $\C_0\subseteq\C$ on finitely many models, including $M,N$.
+Write $\X_0$ for its localization at the induced marking and
+$i:\X_0\to\X$ for the functor induced by inclusion. We have
+\[
+  t\simeq i_*t_0,\qquad
+  \partial\Delta^n\xrightarrow{t_0}\Map_{\X_0}(M,N)
+                   \xrightarrow{i_*}X .
+\]
+We will reconstruct models on the full subcategory of $\T$ spanned
+by their localizations. Comparing the reconstruction with $i$
+on all of $\X_0$ will give one homotopy on the whole boundary.
+
+\subsection{Reconstruction on a full subcategory}
+
+First let $D:K\to\T$ be any diagram indexed by a small quasicategory.
+Its category of simplices $\Delta/K$ is ordinary, so we can apply
+Theorem~\ref{thm:relative} after restriction along the last-vertex map
+$\lambda_K:N(\Delta/K)\to K$. This map sends each simplex to its final
+vertex. It sends a map of simplices given by $\theta:[m]\to[n]$ to the
+edge from $\theta(m)$ to $n$ in the target simplex. In particular,
+$\theta(m)=n$ gives an identity. The last-vertex localization
+theorem~\cite{Stevenson}, formalized in \code{Realization.LastVertex},
+presents $K$ by inverting these last-vertex-preserving arrows.
+
+Realize $D\lambda_K$ with empty sieve. The resulting strict diagram
+$S:\Delta/K\to\C$ sends the last-vertex-preserving arrows into $W$.
+Its image $[S]$ in $\X$ therefore descends to a functor $R:K\to\X$
+with an equivalence $\delta:R\lambda_K\simeq[S]$. The composite
+\[
+    LR\lambda_K\xrightarrow[\simeq]{L\delta} L[S]
+                 \xrightarrow{\simeq}D\lambda_K
+\]
+descends to an equivalence $\epsilon:LR\simeq D$ by full faithfulness
+of restriction along $\lambda_K$. The Lean structure
+\code{ReconstructionData} retains $S,\delta$ together with $R,\epsilon$.
+We will need the strict diagram $S$ again.
+
+For a full inclusion $D:K\hookrightarrow\T$ on a small set of vertices,
+the homs $\Fun_{\lcc}(\E,\E')\core$ of the simplicial category presenting
+$\T$ admit small presentations. The coherent nerve on the selected
+vertices therefore has a small presentation as well. Lean constructs
+a simplicial isomorphism with the actual full subcomplex and transports
+the reconstruction back along it. This proves part~3 of
+Theorem~\ref{thm:main}. Taking $K=\Delta^0$ in the general construction
+already gives essential surjectivity of $L$.
+
+\subsection{Recovering the prescribed endpoints}
+
+We compare a given diagram of models with the reconstruction of its
+image. This step uses relative realization a second time, with the two
+diagrams prescribed at the outer vertices of a cospan.
+
+\begin{lemma}[Comparison on a small diagram]\label{lem:unit}
+Fix a full inclusion $D:K\hookrightarrow\T$ on a small set of vertices
+and let $R$ be the reconstruction above. Let $F:I\to\C$ be a diagram
+indexed by a small ordinary category such that $LF$ takes
+values in $K$. Put $I'=I[(F^{-1}W)^{-1}]$, let $i:I'\to\X$ be the
+induced diagram and write $m:I'\to K$ for the corestriction of $Li$.
+For any fixed equivalence $\epsilon:LR\simeq D$, there is a natural
+equivalence $\eta:i\simeq Rm$ with $(\epsilon m)L\eta\simeq\id_{Li}$.
+\end{lemma}
+\begin{proof}
+Let $f:NI\to K$ be the restriction of $m$ along the localization
+$NI\to I'$. Using a small presentation of $K$, compare the two strict
+diagrams
+\[
+ \Delta/NI\xrightarrow{\mathrm{last}} I\xrightarrow{F}\C,
+ \qquad
+ \Delta/NI\xrightarrow{\Delta/f}\Delta/K\xrightarrow{S}\C .
+\]
+Their images in $\X$ are equivalent to $[F]\lambda_{NI}$ and
+$Rf\lambda_{NI}$, respectively, by naturality of the last-vertex
+map and the equivalence $\delta$. After applying $L$, both are naturally
+equivalent to $Df\lambda_{NI}$.
+
+Apply~\eqref{eq:zig} with indexing category $\Delta/NI$ and with
+$Df\lambda_{NI}$ at the middle vertex of the cospan. The resulting
+zigzag consists of objectwise weak equivalences, so it identifies
+the two diagrams in $\Fun(N(\Delta/NI),\X)$.
+Full faithfulness of restriction first along $\lambda_{NI}$ and then
+along $NI\to I'$ gives $\eta_0:i\simeq Rm$.
+
+To obtain compatibility with the specified $\epsilon$, work in the
+homotopy categories of diagrams. The composite $(\epsilon m)L\eta_0$
+is an automorphism of $Li=Dm$. Since $D$ is a full inclusion, this
+automorphism is $D\alpha$ for an automorphism $\alpha$ of $m$.
+Put $\eta=R(\alpha^{-1})\eta_0$. Naturality of $\epsilon$ gives
+\[
+  (\epsilon m)L\eta
+    =(\epsilon m)LR(\alpha^{-1})L\eta_0
+    =D(\alpha^{-1})(\epsilon m)L\eta_0
+    =\id_{Li}.
+\]
+Representing $\eta$ by an edge turns the equality of classes into a
+path from the composite to the identity in the mapping space of
+diagrams. This is the correction in \code{Reconstruction.Correction}.\qed
+\end{proof}
+
+\subsection{Constructing a homotopy section}
+
+Apply Lemma~\ref{lem:unit} to $\C_0\hookrightarrow\C$ and the full
+subcategory $K$ spanned by its localized objects. Thus $Li=Dm$ for
+$m:\X_0\to K$. For $v:LM\to LN$ in $\T$, use fullness of $D$ to view
+$v$ in $K$ and set
+\begin{equation}\label{eq:section}
+    s_0(v)=\eta_N^{-1}\circ R(v)\circ\eta_M .
+\end{equation}
+This defines a map $s_0:Y\to X$. In Lean, the passage to $K$ uses a
+homotopy inverse of the map on mapping spaces induced by $D$.
+Precomposition with $\eta_M$ and postcomposition with $\eta_N^{-1}$
+likewise define a map of mapping spaces. Thus naturality of $\eta$ gives $s_0p i_*\simeq i_*$.
+Naturality of $\epsilon$ identifies $ps_0$ up to homotopy with
+\[
+ v\longmapsto (\epsilon_N L\eta_N)^{-1}\,v\,(\epsilon_M L\eta_M),
+\]
+where $\epsilon_M,\epsilon_N$ are the components at $LM,LN$.
+Both changes of endpoints are invertible, so $ps_0$ is an equivalence.
+
+The correction in Lemma~\ref{lem:unit} makes the comparison compatible
+with a prescribed counit on the entire diagram. For the boundary
+criterion, the two naturality arguments apply to any natural equivalence
+$i\simeq Rm$, so we can use $\eta_0$ directly in~\eqref{eq:section}.
+Lean's \code{normalize} obtains a homotopy section from these two
+properties of $s_0$. Choose a homotopy inverse $g$ of $ps_0$ and put
+$s=s_0g$. Then $ps\simeq\id_Y$ and
+\[
+ s p i_*=s_0g p i_*
+ \simeq s_0g p(s_0p i_*)\simeq s_0p i_*\simeq i_* .
+\]
+The middle homotopy uses $g(ps_0)\simeq\id_Y$. For our boundary,
+\[
+ spt\simeq sp i_*t_0\simeq i_*t_0\simeq t .
+\]
+In \code{section_on_tests}, Lean obtains a single $s$ for an entire
+finite family by factoring all its tests through the same stage.
+
+Lemma~\ref{lem:boundary} now shows that $p$ is an equivalence.
+Every vertex of $\X$ comes from a model, so $L$ is fully faithful.
+Together with essential surjectivity, this proves part~1 of
+Theorem~\ref{thm:main}. For part~2, the coherent nerve comparison gives
+\[
+ X\xrightarrow[\simeq]{p}Y
+   \xleftarrow[\simeq]{c}\Fun_{\lcc}(LM,LN)\core .
+\]
+Lean defines $q$ in~\eqref{eq:main} as \code{contextLocalization_map}
+by composing $p$ with a homotopy inverse of $c$. The lemma
+\code{map_comparison} gives $cq\simeq p$, and \code{map_on_strict}
+identifies the image of a strict homomorphism with its induced
+functor up to a path.
+
+\subsection{The space of compatible comparisons}
+
+Since $L$ is now known to be an equivalence, we can treat \emph{any} fixed
+$D,R,\epsilon$ as in part~4, even when the set of vertices of $K$
+is large. Let $j:J\to\X$ and $m:J\to K$ satisfy $Lj=Dm$.
+Postcomposition by $L$ induces an equivalence of functor categories.
+Composition with $\epsilon m$ then gives an equivalence of spaces
+\begin{equation}\label{eq:unitmap}
+ \Map_{\Fun(J,\X)}(j,Rm)\longrightarrow\Map_{\Fun(J,\T)}(Lj,Lj),
+       \qquad \eta\longmapsto(\epsilon m)L\eta .
+\end{equation}
+Its homotopy fiber over $\id_{Lj}$ is contractible. Every $\eta$
+in the fiber is invertible since $\epsilon m$ is invertible and
+postcomposition by $L$ reflects equivalences.
+
+Lean constructs composition in~\eqref{eq:unitmap} by a simplicial
+family of triangles. For a simplicial set $A$ at level $u+1$, a map
+from $A$ to the fiber \code{compatibleUnitSpace} specifies a family
+of transformations $\eta$ over $A$ together with a homotopy on
+$A\times\Delta^1$ from the family of composites $(\epsilon m)L\eta$
+to the constant map with value $\id_{Lj}$.
+The declaration \code{compatiblePairs} establishes a bijection between
+maps into this fiber and the specified data, and
+\code{compatiblePairs_restrict} proves that this bijection is natural in $A$.
+For $A=\Delta^1$, a path between two pairs thus records a path of
+transformations and a square with the two compatibility paths as
+opposite sides. This identifies the fiber with the space
+in~\eqref{eq:unit}, proving part~4 and completing the proof of
+Theorem~\ref{thm:main}.
+
+\section{The Lean formalization}\label{sec:lean}
+
+Related formalizations include the internal languages of univalent
+categories in UniMath~\cite{Weide} and the groupoid model of
+Martin-L\"of type theory in HoTTLean~\cite{HoTTLean}.
+The $\infty$-Cosmos project~\cite{InfinityCosmos} formalizes higher
+category theory in Lean using the axioms of an $\infty$-cosmos.
+Using Lean
+and Mathlib~\cite{Lean,Mathlib}, we represent models of homotopy type
+theory as Lean structures and show how localization interprets their
+identity types, eliminators and univalence witnesses.
+
+\subsection{Locating and checking the main theorem}
+
+The archive~\cite{Artifact} contains 2,120 Lean modules. Starting from
+\code{theorem_2_4}, we recursively trace references in the types and
+bodies of declarations. This yields 25,507 project declarations,
+including the theorem itself. Table~\ref{tab:lean} gives a route through the proof,
+with module names relative to \code{HoTTTopos}. To follow the proof of
+full faithfulness, start with \code{section_on_tests} in
+\code{InternalLanguage.Faithful}. The call to \code{factor_small}
+selects a single diagram for the tests. The call to \code{section_named}
+constructs a homotopy section of the comparison map compatible with
+this diagram. Specializing the family
+to a single boundary gives \code{comparison_boundary}, the input to
+the criterion of Lemma~\ref{lem:boundary}.
+
+\begin{table}[ht]
+\caption{Selected modules in the proof of the internal language theorem.}
+\label{tab:lean}
+\centering\small
+\renewcommand{\arraystretch}{1.06}
+\begin{tabular}{@{}l@{\qquad}l@{}}
+\toprule
+Module & Mathematical role\\
+\midrule
+\code{Models.StrictModel} & Contextual structure and universe coverage\\
+\code{Semantics.Proposition23} & The functor $L$ and its restriction to strict maps\\
+\code{InternalLanguage.Boundary} & Equivalence criterion for Kan complexes\\
+\code{FiniteSupport.SmallFactor} & One small stage for a family of finite tests\\
+\code{Strictification.Lemma34} & Split operations and rank bounds\\
+\code{Realization.CoverageLift} & Exact decoding by two lifts\\
+\code{Realization.Theorem31} & Relative realization of strict diagrams\\
+\code{Reconstruction.Theorem41} & Descent along the last-vertex map\\
+\code{Reconstruction.FullComparison} & Unit for a prescribed small diagram\\
+\code{InternalLanguage.Faithful} & Full faithfulness for the constructed $L$\\
+\code{InternalLanguage.Theorem24} & All four conclusions of Theorem~\ref{thm:main}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Reusable results.}
+Several steps of the proof apply independently of homotopy type theory.
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.06}
+\begin{tabular}{@{}l@{\qquad}l@{}}
+\toprule
+Lean declaration & General mathematical content\\
+\midrule
+\code{boundaryTest_iff} & Equivalence criterion for arbitrary Kan complexes\\
+\code{FiniteSupport.factor_stages} & Finite support for mapping spaces of locally small relative categories\\
+\code{Approx.equivalence} & Equivalence of localizations by finite approximation under two-out-of-three\\
+\code{Descent.lift} & Coherent descent with a prescribed restriction to a subdiagram\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{corollary}[Equivalence by finite stages]
+Let $(C,W)$ be a locally small relative category, $x,y\in C$, and
+$X=\Map_{C[W^{-1}]}(x,y)$.
+For every finite set of objects $S$ containing $x,y$, let
+$i_S:\Map_{C_S[W_S^{-1}]}(x,y)\to X$
+be induced by inclusion of the full subcategory $C_S$ on $S$ with the
+induced marking $W_S$. Let $p:X\to Y$ be a map of Kan complexes.
+Suppose that for every such $S$ there exists $s_S:Y\to X$ such that
+$ps_S$ is an equivalence and $s_Spi_S\simeq i_S$.
+Then $p$ is an equivalence.
+\end{corollary}
+\begin{proof}
+Every boundary $t:\partial\Delta^n\to X$ factors up to homotopy as
+$i_St_S$ by \code{FiniteSupport.factor_stages}. Consequently,
+\[
+ s_Spt\simeq s_Spi_St_S\simeq i_St_S\simeq t.
+\]
+The boundary criterion (Lemma~\ref{lem:boundary}) gives the conclusion.\qed
+\end{proof}
+
+The Lean archive~\cite{Artifact} specifies the exact versions of Lean and
+Mathlib required to reproduce the verification.
+From the directory containing \code{lakefile.toml}, run \code{lake build}.
+Save these lines as \code{Check.lean} and run \mbox{\code{lake env lean Check.lean}}.
+\begin{lean}
+import HoTTTopos.InternalLanguage.Theorem24\\
+open HoTTTopos.InternalLanguage\\
+\#check theorem\_2\_4\\
+\#print axioms theorem\_2\_4
+\end{lean}
+The statement takes \code{h : UnboundedRanks} as an explicit argument.
+The axiom query reports \code{propext}, \code{Classical.choice} and
+\code{Quot.sound}. Each strict universe carries its own univalence
+witness. For the universes built in Section~\ref{sec:graph}, the proof
+constructs these witnesses inside the reconstructed model.
+
+\subsection{Lifting a prescribed natural equivalence}\label{sec:lifting}
+
+We now answer the lifting question from the introduction. For models
+$M,N$, Lean writes the map $q$ of~\eqref{eq:main} as
+\mbox{\code{contextLocalization_map M N}}. Fix translations $f,g:M\to N$
+and a natural equivalence $a:q(f)\simeq q(g)$. The space of lifts is
+the homotopy fiber over $a$ of the induced map on path spaces
+\[
+   \operatorname{Path}_{X}(f,g)\longrightarrow
+   \operatorname{Path}_{\Fun_{\lcc}(LM,LN)\core}(q(f),q(g)).
+\]
+Here $X=\Map_{\X}(M,N)$ as in~\eqref{eq:p}. A point in the fiber
+is a path $h:f\simeq g$ together with a homotopy from $q(h)$ to $a$.
+Append the following lines to \code{Check.lean} and run
+\mbox{\code{lake env lean Check.lean}} again.
+\begin{lean}
+open CategoryTheory.Limits HoTTTopos.Foundations\\
+open HoTTTopos.Models HoTTTopos.Strictification.Tower\\
+universe u\\[3pt]
+theorem liftComparison (h : UnboundedRanks.\{u\}) (M N : StrictModel.\{u,u,u\}) :\\
+\ind\ind $\forall$ f g a, IsSpaceEquivalence (terminal.from\\
+\ind\ind\ind (Unit.fiber (mappingSpaceMap (contextLocalization\_map M N) f g) a)) :=\\
+\ind fun f g a => Unit.fiber\_contractible \_ a\\
+\ind\ind (((theorem\_2\_4 h).2.1 M N).onPaths f g)\\[3pt]
+\#print axioms liftComparison
+\end{lean}
+Lean infers the type of $a$ from the endpoints $f,g$ and the comparison
+map. The four conclusions form a conjunction, so the projection
+\code{.2.1} selects part~2. Applying \code{onPaths}
+gives the equivalence of path spaces, and \code{Unit.fiber_contractible}
+shows that the map from its homotopy fiber to a point is an equivalence.
+In particular, any two lifts $(h_0,H_0)$ and $(h_1,H_1)$ of $a$ are
+connected by a homotopy between $h_0$ and $h_1$ compatible with
+$H_0$ and $H_1$. The final query reports the same three axioms.
+
+\section{Conclusion}
+
+The proof of the internal language conjecture rests on two finiteness
+arguments. To reconstruct strict
+models, we start from a common univalent classifier for a finite list
+of families and construct one decoder that recovers each prescribed
+type exactly. To recover higher homotopies between translations, we
+represent each simplex boundary up to homotopy using only finitely
+many models. Just as one universe serves the whole list of types, one
+reconstruction serves all faces of the boundary. The boundary criterion
+allows us to prove full faithfulness one boundary at a time. The relative
+realization theorem connects these two arguments. The first ensures
+that each reconstructed model has enough univalent universes. The second
+uses the theorem twice. We first reconstruct models on the full
+subcategory spanned by the localizations of the finitely many models
+involved in the boundary. We then apply the theorem again
+with the original and reconstructed diagrams prescribed at the outer
+vertices of a cospan. The resulting comparison is natural and thus
+applies to all faces of the boundary at once.
+
+As a concrete consequence of the lifting result in
+Section~\ref{sec:lifting}, take $M=N$ and $f=g=\id_M$. The comparison \code{map_on_strict} for the identity
+gives a path from $\id_{LM}$ to $q(\id_M)$. Changing the basepoint
+along this path gives an equivalence of spaces
+\[
+ \Omega_{\id_M}\Map_{\X}(M,M)\simeq
+ \operatorname{Aut}_{\Fun_{\lcc}(LM,LM)}(\id_{LM}).
+\]
+Thus a natural automorphism of the identity functor on localized
+contexts determines a self-homotopy of the identity translation, with
+a contractible space of ways to realize the given automorphism.
+
+
+\begin{thebibliography}{19}
+\addcontentsline{toc}{section}{\refname}
+
+\bibitem{AP}
+Apol, D., Petrowitsch, M.:
+Elementary $\infty$-toposes from type theory.
+\arxivref{2512.18891} (2026)
+
+\bibitem{HoTTLean}
+Awodey, S., Carneiro, M., Hazratpour, S., Hua, J., Nawrocki, W., Woolfson, S., Xu, Y.:
+\href{https://hott-uf.github.io/2026/abstracts/HoTTUF_2026_paper_4.pdf}
+{HoTTLean: Formalizing the groupoid model of MLTT}.
+HoTT/UF, extended abstract (2026)
+
+\bibitem{Cherradi}
+Cherradi, E.M.:
+Internal languages of locally cartesian closed $(\infty,1)$-categories.
+\arxivref{2509.03371} (2026)
+
+\bibitem{Lean}
+de Moura, L., Ullrich, S.:
+\href{https://doi.org/10.1007/978-3-030-79876-5_37}
+{The Lean 4 theorem prover and programming language}.
+In: CADE 2021. LNCS, vol.~12699, pp.~625--635. Springer (2021)
+
+\bibitem{DK}
+Dwyer, W.G., Kan, D.M.:
+\href{https://doi.org/10.1016/0022-4049(80)90113-9}
+{Calculating simplicial localizations}.
+J. Pure Appl. Algebra 18(1), 17--35 (1980)
+
+\bibitem{GK}
+Gepner, D., Kock, J.:
+\href{https://doi.org/10.1515/forum-2015-0228}
+{Univalence in locally cartesian closed $\infty$-categories}.
+Forum Math. 29(3), 617--652 (2017)
+
+\bibitem{Kapulkin}
+Kapulkin, K.:
+\href{https://doi.org/10.1112/topo.12031}
+{Locally cartesian closed quasi-categories from type theory}.
+J. Topol. 10(4), 1029--1049 (2017)
+
+\bibitem{KL}
+Kapulkin, K., Lumsdaine, P.L.:
+\href{https://doi.org/10.1016/j.aim.2018.08.003}
+{The homotopy theory of type theories}.
+Adv. Math. 337, 1--38 (2018)
+
+\bibitem{KS}
+Kapulkin, K., Szumi{\l}o, K.:
+\href{https://doi.org/10.1007/s00029-019-0480-0}
+{Internal languages of finitely complete $(\infty,1)$-categories}.
+Selecta Math. (N.S.) 25(2), article~33 (2019)
+
+\bibitem{LW}
+Lumsdaine, P.L., Warren, M.A.:
+\href{https://doi.org/10.1145/2754931}
+{The local universes model: An overlooked coherence construction for dependent type theories}.
+ACM Trans. Comput. Logic 16(3), article~23 (2015)
+
+\bibitem{Kerodon}
+Lurie, J.:
+\href{https://kerodon.net/}{Kerodon}.
+\href{https://kerodon.net/tag/01BM}{Inner anodyne morphisms},
+\S4.1.3, and
+\href{https://kerodon.net/tag/02HU}{Corepresentable functors},
+\S5.6.6.
+
+\bibitem{Paper}
+Maruyama, Y.:
+Homotopy type theory and elementary $\infty$-toposes: Proof of the internal language conjecture.
+\arxivref{2612.00624} (2026)
+
+\bibitem{Artifact}
+Maruyama, Y.:
+Lean formalization of the internal language conjecture proof.
+Zenodo, software (2026).
+\href{https://doi.org/10.5281/zenodo.25150978}{doi:10.5281/zenodo.25150978}
+
+\bibitem{Mathlib}
+The mathlib Community:
+\href{https://doi.org/10.1145/3372885.3373824}{The Lean mathematical library}.
+In: CPP 2020, pp.~367--381. ACM (2020)
+
+\bibitem{NU}
+Nguyen, H.K., Uemura, T.:
+\href{https://doi.org/10.21136/HS.2025.04}
+{$\infty$-type theories}.
+Higher Structures 9(1), 179--226 (2025)
+
+\bibitem{InfinityCosmos}
+Riehl, E. (maintainer):
+\href{https://emilyriehl.github.io/infinity-cosmos/}
+{$\infty$-Cosmos: A project to formalize $\infty$-category theory in Lean}.
+
+\bibitem{Shulman}
+Shulman, M.:
+All $(\infty,1)$-toposes have strict univalent universes.
+\arxivref{1904.07004} (2019)
+
+\bibitem{Stevenson}
+Stevenson, D.:
+\href{https://nwejm.univ-lille.fr/index.php/nwejm/article/view/57}
+{Covariant model structures and simplicial localization}.
+North-West. Eur. J. Math. 3, 137--198 (2017)
+
+\bibitem{Weide}
+van der Weide, N.:
+\href{https://doi.org/10.1109/LICS65433.2025.00016}
+{The internal languages of univalent categories}.
+In: LICS 2025, pp.~112--126. IEEE (2025)
+
+\end{thebibliography}
+\end{document}
