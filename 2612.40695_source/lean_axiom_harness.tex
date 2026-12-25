@@ -1,0 +1,209 @@
+% Declarations are copied verbatim from Core/Definitions.lean, Core/Axioms.lean and DimBound/Main.lean.
+% \famtableslot (empty unless the document defines it) is where extensions_sketch.tex sets the family table.
+\providecommand{\famtableslot}{}
+\section{The Lean axiom harness}\label{sec:harness}
+
+We give the exact declarations on which the formalization rests.
+The formalization is available at \url{https://github.com/nehmemath/quantumaffine-lean} \cite{LeanRepo}.
+The definitions can be found in \path{MyProofs/Core/Definitions.lean}, the definition of $\dim\Ext^1$ as a function and the eight assumed axioms are contained in \path{MyProofs/Core/Axioms.lean}, and the main theorem is in \path{MyProofs/DimBound/Main.lean}.
+After every formal statement, we explain how to read it and refer to the mathematical statement of the paper that justifies it.
+These are mainly contained in \cref{ssec:general-facts} together with the character criterion from \cref{ssec:char-criterion}.
+
+\begingroup
+\lstdefinestyle{leaninterface}{
+  basicstyle=\ttfamily\footnotesize,
+  aboveskip=\smallskipamount,
+  belowskip=\smallskipamount,
+  xleftmargin=2em,
+  columns=fullflexible,
+  keepspaces=true,
+  breaklines=true,
+  showstringspaces=false,
+  literate={→}{{$\to$}}1 {↔}{{$\leftrightarrow$}}1
+    {ℤ}{{$\mathbb Z$}}1 {ℕ}{{$\mathbb N$}}1
+    {≤}{{$\le$}}1 {≠}{{$\ne$}}1 {¬}{{$\neg$}}1
+    {∧}{{$\land$}}1 {∨}{{$\lor$}}1
+    {∀}{{$\forall$}}1 {∃}{{$\exists$}}1 {∈}{{$\in$}}1
+    {⟨}{{$\langle$}}1 {⟩}{{$\rangle$}}1 {↑}{{$\uparrow$}}1
+    {₂}{{$_2$}}1
+}
+
+\subsection{Segments and general position}
+
+The following Lean definitions introduce the irreducible modules.
+\begin{lstlisting}[style=leaninterface]
+@[ext] structure Segment where
+  lo : ℤ
+  hi : ℤ
+deriving DecidableEq, Repr
+def Segment.Valid (s : Segment) : Prop := s.lo ≤ s.hi
+def nested (s t : Segment) : Prop := t.lo ≤ s.lo ∧ s.hi ≤ t.hi
+def separated (s t : Segment) : Prop := s.hi + 2 ≤ t.lo ∨ t.hi + 2 ≤ s.lo
+def GP (s t : Segment) : Prop := nested s t ∨ nested t s ∨ separated s t
+def Irreducible (U : List Segment) : Prop :=
+  (∀ s ∈ U, s.Valid) ∧ U.Pairwise GP
+\end{lstlisting}
+Every tensor product of evaluation modules is recorded as a list of valid segments (i.e.~left endpoint $\leq$ right endpoint).
+For a list $L=[s_1,\ldots,s_n]$ of valid segments, set
+\begin{equation}\label{eq:list-interpretation}
+  \mathcal T(L)=V(s_1)\otimes\cdots\otimes V(s_n),
+  \mathcal T([])=\bbC,
+\end{equation}
+where $V(s_1)=\seg{2a}{2b}$ if $s_1=\langle a,b\rangle$.
+Then, GP is exactly the general position definition from \cref{def:genpos} and the irreducibility matches exactly \cref{thm:CP}.
+
+\subsection{Duals, reflection, and the order of a list}
+
+The dual shifts and reflection are defined as follows.
+\begin{lstlisting}[style=leaninterface]
+def ldual (s : Segment) : Segment := ⟨s.lo + 1, s.hi + 1⟩
+def rdual (s : Segment) : Segment := ⟨s.lo - 1, s.hi - 1⟩
+def reflect (s : Segment) : Segment := ⟨-s.hi, -s.lo⟩
+\end{lstlisting}
+So we have
+\begin{equation*}
+  V(\texttt{ldual}(s))\cong V(s)^*,\qquad
+  V(\texttt{rdual}(s))\cong{}^*V(s),\qquad V(\texttt{reflect}(s))\cong \rho(V(s)),
+\end{equation*}
+matching exactly the definitions of left/right dual and $\rho$ from \cref{evalrepsduals}.
+
+\subsection{The linked-pair constituents and base pairs}
+
+The next definition is a technical tool that filters out invalid segments from a list.
+The reason we need this is that in the short exact sequence \cref{baseses} some of the segments in the head and socle might be empty and dropped.  
+\begin{lstlisting}[style=leaninterface]
+def vfilter (L : List Segment) : List Segment := L.filter (fun s => decide (s.lo ≤ s.hi))
+\end{lstlisting}
+\begin{lstlisting}[style=leaninterface]
+instance (s t : Segment) : Decidable (GP s t) := by
+  unfold GP nested separated; infer_instance
+\end{lstlisting}
+The next definitions give exactly the head and the socle of \cref{baseses} if two segments are not in general position.
+\begin{lstlisting}[style=leaninterface]
+def redSocle (D x : Segment) : List Segment :=
+  if GP D x then [D, x]
+  else if D.lo < x.lo then vfilter [⟨D.lo, x.lo - 2⟩, ⟨D.hi + 2, x.hi⟩]
+    else vfilter [⟨x.lo, D.hi⟩, ⟨D.lo, x.hi⟩]
+def redHead (D x : Segment) : List Segment :=
+  if GP D x then [D, x]
+  else if D.lo < x.lo then vfilter [⟨D.lo, x.hi⟩, ⟨x.lo, D.hi⟩]
+    else vfilter [⟨x.lo, D.lo - 2⟩, ⟨x.hi + 2, D.hi⟩]
+\end{lstlisting}
+
+\subsection{The character condition}
+Here we record the definitions of the multiset reformulation \cref{lem:multiset} of \cref{lem:noext}.
+\begin{lstlisting}[style=leaninterface]
+def mark (s : Segment) : Multiset ℤ := {s.lo, s.hi + 2}
+def splitPair (t : ℤ) : Multiset ℤ := {t, t + 1}
+def marksOf (U : List Segment) : Multiset ℤ := Multiset.bind (↑U) mark
+def splitMultiset (ts : List ℤ) : Multiset ℤ := Multiset.bind (↑ts) splitPair
+\end{lstlisting}
+The coercion $\uparrow U$ forgets the ordering of a list and retains multiplicities; \texttt{Multiset.bind} adds the multisets contributed by its entries.
+\begin{lstlisting}[style=leaninterface]
+def IsSplit (s : Segment) (t : ℤ) : Prop := s.lo ≤ t ∧ t ≤ s.hi + 1
+def SplitsOf (U : List Segment) (ts : List ℤ) : Prop := List.Forall₂ IsSplit U ts
+def TwoSidedRoot (W U : List Segment) (c : ℤ) : Prop :=
+  ∃ tw tu, SplitsOf W tw ∧ SplitsOf U tu ∧
+    marksOf W + splitMultiset tu + ({c + 2} : Multiset ℤ) = splitMultiset tw + marksOf U + {c}
+def TwoSidedRootInv (W U : List Segment) (c : ℤ) : Prop :=
+  ∃ tw tu, SplitsOf W tw ∧ SplitsOf U tu ∧
+    marksOf W + splitMultiset tu + ({c} : Multiset ℤ) = splitMultiset tw + marksOf U + {c + 2}
+def TwoSidedOne (W U : List Segment) : Prop :=
+  ∃ tw tu, SplitsOf W tw ∧ SplitsOf U tu ∧
+    marksOf W + splitMultiset tu = splitMultiset tw + marksOf U
+def TwoSidedCondA (W U : List Segment) : Prop :=
+  (∃ c, TwoSidedRoot W U c) ∨ (∃ c, TwoSidedRootInv W U c) ∨ TwoSidedOne W U
+\end{lstlisting}
+The standard predicate \texttt{List.Forall}\({}_2\) pairs the entries of two lists of equal length.
+Consequently \texttt{SplitsOf} chooses one split for each occurrence of a segment.
+After doubling the coordinates, \texttt{TwoSidedRoot}, \texttt{TwoSidedRootInv}, and \texttt{TwoSidedOne} are exactly the three multiset equalities \eqref{eq:multiset} of \cref{lem:multiset}, for $R=A_a$, $A_a^{-1}$, and $1$, with the terms in the same order.
+The formal parameter $c$ corresponds to the odd root index $a=2c+1$.
+
+\subsection{The axioms}
+This records the extra axioms that provide the combinatorial harness for our proof.
+The first axiom introduces $\dim\Ext^1$ as a function; the other eight are the properties of $\Ext^1$ that the proof uses.
+\begin{lstlisting}[style=leaninterface]
+axiom extDim : List Segment → List Segment → ℕ
+\end{lstlisting}
+For valid lists, the interpretation is
+\begin{equation*}
+  \texttt{extDim W U}=\dim_{\bbC}\Ext^1(\mathcal T(W),\mathcal T(U)).
+\end{equation*}
+
+\begin{lstlisting}[style=leaninterface]
+axiom ax_adjunction_right (s : Segment) (W U : List Segment) :
+    extDim (W ++ [s]) U = extDim W (U ++ [ldual s])
+\end{lstlisting}
+The left-hand side is the dimension of $\Ext^1(\mathcal T(W)\otimes V(s),\mathcal T(U))$.
+By the second isomorphism of \cref{lem:adjunction}, this equals the dimension of $\Ext^1(\mathcal T(W),\mathcal T(U)\otimes V(s)^*)$, as asserted.
+
+\begin{lstlisting}[style=leaninterface]
+axiom ax_symm (W U : List Segment) : extDim W U = extDim U.reverse W.reverse
+\end{lstlisting}
+This holds as $D$ from the proof of \cref{lem:ext-symmetries} is a contravariant equivalence fixing evaluation modules and reversing the tensor order.
+For lists in pairwise general position, \cref{thm:CP} permits the factors to be reordered.
+
+
+\begin{lstlisting}[style=leaninterface]
+axiom ax_swap_gp_R (W pre post : List Segment) (a b : Segment) (h : GP a b) :
+    extDim W (pre ++ a :: b :: post) = extDim W (pre ++ b :: a :: post)
+\end{lstlisting}
+This holds by \cref{thm:R-matrix}.
+The surrounding products may be reducible; only the adjacent pair is required to be in general position.
+
+
+\begin{lstlisting}[style=leaninterface]
+axiom ax_resolve (W pre post : List Segment) (D x : Segment) (hlink : ¬ GP D x) :
+    extDim W (pre ++ D :: x :: post)
+      ≤ extDim W (pre ++ redHead D x ++ post) + extDim W (pre ++ redSocle D x ++ post)
+\end{lstlisting}
+For valid segments, $\neg\texttt{GP D x}$ means that the pair is linked.
+This is \cref{lem:general-filtration} together with \cref{baseses} (note that ${}\otimes X$ is exact, as we have duals).
+
+
+\begin{lstlisting}[style=leaninterface]
+axiom ax_dim_nil : extDim [] [] = 0
+\end{lstlisting}
+This is $\dim\Ext^1(\bbC,\bbC)=0$, which is exactly the statement of \cref{lem:triv-selfext}.
+
+
+\begin{lstlisting}[style=leaninterface]
+axiom ax_dim_noext (W U : List Segment) : extDim W U ≠ 0 → TwoSidedCondA W U
+\end{lstlisting}
+This is \cref{lem:multiset}.
+
+\begin{lstlisting}[style=leaninterface]
+axiom ax_dim_reflect_gp (W U : List Segment) (hWgp : W.Pairwise GP) (hUgp : U.Pairwise GP) :
+    extDim W U ≠ 0 ↔ extDim (W.map reflect) (U.map reflect) ≠ 0
+\end{lstlisting}
+This is applying the covariant, tensor order reversing duality $\rho$ (spectral inversion), see \cref{ssec:algebra}.
+Note that the axiom is weaker, it is only for irreducible modules, and instead of equality of dimensions we just use nonvanishing.
+
+\begin{lstlisting}[style=leaninterface]
+def BaseRange (a c b d : ℤ) : Prop := a < c ∧ c ≤ b + 1 ∧ b + 1 ≤ d
+def w0 (a c b d : ℤ) : List Segment := vfilter [⟨a, c - 2⟩, ⟨b + 2, d⟩]
+def u0 (a c b d : ℤ) : List Segment := vfilter [⟨a, d⟩, ⟨c, b⟩]
+axiom ax_base_pair_le {a c b d : ℤ} (h : BaseRange a c b d) :
+    extDim (w0 a c b d) (u0 a c b d) ≤ 1
+\end{lstlisting}
+The definitions of \texttt{BaseRange}, \texttt{w0}, and \texttt{u0} give exactly the two modules in \cref{lem:harness-base}, after multiplying the endpoints by $2$.
+That lemma proves the bound, including all empty-segment cases.
+
+\famtableslot
+\subsection{The main theorem}
+The formalized main theorem is the following.
+\begin{lstlisting}[style=leaninterface]
+def IsBasePair (W U Q : List Segment) : Prop :=
+  ∃ a c b d, BaseRange a c b d ∧
+    ((W.Perm (Q ++ w0 a c b d) ∧ U.Perm (Q ++ u0 a c b d)) ∨
+     (W.Perm (Q ++ u0 a c b d) ∧ U.Perm (Q ++ w0 a c b d)))
+theorem main_dim (W U : List Segment) (hW : Irreducible W) (hU : Irreducible U) :
+    (W.Perm U → extDim W U ≤ W.length)
+      ∧ ((∃ Q, IsBasePair W U Q) → extDim W U ≤ 1)
+      ∧ (¬ W.Perm U → (∀ Q, ¬ IsBasePair W U Q) → extDim W U = 0)
+\end{lstlisting}
+By \cref{thm:CP}, the irreducible lists represent all irreducible modules $\mathcal T(W)$, $\mathcal T(U)$ in $\mathcal C$, \texttt{W.length} is the number $N$ of factors, and \texttt{W.Perm U} holds exactly when $\mathcal T(W)\cong\mathcal T(U)$.
+Thus, these are exactly the upper bounds of \cref{main}.
+Together with the lower bounds of \cref{prop:lower}, this gives the full proof of \cref{main}.
+
+\endgroup

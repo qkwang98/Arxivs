@@ -1,0 +1,903 @@
+%% extensions_sketch.tex
+%% Second version of extensions.tex (the first version is the git tag extensions-first-version):
+%% Sections 1--3 are taken from it, the upper bound is only sketched.
+%% The sketch is in general_induction_sketch.tex. Build with: latexmk extensions_sketch.tex
+%% Bibliographic data live in references.bib; styling is in bibliography.tex.
+
+\documentclass{amsart}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage{xcolor}
+\usepackage[margin=1.1in]{geometry}
+\usepackage{longtable,array}
+\usepackage{pdflscape}
+\usepackage{afterpage}
+\usepackage{booktabs}
+\usepackage{capt-of}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{listings}
+\usepackage[edges]{forest}
+\usepackage{pifont}
+\usepackage{needspace}
+% Case trees of Steps I--III (general_induction_sketch.tex).
+\forestset{casetree/.style={
+  for tree={grow'=0, anchor=west, child anchor=west, parent anchor=east,
+    % fork drawn a fixed distance before the children's column, so that the
+    % vertical bars of all case splits on one level are aligned
+    edge path={\noexpand\path[\forestoption{edge}] (!u.parent anchor)
+      -| ([xshift=-2.5pt].child anchor) -- (.child anchor)\forestoption{edge label};},
+    l sep=0.5em, s sep=0.1em,
+    inner xsep=1pt, inner ysep=1.2pt, font=\footnotesize, edge={gray!80},
+    tier/.option=level},
+  where n children=0{tier=outcome, edge+={densely dotted}}{}}}
+\newcommand{\Fnew}[1]{\textcolor{red!70!black}{\eqref{eq:F#1}}}
+\newcommand{\Fsub}[2]{\begin{tabular}{@{}l@{}}$\subseteq$\eqref{eq:F#1}:\ \scriptsize#2\end{tabular}}
+\newcommand{\Fgen}{genuine}
+\newcommand{\Fno}{\textcolor{gray}{\ding{55}}}
+% The families are displayed only in the appendix: inside it, the row IDs
+% \hyperref[eq:Fn]{n} become the targets of the labels eq:Fn, printed as (Fn).
+\makeatletter
+\newcommand{\famrowanchors}{\renewcommand{\hyperref}[2][]{%
+  \phantomsection\def\@currentlabel{F##2}\label{##1}##2}}
+\makeatother
+% The family table is set before the last subsection of Appendix A (\famtableslot in
+% lean_axiom_harness.tex), so that Appendix B and the references share the last page of Appendix A.
+\newcommand{\famtableslot}{\let\famtableonly\relax\input{red_families_body}\let\famtableonly\undefined}
+
+\DeclareMathOperator{\Ext}{Ext}
+\DeclareMathOperator{\Hom}{Hom}
+\DeclareMathOperator{\id}{id}
+\DeclareMathOperator{\soc}{soc}
+\DeclareMathOperator{\hd}{hd}
+\newcommand{\bbC}{\mathbb{C}}
+\newcommand{\bbN}{\mathbb{N}}
+\newcommand{\bbZ}{\mathbb{Z}}
+\newcommand{\Uq}{U_q(\widehat{\mathfrak{sl}}_2)}
+\newcommand{\chiq}{\chi_q}
+\newcommand{\seg}[2]{[#1,#2]}                 % a segment [a,b]
+\newcommand{\rdual}{{\vee}}                    % right dual
+\newcommand{\ldual}{{*}}     
+\DeclarePairedDelimiter{\abs}{\lvert}{\rvert}                  % left dual
+% Reassembled pairs: catalogue family (F#1), or a genuine pair (optional label).
+\newcommand{\famtag}[1]{\tag{F#1}\label{eq:F#1}}
+\newcommand{\gentag}[1][]{\tag{genuine}\if\relax\detokenize{#1}\relax\else\label{#1}\fi}
+
+\input{bibliography}
+
+\usepackage[hidelinks]{hyperref}
+\usepackage{cleveref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem*{claim}{Claim}
+\theoremstyle{definition}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\crefname{theorem}{Theorem}{Theorems}      \Crefname{theorem}{Theorem}{Theorems}
+\crefname{lemma}{Lemma}{Lemmas}            \Crefname{lemma}{Lemma}{Lemmas}
+\crefname{proposition}{Proposition}{Propositions}
+\Crefname{proposition}{Proposition}{Propositions}
+\crefname{corollary}{Corollary}{Corollaries}
+\crefname{conjecture}{Conjecture}{Conjectures}
+\crefname{definition}{Definition}{Definitions}
+\crefname{remark}{Remark}{Remarks}
+\crefname{equation}{equation}{equations}   \Crefname{equation}{Equation}{Equations}
+\crefname{section}{Section}{Sections}      \Crefname{section}{Section}{Sections}
+\crefname{table}{Table}{Tables}           \Crefname{table}{Table}{Tables}
+\crefname{appendix}{Appendix}{Appendices}  \Crefname{appendix}{Appendix}{Appendices}
+\crefname{figure}{Figure}{Figures}        \Crefname{figure}{Figure}{Figures}
+
+\begin{document}
+
+\title{Extensions of irreducible modules over quantum affine $\mathfrak{sl}_2$}
+\author{Jonas Nehme}
+\address{J.~N.: Mathematisches Institut, Universität Bonn}
+\date{\today}
+
+\begin{abstract}
+  We give explicit formulas for the extensions between finite-dimensional irreducible modules over the quantum affine algebra $\Uq$ at generic $q$.
+  For irreducible modules $W$ and $U$, the dimension of $\Ext^1(W,U)$ is the number of tensor factors of $W$ if $W\cong U$, it is one if $W\cong Q\otimes W_0$ and $U\cong Q\otimes U_0$ for some module $Q$, where $W_0$ and $U_0$ are the two composition factors of a reducible tensor product of two evaluation modules, and it is zero otherwise.
+  Along the way we prove a Künneth formula for $\Ext^1$, which reduces the problem to evaluation modules whose spectral parameters are powers of $q$.
+  The proof of the upper bound has been formalized in Lean and is only sketched here.
+\end{abstract}
+
+\maketitle
+
+% =========================================================
+\section{Introduction}\label{sec:intro}
+% =========================================================
+The representation theory of $\Uq$ has been widely studied though it still remains mysterious.
+The category of finite-dimensional representations forms a rigid monoidal abelian category which is not semisimple.
+There exists a universal $R$-matrix which might have zeroes or poles, giving rise to only a meromorphic braiding on the category, see \cite{Soibelman}.
+Its simple objects were classified by Chari and Pressley in terms of Drinfeld polynomials \cite{CP91,CP94}, and its Grothendieck ring is described by the $q$-characters of Frenkel and Reshetikhin \cite{FR}.
+Hernandez and Leclerc \cite{HL} showed that its monoidal structure is governed by cluster algebras: the Grothendieck rings of certain monoidal subcategories are cluster algebras of type $A$, whose cluster monomials are precisely the classes of the simple modules.
+Much less is known about extensions of modules in general.
+The first invariant that measures this is the dimension of $\Ext^1$ between two simple modules.
+In this paper we determine it for all pairs of finite-dimensional irreducible modules over $\Uq$, the quantum affine algebra of $\mathfrak{sl}_2$, where $q\in\bbC^\times$ is not a root of unity.
+
+\subsection*{The main result}
+Every finite-dimensional irreducible $\Uq$-representation arises as a tensor product of so-called evaluation modules by a theorem of Chari and Pressley \cite{CP91} (see also \cref{thm:CP}).
+An evaluation module is the pullback of an irreducible $U_q(\mathfrak{sl}_2)$-representation along an evaluation homomorphism $\mathrm{ev}_z\colon\Uq\to U_q(\mathfrak{sl}_2)$.
+Generically a tensor product of two evaluation modules $V,V'$ is irreducible.
+In case it is reducible, the tensor product has exactly two composition factors $W_0$ and $U_0$ and there are non-split short exact sequences
+\begin{equation}\label{intro:basepair}
+  0\longrightarrow W_0\longrightarrow V\otimes V'\longrightarrow U_0\longrightarrow0
+  \qquad\text{and}\qquad
+  0\longrightarrow U_0\longrightarrow V'\otimes V\longrightarrow W_0\longrightarrow0
+\end{equation}
+(\cref{lem:harness-base}).
+
+The main theorem says that, apart from self-extensions, all extensions between irreducible modules are governed by these two sequences.
+
+\begin{theorem}[\cref{main}]\label{thm:intro-main}
+  Let $W$ and $U$ be finite-dimensional irreducible $\Uq$-modules, and let $N$ be the number of evaluation factors of $W$.
+  Then
+  \begin{equation*}
+  \dim_\bbC\Ext^1(W,U)=
+  \begin{cases}
+    N, & W\cong U,\\[3pt]
+    1, & W\cong Q\otimes W_0\ \text{and}\ U\cong Q\otimes U_0 \text{ for some $(W_0,U_0)$ as in \eqref{intro:basepair} and some $Q$,}\\[3pt]
+    0, & \text{otherwise.}
+  \end{cases}
+\end{equation*}
+\end{theorem}
+
+In other words, two non-isomorphic irreducible modules $W$ and $U$ admit a non-split extension if and only if there are a module $Q$ and evaluation modules $V$, $V'$ with reducible tensor product such that $Q\otimes V\otimes V'$ has exactly the two composition factors $W$ and $U$.
+Such an extension is unique up to a scalar, and it exists in both directions.
+The theorem thus describes the $\Ext$-quiver of the category of finite-dimensional $\Uq$-modules.
+
+Evaluation modules whose spectral parameters are not related by a power of $q$ are never linked, and the following theorem shows they do not interact in extensions either.
+
+\begin{theorem}[\cref{thm:kunneth}]\label{thm:intro-kunneth}
+  Let $V_1,V_2,N_1,N_2$ be finite-dimensional irreducible $\Uq$-modules such that no evaluation factor of $V_1$ or $N_1$ interacts with one of $V_2$ or $N_2$ (see \cref{thm:kunneth} for the precise condition).
+  Then
+  \begin{equation*}
+    \Ext^1(V_1\otimes V_2,N_1\otimes N_2)\cong
+    \Ext^1(V_1,N_1)\otimes\Hom(V_2,N_2)\,\oplus\,\Hom(V_1,N_1)\otimes\Ext^1(V_2,N_2).
+  \end{equation*}
+\end{theorem}
+
+This is the analogue of the classical Künneth formulas for modules supported at disjoint sets of points \cite{Kodera10,NS}.
+Applied repeatedly, \cref{thm:intro-kunneth} reduces \cref{thm:intro-main} to evaluation modules whose spectral parameters are powers of $q$.
+
+\subsection*{Earlier results}
+Several cases of \cref{thm:intro-main} were known.
+Chari, Moura and Young \cite{CMY} showed that every non-trivial irreducible module of a quantum affine algebra has a non-trivial self-extension, and that for $\Uq$ this self-extension is unique if and only if the module is prime, that is, an evaluation module.
+Lunde \cite[Theorem~1]{Lunde} proved that $\dim\Ext^1(W,W)$ is the number of prime factors of $W$, which is the first case of the theorem.
+For non-isomorphic modules, Kodera determined $\Ext^1$ between an irreducible module and the trivial module, showed that $\Ext^1$ is one-dimensional for base pairs, and conjectured the general statement \cite[Theorem~3.1.1, Corollary~3.2.3 and Conjecture~3.3.1]{Kodera}.
+Grigorev and Mukhin \cite[Theorem~9.8]{GM} classified the extensions between two evaluation modules and asked for the extensions between arbitrary irreducible modules \cite[Section~11]{GM}.
+The case $W\not\cong U$ of \cref{thm:intro-main} confirms Kodera's conjecture.
+
+For the classical counterparts of quantum affine algebras the corresponding problem is solved.
+Kodera \cite{Kodera10} computed $\Ext^1$ between all finite-dimensional irreducible modules over the generalized current algebras $\mathfrak g\otimes A$, where $\mathfrak g$ is a semisimple Lie algebra and $A$ is a finitely generated commutative algebra; these include the loop algebras.
+In the special case of $\mathfrak{sl}_2\otimes\bbC[t,t^{-1}]$, an irreducible module is a tensor product of evaluation modules at distinct points of $\bbC^\times$, and two non-isomorphic irreducible modules admit a non-split extension if and only if they agree at all but one point, where their highest weights differ by $2$; then $\Ext^1$ is one-dimensional.
+In \cref{thm:intro-main} these correspond to the base pairs consisting of a segment and the same segment shortened by two points at one end.
+The base pairs with two segments on one side have no classical counterpart.
+
+\subsection*{Strategy of the proof}
+The lower bounds are proved directly.
+For $W\cong U$ the statement is Lunde's theorem: the $N$ linearly independent extensions arise by tensoring the self extension of a single evaluation module with the remaining ones.
+For $W\cong Q\otimes W_0$ and $U\cong Q\otimes U_0$ with $W_0$ and $U_0$ as above, the module $Q\otimes V\otimes V'$ has the composition factors $W$ and $U$, but it may be decomposable.
+We take the product of the same evaluation modules in a suitable order instead, which is a highest weight module by a theorem of Chari \cite{Ch02} and hence indecomposable (\cref{ssec:main-proof}).
+
+For the upper bounds we first reduce to modules all of whose segments lie in $q^{2\bbZ}$ by \cref{thm:intro-kunneth}. %For the cases not covered by Lunde's theorem, its proof uses the Weyl modules of \cite{CP01}, a vanishing result of Chari, Moura and Young \cite[Proposition~4.6]{CMY} and the factorization of homomorphisms due to Grigorev and Mukhin \cite[Proposition~3.8]{GM}.
+The main part of the paper is the proof of the upper bounds for modules with segments in $q^{2\bbZ}$ (\cref{upperbound}).
+It uses essentially three properties of $\Ext^1$.
+First, as the category is rigid, a tensor factor can be moved from one argument of $\Ext^1$ to the other, where it is replaced by one of its duals (\cref{lem:adjunction}).
+The two duals of an evaluation module are again evaluation modules, with evaluation parameter multiplied by $q^{2}$ respectively by $q^{-2}$.
+Second, if two adjacent factors of a tensor product $B$ are linked, then replacing them by the two composition factors gives modules $B'$ and $B''$ with $\dim\Ext^1(W,B)\le\dim\Ext^1(W,B')+\dim\Ext^1(W,B'')$ (\cref{lem:general-filtration}).
+Third, by a criterion of Grigorev and Mukhin \cite[Lemma~9.7]{GM}, $\Ext^1(W,U)$ vanishes unless the $q$-characters of $W$ and $U$ contain monomials that are equal or differ by a single factor $A_a^{\pm1}$, the analogue of a simple root.
+We reformulate this criterion as an equality of two multisets of integers built from the endpoints of the segments (\cref{lem:multiset}).
+
+With these properties the upper bounds become a combinatorial problem about pairs of multisets of segments, which we solve by induction on a measure $\mu(W,U)\in\bbN^4_0$ (\cref{ssec:measure}).
+The case $W=\bbC$ is treated directly with the multiset criterion, which gives a combinatorial proof of Kodera's theorem on extensions with the trivial module (\cref{trivext}).
+In the induction step we assume that $\Ext^1(W,U)\ne0$, move an extreme factor of $W$ to the other side and resolve the linked pairs that this creates.
+This bounds $\dim\Ext^1(W,U)$ by a sum of the dimensions of $\Ext^1(W',U')$ for irreducible pairs $(W',U')$ of smaller measure.
+One of these summands does not vanish, so by induction $(W',U')$ is of the form in \cref{thm:intro-main}, and $(W,U)$ can be reconstructed from it.
+The reconstruction shows that either $(W,U)$ is of the form in the theorem, or it belongs to one of fifty explicit families, which are listed in \cref{app:red}.
+For each of these families we then show, by moving and resolving other factors, that $\Ext^1(W,U)$ vanishes unless $(W,U)$ is of the form in the theorem.
+Finally, the bounds $N$ and $1$ are proved by induction on the number of common factors of $W$ and $U$.
+
+\subsection*{Formalization}
+The case distinctions of the induction step and the exclusion of the fifty families are long.
+In this paper we therefore only sketch this part of the proof: \cref{sec:explicit-induction} displays the case distinctions as case trees, together with the pairs $(W,U)$ that they produce, treats one of the families as an example and outlines the dimension bounds, but omits the derivations.
+A complete proof of the upper bounds has been formalized in the proof assistant Lean~\cite{Lean4} and is available at \url{https://github.com/nehmemath/quantumaffine-lean} \cite{LeanRepo}.
+The formalization does not construct the category of $\Uq$-modules.
+Instead the combinatorial description via segments is used.
+Every irreducible module is considered as a list of integer intervals.
+Then, $\dim\Ext^1$ is considered as a function that assigns a natural number to two such lists (the dimension) , and it assumes only a short list of properties of $\Ext^1$.
+\Cref{sec:harness} states the Lean axioms and definitions, and, for each of them, the statement of this paper that justifies it.
+
+\subsection*{Organization}
+\Cref{sec:recoll} fixes the conventions and recalls the classification of the irreducible modules and general facts about $\Ext^1$.
+In \cref{sec:ext} we state the main theorem, reduce it to modules with segments in $q^{2\bbZ}$ and prove the lower bounds.
+\Cref{sec:explicit-induction} contains the proof of the upper bounds.
+\Cref{sec:harness} describes the interface of the formalization, and \cref{app:red} is the catalogue of the fifty families.
+
+\subsection*{Use of AI tools}
+The formalization was written with AI coding agents, GPT Astra 6.2 (OpenAI) and Claude Code Fable 5.1 (and 5.2)/Opus 5.5(Anthropic). 
+The author provided notes containing the induction in \cref{sec:explicit-induction} and a preliminary list of candidate families and the proof of the base case $W=\bbC$ special case.
+Then Claude Code formalized the induction together with the base case.
+The author then gave some general ideas and examples to Claude Code and GPT on how to exclude the candidate families.
+From these, Claude proposed proof strategies for the individual families and cases, and GPT wrote and debugged the Lean code. 
+Both were later used to shorten it.
+The formalization revealed families and cases that were missing from the notes.
+The author compared each definition and axiom with the statement of the paper that justifies it, and an automated check confirms that the main theorem depends on no axioms beyond those listed in \cref{sec:harness}.
+
+Claude was also used to assist in searching the literature, to construct the case trees in \cref{sec:explicit-induction}, to write the scripts that generate the catalogue in \cref{app:red} from the Lean code. 
+Claude Fable 5.2 was used to find a first version of \cref{thm:kunneth}. 
+The author has checked and simplified all proofs written out in this paper and takes full responsibility for its content.
+
+\subsection*{Acknowledgments}
+The author would like to thank Catharina Stroppel for many helpful discussions, Floris van Doorn for sharing some insights on using Lean, and the Max Planck Institute for Mathematics in Bonn for its hospitality.
+The author acknowledges the support of the 2024 Max Planck--Humboldt Research Award, bestowed on Geordie Williamson by the Max Planck Society and the Alexander von Humboldt Foundation and hosted by Catharina Stroppel at the University of Bonn.
+
+% =========================================================
+\section{Setup and conventions}\label{sec:recoll}
+% =========================================================
+
+Fix $q\in\bbC^\times$ which is not a root of unity. 
+We use the usual quantum integers $[n]_q\coloneqq\frac{q^n-q^{-n}}{q-q^{-1}}$.
+%We specify the algebra, its tensor product, and the parametrization of its simple modules before introducing the segment notation used in the proof. The classification results are due to Chari--Pressley~\cite{CP91,CPbook}; our coproduct and spectral-parameter conventions agree with \cite[Sections~2.1--2.2]{GM}.
+
+\subsection{The algebra and its Hopf structure}\label{ssec:algebra}
+
+The algebra $\Uq$ is the quantum affine algebra of $\widehat{\mathfrak{sl}}_2$.
+Given the Cartan matrix
+\begin{equation*}
+  (a_{ij})_{i,j=0,1}=\begin{pmatrix}2&-2\\-2&2\end{pmatrix},
+\end{equation*}
+it is the $\bbC$-algebra generated by $E_i,F_i,K_i^{\pm1}$, $i\in\{0,1\}$ subject to the relations
+\begin{gather*}
+  K_i K_i^{-1}=K_i^{-1}K_i=1,\qquad K_i K_j=K_j K_i,\\
+  K_i E_j=q^{a_{ij}}E_jK_i,\qquad
+  K_i F_j=q^{-a_{ij}}F_jK_i,\qquad
+  [E_i,F_j]=\delta_{ij}\frac{K_i-K_i^{-1}}{q-q^{-1}},\\
+  E_i^3E_j-[3]_q E_i^2E_jE_i+[3]_q E_iE_jE_i^2-E_jE_i^3=0,\\
+  F_i^3F_j-[3]_q F_i^2F_jF_i+[3]_q F_iF_jF_i^2-F_jF_i^3=0.
+\end{gather*}
+
+We can endow $\Uq$ with the structure of a Hopf algebra
+\begin{align*}
+  \Delta(K_i)&=K_i\otimes K_i,&                 S(K_i)&=K_i^{-1},&      \varepsilon(K_i)&=1,\\
+  \Delta(E_i)&=E_i\otimes K_i+1\otimes E_i,&    S(E_i)&=-E_i K_i^{-1},& \varepsilon(E_i)&=0,\\
+  \Delta(F_i)&=F_i\otimes1+K_i^{-1}\otimes F_i,&S(F_i)&=-K_i F_i,&      \varepsilon(F_i)&=0.
+\end{align*}
+Write $\mathcal C_{\mathrm{fd}}$ for the category of finite-dimensional representations of type~$1$, i.e.~those representations on which $K_0$ and $K_1$ act with eigenvalues in $q^{\bbZ}$.
+This is no restriction: every finite-dimensional representation decomposes into summands of the four types $(\pm1,\pm1)$, and twisting by algebra automorphisms identifies each type with type~$1$ \cite[Sections~3.2 and~3.3]{CP91}.
+This is an abelian rigid monoidal category, its left and right duals, which need not be isomorphic, are described below.
+
+Both duals have underlying vector space $\Hom_{\bbC}(V,\bbC)$, with actions
+\begin{equation*}
+  (x\cdot f)(v)=f(S(x)v)\quad\text{on }V^*,
+  \qquad
+  (x\cdot f)(v)=f(S^{-1}(x)v)\quad\text{on }{}^*V.
+\end{equation*}
+
+%There exists a universal $R$-matrix, but this might have zeroes and poles and only gives rise to a meromorphic braiding, see \cite{Soibelman}.
+
+There exist several different autoequivalences on $\mathcal{C}_{\mathrm{fd}}$.
+There is the \emph{spectral shift} $T_t$ for $t\in\bbC^\times$, given by twisting with the Hopf algebra automorphism
+\begin{equation*}
+  T_t(E_0)=tE_0,\qquad T_t(F_0)=t^{-1}F_0,\qquad
+  T_t(E_1)=E_1,\quad T_t(F_1)=F_1,\quad T_t(K_i)=K_i.
+\end{equation*}
+This defines a monoidal autoequivalence with inverse $T_{t^{-1}}$.
+The \emph{spectral inversion} $\rho(V)=V_\omega$ is the pullback along the Chevalley involution
+\begin{equation*}
+  \omega(E_i)=F_i,\qquad \omega(F_i)=E_i,\qquad \omega(K_i)=K_i^{-1}\qquad(i=0,1).
+\end{equation*}
+This defines an involutive autoequivalence reversing the monoidal structure.
+
+
+%All extension groups in the paper are Yoneda extension groups in $\mathcal{C}_{\mathrm{fd}}$ (though this agrees with the usual $\Ext$ in the category of all modules);
+%our orientation convention is
+%\begin{equation*}
+%\Ext^1(W,U)=\{\text{classes of }0\longrightarrow U
+%\longrightarrow E\longrightarrow W\longrightarrow0\}.
+%\end{equation*}
+%The zero class is the split extension.
+
+\subsection{Evaluation modules}\label{ssec:evaluation}
+
+Write $E,F,K^{\pm1}$ for the standard generators of $U_q(\mathfrak{sl}_2)$ and consider the irreducible module $V_m$ of highest weight $m\in\bbN$ with basis $v_0,\ldots,v_m$ where the generators act by
+\begin{equation*}
+  Kv_j=q^{m-2j}v_j,\qquad
+  Ev_j=[m-j+1]_qv_{j-1},\qquad
+  Fv_j=[j+1]_qv_{j+1},
+\end{equation*}
+where $v_{-1}=v_{m+1}=0$. In particular, $\dim V_m=m+1$.
+For any $z\in\bbC^\times$ there exists an evaluation homomorphism
+\begin{equation*}
+  \operatorname{ev}_z\colon\Uq\longrightarrow U_q(\mathfrak{sl}_2),\qquad
+  \begin{aligned}
+    E_1&\longmapsto E,& F_1&\longmapsto F,& K_1&\longmapsto K,\\
+    E_0&\longmapsto zF,& F_0&\longmapsto z^{-1}E,& K_0&\longmapsto K^{-1}.
+  \end{aligned}
+\end{equation*}
+The \emph{evaluation module} $V_m(z)$ is the pullback of $V_m$ along $\operatorname{ev}_z$. 
+This is an irreducible representation as $\operatorname{ev}_z$ is surjective.
+Note that $\operatorname{ev}_z$ is not a morphism of Hopf algebras, hence tensor product of evaluation modules might not decompose even though they decompose over $\mathfrak{sl}_2$.
+We have 
+\begin{equation}\label{evalrepsduals}
+  V_m(z)^*=V_m(zq^2)\qquad {{}^*V_m(z)}=V_m(zq^{-2})\qquad T_t(V_m(z))=V_m(tz)\qquad \rho(V_m(z))=V_m(z^{-1})
+\end{equation}
+%We label evaluation modules by \emph{segments}, a terminology going back to Zelevinsky and Rogawski that is also used in \cite[Section~7]{CP96}.
+%There, the segment with centre $z\in\bbC^\times$ and length $m$ is the sequence $(zq^{-m+1},zq^{-m+3},\ldots,zq^{m-1})$.
+%We record segments by their exponents: for $a,b\in2\bbZ$ with $a\leq b$, the segment $\seg{a}{b}$ is $(q^a,q^{a+2},\ldots,q^b)$, the segment with centre $q^{(a+b)/2}$ and length $m=\frac{b-a}{2}+1$.
+%To it we associate the evaluation module $V_m\bigl(q^{(a+b)/2}\bigr)$, which we also denote by $\seg{a}{b}$.
+%By \cite{CP91}, every simple module of type~$1$ is a tensor product of evaluation modules $V_m(z)$; grouping these according to the coset of $q^{2\bbZ}$ that contains their segments shows that it is isomorphic to $T_{t_1}(S_1)\otimes\cdots\otimes T_{t_r}(S_r)$ for spectral shifts $T_{t_i}$ (see \cref{ssec:dualities}) and simple modules $S_i$ whose segments lie in $q^{2\bbZ}$, which is why we only consider segments $\seg{a}{b}$ with $a,b\in2\bbZ$.
+%
+%
+\subsection{Classification of irreducible modules}\label{ssec:classification}
+
+Irreducible modules are classified by the segments of their evaluation factors.
+A \emph{segment} is a finite set $\{\zeta,\zeta q^{2},\ldots,\zeta q^{2r}\}\subseteq\bbC^\times$ with $r\in\bbN$.
+It is called a $q$-string in \cite[Section~4.6]{CP91}; the name segment goes back to Zelevinsky \cite[Section~3.1]{Zelevinsky80} and Rogawski \cite{Rogawski85}.
+The segment of the evaluation module $V_m(z)$, $m\geq1$, is the segment with centre $z$ and length $m$,
+\begin{equation*}
+  S\bigl(V_m(z)\bigr)=\{zq^{-m+1},zq^{-m+3},\ldots,zq^{m-1}\}.
+\end{equation*}
+
+\begin{definition}[{\cite[Section~4.7]{CP91}}]\label{def:genpos-general}
+  Two segments $S_1$ and $S_2$ are in \emph{general position} if $S_1\subseteq S_2$, or $S_2\subseteq S_1$, or $S_1\cup S_2$ is not a segment.
+  Otherwise, they are \emph{linked}.
+  Two evaluation modules are in general position, or linked, if their segments are.
+\end{definition}
+
+Explicitly, $V_m(z)$ and $V_{m'}(z')$ are linked if and only if $z/z'=q^{\pm(m+m'-2p+2)}$ for some $0<p\le\min\{m,m'\}$, see \cite[Section~4.7]{CP91}.
+Every segment lies in a single coset of $q^{2\bbZ}$ in $\bbC^\times$.
+In particular, segments in different cosets are always in general position.
+
+\begin{theorem}[{\cite[Theorems~4.8 and~4.11]{CP91}}]\label{thm:CP}
+  Let $W=V_{m_1}(z_1)\otimes\cdots\otimes V_{m_r}(z_r)$ be a tensor product of evaluation modules.
+  \begin{enumerate}
+    \item The module $W$ is irreducible if and only if its factors are pairwise in general position.
+    \item Every irreducible module in $\mathcal C_{\mathrm{fd}}$ is isomorphic to such a product.
+    Two such products are isomorphic if and only if their multisets of factors agree.
+  \end{enumerate}
+\end{theorem}
+
+\begin{theorem}[{\cite[Theorem~4.8 and Corollary~4.3]{CP91}}]\label{thm:R-matrix}
+  If two evaluation modules $V$ and $V'$ are in general position, then $V\otimes V'\cong V'\otimes V$.
+\end{theorem}
+Such an isomorphism is given by the $R$-matrix, see \cite[Section 5]{CP91}
+
+Grouping the factors of an irreducible module $W$ by the cosets of $q^{2\bbZ}$ that contain their segments, \cref{thm:CP} gives a decomposition $W\cong\bigotimes_cW_c$, unique up to isomorphism, where $W_c$ is the product of the factors whose segments lie in the coset $c$, and $W_c\cong\bbC$ if there are none.
+Since $T_t(V_m(z))\cong V_m(tz)$, every $W_c$ is a spectral shift of an irreducible module whose segments lie in $q^{2\bbZ}$.
+For segments in $q^{2\bbZ}$ we use exponent notation.
+For $a,b\in2\bbZ$ with $a\le b$, we write $\seg{a}{b}=\{q^a,q^{a+2},\ldots,q^b\}$, and we also write $\seg{a}{b}$ for the evaluation module $V_m\bigl(q^{(a+b)/2}\bigr)$, $m=\frac{b-a}{2}+1$, whose segment it is.
+\begin{definition}\label{def:genpos}
+  Two segments $\seg{\alpha_1}{\beta_1}$ and $\seg{\alpha_2}{\beta_2}$ are \emph{nested} if one is contained in the other, and \emph{separated} if $\beta_1+4\le\alpha_2$ or $\beta_2+4\le\alpha_1$.
+\end{definition}
+The union of two segments in $q^{2\bbZ}$ is a segment if and only if they are not separated.
+Hence $\seg{\alpha_1}{\beta_1}$ and $\seg{\alpha_2}{\beta_2}$ are in general position if and only if they are nested or separated, and linked otherwise.
+Let $\mathcal C\subseteq\mathcal C_{\mathrm{fd}}$ be the full subcategory of modules all of whose composition factors are tensor products of modules $\seg{a}{b}$.
+It is closed under subquotients, extensions, tensor products and duals.
+
+\subsection{Extensions}\label{ssec:general-facts}
+We collect some easy facts about $\Ext^1$.
+The following is immediate as we have a rigid monoidal abelian category.
+\begin{lemma}\label{lem:adjunction}
+  For all $X,Y,Z\in\mathcal C_{\mathrm{fd}}$ and $i\in\{0,1\}$, where $\Ext^0=\Hom$,
+  \begin{equation*}
+    \Ext^i(X\otimes Y,Z)\cong\Ext^i\bigl(Y,{}^*X\otimes Z\bigr)\cong\Ext^i\bigl(X, Z\otimes Y^*\bigr).
+  \end{equation*}
+\end{lemma}
+
+\begin{lemma}\label{lem:triv-selfext}
+  We have $\dim\Ext^1(\bbC,\bbC)=0$.
+\end{lemma}
+\begin{proof}
+  Note that $K_1,K_0$ act on any extension by the identity.
+  In particular, $F_i$ and $E_i$ must act by $0$ for $i=0,1$ by weight reasons.
+  Hence, any extension splits.
+\end{proof}
+
+\begin{lemma}\label{lem:ext-symmetries}
+  Let $W=V_1\otimes\cdots\otimes V_r$ and $U=V'_1\otimes\cdots\otimes V'_s$ be tensor products of evaluation modules.
+  Then
+  \begin{equation*}
+    \Ext^1(W,U)\cong\Ext^1\bigl(V'_s\otimes\cdots\otimes V'_1,\,V_r\otimes\cdots\otimes V_1\bigr).
+  \end{equation*}
+  In particular, $\Ext^1(W,U)\cong\Ext^1(U,W)$ for irreducible modules $W,U\in\mathcal C_{\mathrm{fd}}$.
+\end{lemma}
+\begin{proof}
+  The functor $D(V)\coloneqq T_{q^{-2}}(V^*)$ is an exact contravariant autoequivalence of $\mathcal C_{\mathrm{fd}}$ that reverses the monoidal structure.
+  As $D(V_m(z))\cong V_m(z)$ by \cref{ssec:evaluation}, the first claim follows.
+  Every irreducible module is such a product, and the factors of an irreducible product may be reordered by \cref{thm:CP}, giving the second claim.
+\end{proof}
+
+\begin{lemma}\label{lem:general-filtration}
+  Suppose that $0\to A\to B\to C\to0$ is exact.
+  For every $W\in\mathcal C$,
+  \begin{equation*}
+    \dim\Ext^1(W,B)\le\dim\Ext^1(W,A)+\dim\Ext^1(W,C).
+  \end{equation*}
+  More generally, if $B$ has a finite filtration with subquotients $B_j$, then
+  \begin{equation*}
+    \dim\Ext^1(W,B)\le\sum_j\dim\Ext^1(W,B_j).
+  \end{equation*}
+\end{lemma}
+\begin{proof}
+  The sequence
+  \begin{equation*}
+    \Ext^1(W,A)\longrightarrow\Ext^1(W,B)\longrightarrow\Ext^1(W,C)
+  \end{equation*}
+  is exact in the middle.
+  The first inequality follows by taking dimensions, the second via induction.
+\end{proof}
+
+
+
+
+% =========================================================
+\section{The main theorem}\label{sec:ext}
+% =========================================================
+The main theorem of this paper is about extensions of irreducible representations.
+All extensions are built from a single family: the tensor product of two linked evaluation modules.
+The following proposition describes this family explicitly.
+\begin{proposition}[{\cite[Proposition~4.9]{CP91}, \cite[Propositions~3.9 and~9.2]{GM}}]\label{lem:harness-base}
+  Let $a<c\le b+2<d+2$ in $2\bbZ$, so that $\seg{a}{b}$ and $\seg{c}{d}$ are linked, and put
+  \begin{equation*}
+    W_0=\seg{a}{c-4}\otimes\seg{b+4}{d},\qquad U_0=\seg{a}{d}\otimes\seg{c}{b}.
+  \end{equation*}
+  Then there are non-split short exact sequences
+  \begin{equation}\label{baseses}
+    \begin{gathered}
+      W_0\hookrightarrow\seg{a}{b}\otimes\seg{c}{d}\twoheadrightarrow U_0,\\
+      U_0\hookrightarrow\seg{c}{d}\otimes\seg{a}{b}\twoheadrightarrow W_0,
+    \end{gathered}
+  \end{equation}
+  and $\dim\Ext^1(U_0,W_0)=\dim\Ext^1(W_0,U_0)=1$; these groups are spanned by the classes of the two sequences.
+\end{proposition}
+\begin{definition}
+  A pair is a \emph{base pair} if it is a spectral shift of $(W_0, U_0)$ or of $(U_0,W_0)$..
+\end{definition}
+\begin{remark}
+  Some of these segments might be empty (e.g.~if $c=a+2$), in this case these are omitted.
+  If $c=a+2$ and $d=b+2$, then both segments of $W_0$ are empty and we read this as $W_0\cong\bbC$.
+\end{remark}
+
+Now we have all the ingredients to formulate the main theorem.
+\begin{theorem}[Extension classification]\label{main}
+  Let $W,U\in\mathcal C_{\mathrm{fd}}$ be irreducible, and let $N$ be the number of evaluation factors of $W$.
+  Then
+  \begin{equation*}
+  \dim_\bbC\Ext^1(W,U)=
+  \begin{cases}
+    N, & W\cong U,\\[3pt]
+    1, & W\cong Q\otimes W_0\ \text{and}\ U\cong Q\otimes U_0 \text{ for some base pair $(W_0,U_0)$ and some $Q$,}\\[3pt]
+    0, & \text{otherwise.}
+  \end{cases}
+\end{equation*}
+\end{theorem}
+
+\Cref{main} also confirms a conjecture of Kodera \cite[Conjecture~3.3.1]{Kodera}, which predicts $\dim\Ext^1(W,U)$ for all non-isomorphic irreducible $W,U$.
+
+\subsection{Reduction to a single coset}\label{ssec:coset-reduction}
+
+For a set $\Sigma$ of cosets of $q^{2\bbZ}$ in $\bbC^\times$, let $\mathcal C_\Sigma\subseteq\mathcal C_{\mathrm{fd}}$ be the full subcategory of modules all of whose composition factors are tensor products of evaluation modules with segments in cosets of $\Sigma$, e.g.~$\mathcal{C}=\mathcal{C}_{q^{2\bbZ}}$.
+It is closed under subquotients, extensions, tensor products and duals.
+If $\Sigma_1\cap\Sigma_2=\varnothing$, then $\bbC$ is the only irreducible module in both $\mathcal C_{\Sigma_1}$ and $\mathcal C_{\Sigma_2}$ by \cref{thm:CP}, so by \cref{lem:triv-selfext} every module in $\mathcal C_{\Sigma_1}\cap\mathcal C_{\Sigma_2}$ is a direct sum of copies of $\bbC$.
+
+\begin{lemma}\label{lem:hom-factorization}
+  Let $\Sigma_1\cap\Sigma_2=\varnothing$ and $X_i,Y_i\in\mathcal C_{\Sigma_i}$ for $i=1,2$.
+  Then $f_1\otimes f_2\mapsto f_1\otimes f_2$ is an isomorphism
+  \begin{equation*}
+    \Hom(X_1,Y_1)\otimes\Hom(X_2,Y_2)\xrightarrow{\ \sim\ }\Hom(X_1\otimes X_2,Y_1\otimes Y_2).
+  \end{equation*}
+\end{lemma}
+\begin{proof}
+  This is \cite[Proposition~3.8]{GM}. 
+  They only show this for tensor products of evaluation modules but their proof verbatim carries over to arbitrary finite dimensional modules.
+\end{proof}
+
+\begin{definition}\label{def:weyl}
+  Let $V\in\mathcal C_{\mathrm{fd}}$ be irreducible, and let $P(V)$ be its multiset of \emph{points}: the union of the segments of its evaluation factors, counted with multiplicity.
+  The \emph{Weyl module} $\mathbb W(V)$ is the tensor product of the two-dimensional evaluation modules $V_1(p)$, $p\in P(V)$, where points in the same coset $\zeta q^{2\bbZ}$ are ordered by increasing exponent.
+\end{definition}
+Factors in different cosets commute by \cref{thm:R-matrix}, so $\mathbb W(V)$ is well defined up to isomorphism, and $\mathbb W(V_1\otimes V_2)\cong\mathbb W(V_1)\otimes\mathbb W(V_2)$ if the segments of $V_1$ and $V_2$ lie in disjoint sets of cosets.
+For instance, if $P(V)=\{q^{a_1},\dots,q^{a_m}\}$ with $a_1\le\dots\le a_m$ in $2\bbZ$, then
+\begin{equation*}
+  \mathbb W(V)=\seg{a_1}{a_1}\otimes\seg{a_2}{a_2}\otimes\cdots\otimes\seg{a_m}{a_m}.
+\end{equation*}
+The number $m$ of points is the highest $\mathfrak{sl}_2$-weight of $V$.
+The Weyl module $\mathbb{W}(V)$ has head $V$ and we write $R(V)$ for the radical.
+
+\begin{theorem}\label{thm:kunneth}
+  Let $\Sigma_1\cap\Sigma_2=\varnothing$, and let $V_i,N_i\in\mathcal C_{\Sigma_i}$ be irreducible for $i=1,2$. Then
+  \begin{equation*}
+    \Ext^1(V_1\otimes V_2,N_1\otimes N_2)\cong
+    \Ext^1(V_1,N_1)\otimes\Hom(V_2,N_2)\,\oplus\,\Hom(V_1,N_1)\otimes\Ext^1(V_2,N_2).
+  \end{equation*}
+\end{theorem}
+
+\begin{proof}
+
+  If $V_1\cong N_1$ and $V_2\cong N_2$, both sides of the theorem have the same dimension, namely the number of evaluation factors of $V_1\otimes V_2$, by \cite[Theorem~1]{Lunde}.
+  So assume that $V_i\not\cong N_i$ for some $i$.
+
+  \begin{claim}
+    Let $V$ be irreducible of highest $\mathfrak{sl}_2$-weight $m$, and let $N\not\cong V$ be irreducible of highest $\mathfrak{sl}_2$-weight at most $m$.
+    Then $\Ext^1(V,N)\cong\Hom(R(V),N)$.
+  \end{claim}
+  \begin{proof}[Proof of the claim]
+  Applying $\Hom(-,N)$ to $0\to R(V)\to\mathbb W(V)\to V\to0$ gives the exact sequence
+  \begin{equation*}
+    \Hom(\mathbb W(V),N)\longrightarrow\Hom(R(V),N)\longrightarrow\Ext^1(V,N)\longrightarrow\Ext^1(\mathbb W(V),N).
+  \end{equation*}
+  The first term vanishes as $\mathbb{W}(V)$ has head $V\ncong N$.
+  The last term vanishes by \cite[Proposition 4.6]{CMY} (this uses that $N$ has highest $\mathfrak{sl}_2$-weight at most $m$).
+  \end{proof}
+
+  Abbreviate $\mathbb{W}_i\coloneqq \mathbb{W}(V_i)$ and $R_i\coloneqq R(V_i)$ for $i=1,2$, let $m_i$ and $m_i'$ be the highest $\mathfrak{sl}_2$-weights of $V_i$ and $N_i$, and let $V=V_1\otimes V_2$ and $N=N_1\otimes N_2$.
+  By \cref{lem:ext-symmetries}, we may assume $m_1+m_2\ge m_1'+m_2'$.
+
+  We have $\mathbb{W}(V)\cong\mathbb{W}_1\otimes\mathbb{W}_2$, so by the claim $\Ext^1(V,N)\cong\Hom(R(V), N)\cong\Hom(R_1\otimes \mathbb W_2+\mathbb W_1\otimes R_2,\,N)$.
+  By \cref{lem:hom-factorization}, every homomorphism $R_1\otimes\mathbb W_2\to N$ is a sum of tensor products $f_1\otimes f_2$ with $f_2\colon\mathbb W_2\to N_2$, and such $f_2$ vanishes on $R_2$; the same holds for $\mathbb W_1\otimes R_2$.
+  So all these homomorphisms vanish on the intersection $R_1\otimes R_2$, and
+  \begin{equation*}
+    \Ext^1(V,N)\cong\Hom(R_1,N_1)\otimes\Hom(V_2,N_2)\,\oplus\,\Hom(V_1,N_1)\otimes\Hom(R_2,N_2).
+  \end{equation*}
+  Now $\Hom(V_2,N_2)\neq 0$ implies that $V_2\cong N_2$ hence $m_1\geq m_1'$ and similar for the second term.
+  So we can apply the claim and obtain the statement of the theorem.
+\end{proof}
+
+\subsection{Proof of the main theorem}\label{ssec:main-proof}
+
+\begin{proof}[Proof of \cref{main}]
+  If $W\cong U$, then $\dim\Ext^1(W,W)$ is the number of factors of $W$ by \cite[Theorem~1]{Lunde}, which is $N$.
+
+  Let $W\not\cong U$, and decompose $W\cong\bigotimes_cW_c$ and $U\cong\bigotimes_cU_c$ by cosets as in \cref{ssec:classification}.
+  By inductively applying \cref{thm:kunneth}, $\Ext^1(W,U)=0$ unless $W_c\not\cong U_c$ for exactly one coset $c$, and then $\Ext^1(W,U)\cong\Ext^1(W_c,U_c)$.
+  Since all segments of a base pair lie in one coset, it suffices to show the theorem for $W\not\cong U$ whose segments lie in a single coset $c$.
+  By using a spectral shift, we may assume that this coset is $q^{2\bbZ}$, i.e.~$W,U\in\mathcal C$.
+  The upper bound is \cref{upperbound}, which is proved in \cref{sec:explicit-induction}.
+
+  \label{prop:lower}It remains to show that $\Ext^1(W,U)\neq0$ if $W\cong Q\otimes W_0$ and $U\cong Q\otimes U_0$ for a base pair $(W_0,U_0)$.
+  Assume that $W_0\cong\seg{a}{d}\otimes\seg{c}{b}$ and $U_0\cong\seg{a}{c-4}\otimes\seg{b+4}{d}$; the other case follows from \cref{lem:ext-symmetries}.
+  The non-split extension should morally be given by $M'\coloneqq\seg{a}{b}\otimes\seg{c}{d}\otimes Q$, which is an extension of $W$ by $U$ by \eqref{baseses}.
+  Unfortunately, depending on $Q$, this may split.
+  So let $M$ be the tensor product of the same factors as $M'$ but ordered by increasing left endpoint.
+  In \cite[Theorem~3]{Ch02} it was shown that $M$ is highest weight and thus indecomposable.
+  We still have the linked segments $\seg{a}{b}$ and $\seg{c}{d}$, and resolving them gives exactly $W$ and $U$.
+  Hence, $M$ is a non-split extension of $W$ by $U$, and $\Ext^1(W,U)\neq0$.
+\end{proof}
+% =========================================================
+\section{Proof of the upper bound}\label{sec:explicit-induction}
+% =========================================================
+This section is devoted to prove the upper bound of \cref{main} for modules in $\mathcal C$.
+For convenience we state the exact statement once again.
+\begin{theorem}[Upper Bound]\label{upperbound}
+   Let $W=\bigotimes_{i=1}^N\seg{\alpha_i}{\beta_i}$ and $U=\bigotimes_{j=1}^M\seg{\gamma_j}{\delta_j}$ be two irreducible $\Uq$-modules.
+  Then,
+  \begin{equation*}
+  \dim_\bbC\Ext^1(W,U)\leq 
+  \begin{cases}
+    N, & W\cong U,\\[3pt]
+    1, & W\cong Q\otimes W_0\ \text{and}\ U\cong Q\otimes U_0 \text{ for some base pair $(W_0,U_0)$,}\\[3pt]
+    0, & \text{otherwise.}
+  \end{cases}
+\end{equation*}
+\end{theorem}
+We call a pair $(W,U)$ that falls into the first two rows \emph{genuine}.
+
+The proof has two parts.
+
+\emph{(A) Vanishing.}
+If $\Ext^1(W,U)\neq0$, then $(W,U)$ is genuine.
+We prove this by induction on the measure $\mu$ of \cref{ssec:measure}.
+In \cref{ssec:triv-upper}, we consider the base case where $W=\bbC$.
+It uses the character criterion of \cref{ssec:char-criterion}.
+In the induction step (\cref{sec:explicit-reassembly}), we move a segment to the other side by adjunction and resolve linked pairs.
+The induction hypothesis applies to every resulting irreducible pair.
+Reassembling the original pair (\cref{ssec:reassembly}) shows that $(W,U)$ is genuine or belongs to one of $50$ candidate families, listed in \cref{app:red}.
+These families are excluded in \cref{ssec:sketch-exclusion}.
+
+\emph{(B) Dimension bounds.}
+For genuine pairs, \cref{ssec:sketch-dimensions} proves the bounds $N$ and $1$ by induction on the number of common factors.
+
+We only sketch the proof.
+In \cref{ssec:reassembly} we state the case distinctions and display the pairs $(W,U)$ they produce, but omit the derivations, and \cref{ssec:sketch-exclusion,ssec:sketch-dimensions} are outlines.
+A complete proof of \cref{upperbound} has been formalized in Lean \cite{LeanRepo}, on the basis of the properties of $\Ext^1$ recorded in \cref{sec:harness}.
+
+\subsection{A character criterion}\label{ssec:char-criterion}
+Frenkel and Reshetikhin \cite{FR} introduced $q$-characters as the quantum affine analogue of ordinary characters: they record the joint generalized eigenvalues ($\ell$-weights) of the commuting Drinfeld generators, and give an injective ring homomorphism from the Grothendieck ring of $\mathcal C_{\mathrm{fd}}$ to a ring of Laurent polynomials.
+In our setup, this associates to every module in $\mathcal{C}$ an element of $\bbZ[Y_a^{\pm1}\mid a\in2\bbZ]$.
+These characters are additive on short exact sequences and multiplicative on tensor products and can be used to determine composition factors of modules.
+The $q$-character of $\seg{a}{b}$ is the following:
+\begin{align}\label{eq:chiq-seg}
+  \chi_q(\seg{a}{b})&=Y_aY_{a+2}\cdots Y_b + Y_aY_{a+2}\cdots Y_{b-2}Y^{-1}_{b+2} +\cdots + Y^{-1}_{a+2}Y^{-1}_{a+4}\cdots Y^{-1}_{b+2}\\
+  &=\sum_{s=a}^{b+2}\Bigl(\prod_{j=a}^{s-2}Y_j\Bigr)\Bigl(\prod_{j=s+2}^{b+2}Y_j^{-1}\Bigr),
+\end{align}
+where every sum and product proceeds in steps of $2$.
+
+In \cite{GM} a necessary criterion for $\Ext^1(W,U)$ using $q$-characters was introduced.
+To state this, let $A_a = Y_{a-1}Y_{a+1}$ for odd $a$ and we write $m\in\chi_q(M)$ if a monomial $m$ appears in the $q$-character $\chi_q(M)$ of $M$.
+\begin{lemma}[{\cite[Lemma~9.7]{GM}}]\label{lem:noext}
+  Let $W,U\in\mathcal{C}$ be arbitrary modules. 
+  If
+  \begin{equation*}
+    \frac{m_1}{m_2}\notin\{1,A_a,A_a^{-1}\}\quad\text{for all }m_1\in\chi_q(W),\ m_2\in\chi_q(U)\ \text{and all }a,
+  \end{equation*}
+  then $\Ext^1(W,U)=0$.
+\end{lemma}
+Next we will reformulate this criterion into an equality of certain multisets.
+This will be the main ingredient to prove the upper bound.
+
+\begin{lemma}[Multiset reformulation]\label{lem:multiset}
+  Let $W=\bigotimes_{i=1}^{N}\seg{\alpha_i}{\beta_i}$ and $U=\bigotimes_{j=1}^{M}\seg{\gamma_j}{\delta_j}$.
+  If $\dim\Ext^1(W,U)\neq 0$, there exists $R\in\{1,A_a,A_a^{-1}\}$ and $t_i\in\{\alpha_i,\ldots,\beta_i+2\}$ for $1\leq i\leq N$ and $s_j\in\{\gamma_j,\ldots,\delta_j+2\}$ for $1\leq j\leq M$
+  such that the following two \emph{multisets} agree
+  \begin{equation}\label{eq:multiset}\tag{$\ast$}
+    \{\alpha_i, \beta_i+4\}_i\cup\{s_j,s_j{+}2\}_j\cup D_-(R)=
+    \{t_i,t_i{+}2\}_i\cup\{\gamma_j,\delta_j{+}4\}_j\cup D_+(R),
+  \end{equation}
+  where $D_+(A_a)=\{a-1\}$, $D_-(A_a)=\{a+3\}$; $D_+(A_a^{-1})=\{a+3\}$,
+$D_-(A_a^{-1})=\{a-1\}$; and $D_\pm(1)=\varnothing$. 
+\end{lemma}
+
+\begin{proof}
+  Consider the embedding
+  \begin{equation*}
+    \Phi\colon\bbZ[Y_a^{\pm1}\mid a\in 2\bbZ]\longrightarrow\bbZ[\xi_b^{\pm1}\mid b\in 2\bbZ],\qquad Y_a\longmapsto\xi_{a}\xi_{a+2}^{-1},
+  \end{equation*}
+  and recall the character of $\seg{\alpha}{\beta}$ from \cref{eq:chiq-seg} and consider a monomial $m_s$ in there.
+  The image of $m_s$ under $\Phi$ is the following.
+  \begin{equation*}
+    m_s=\prod_{k=\alpha}^{s-2}Y_k\cdot\prod_{k=s+2}^{\beta+2}Y_k^{-1}
+    \longmapsto
+    \frac{\xi_{\alpha}\xi_{\beta+4}}{\xi_{s}\xi_{s+2}}.
+  \end{equation*}
+  The affine root maps to $A_a=Y_{a-1}Y_{a+1}\mapsto\xi_{a-1}\,\xi_{a+3}^{-1}$, whence $A_a^{-1}\mapsto\xi_{a+3}\,\xi_{a-1}^{-1}$ and $1\mapsto 1$. 
+  Any monomial $m_1$ in $\chi_q(W)$ is given by one monomial $m_{t_i}$ for every factor $\seg{\alpha_i}{\beta_i}$ in $W$ with $t_i\in\{\alpha_i, \alpha_i+2,\cdots,\beta_i+2\}$.
+  Similarly, any monomial $m_2$ in $\chi_q(U)$ is given by one monomial $m_{s_j}$ for every factor $\seg{\gamma_j}{\delta_j}$ in $U$ with $s_j\in\{\gamma_j,\gamma_j+2,\cdots,\delta_j+2\}$.
+  Hence,
+\begin{equation*}
+    m_1=\prod_i m_{t_i}\longmapsto
+    \prod_i\frac{\xi_{\alpha_i}\,\xi_{\beta_i+4}}{\xi_{t_i}\,\xi_{t_i+2}},
+    \qquad
+    m_2=\prod_j m_{s_j}\longmapsto
+    \prod_j\frac{\xi_{\gamma_j}\,\xi_{\delta_j+4}}{\xi_{s_j}\,\xi_{s_j+2}}.
+\end{equation*}
+  For $R=A_a$ the relation $\frac{m_1}{m_2}=A_a$ maps to an equality of $\xi$-monomials which, after multiplying with the denominators, reads
+\begin{equation*}
+  \Bigl(\prod_i \xi_{\alpha_i}\xi_{\beta_i+4}\Bigr)\Bigl(\prod_j \xi_{s_j}\xi_{s_j+2}\Bigr)\xi_{a+3}=\Bigl(\prod_i \xi_{t_i}\xi_{t_i+2}\Bigr)\Bigl(\prod_j \xi_{\gamma_j}\xi_{\delta_j+4}\Bigr)\xi_{a-1}.
+\end{equation*}
+  This equality holds if and only if the two sides have the same multiset of $\xi$-indices, which gives \eqref{eq:multiset} with $D_-(A_a)=\{a+3\}$ and $D_+(A_a)=\{a-1\}$. 
+  The targets $A_a^{-1}$ and $1$ differ only in that $R$ contributes $\xi_{a+3}\xi_{a-1}^{-1}$, respectively nothing, giving the other versions exactly as stated.
+\end{proof}
+
+\subsection{The base case: extensions with the trivial module}\label{ssec:triv-upper}
+
+In this subsection we prove \cref{upperbound} in the special case that $W=\bbC$, the base case of the induction.
+This was also proved in \cite[Theorem 3.1.1]{Kodera} but we give an independent, purely combinatorial proof here based on \cref{lem:multiset}.
+The proof uses \cref{lem:multiset} extensively to restrict the possible shapes of $U$.
+We start with some preparatory lemmas.
+
+Throughout this subsection assume that $W=\bbC$ and $U=\bigotimes_{j=1}^M\seg{\gamma_j}{\delta_j}$, with all factors in pairwise general position.
+As $W=\bbC$, \cref{eq:multiset} has no terms coming from $W$, and we are left with the equality
+\begin{equation}\label{eq:multisettriv}
+  \{s_j,s_j{+}2\}_j\cup D_-(R)=\{\gamma_j,\delta_j{+}4\}_j\cup D_+(R).
+\end{equation}
+Furthermore, if $U\ncong\bbC$ is irreducible $1$ does not appear as a monomial in $\chi_q(U)$ by \cite[Lemma~5.10]{GM}.
+As $\chi_q(\bbC)=1$, it suffices to consider $R=A_a^{\pm1}$ (note that $\dim\Ext^1(\bbC,\bbC)=0$ by \cref{lem:triv-selfext}).
+Additionally, recall that spectral inversion sends $\seg{a}{b}$ to $[-b,-a]$.
+In particular, if $s_j$ satisfy \cref{eq:multisettriv} for $R=A_a$, then \cref{eq:multisettriv} holds for $\rho(U)=\bigotimes_j\seg{-\delta_j}{-\gamma_j}$ with $2-s_j$ and $R=A_{2-a}^{-1}$ as well.
+We can therefore essentially restrict our attention to the case $R=A_a^{-1}$.
+So we restrict our attention to the following condition:
+\begin{equation}\label{eq:triv-root-balance}\tag{$\ast\ast$}
+    \{s_j,s_j+2\}_j\cup \{a-1\}=\{\gamma_j,\delta_j+4\}_j\cup\{a+3\}.
+\end{equation}
+
+The first lemma shows that if \cref{eq:triv-root-balance} holds, then no proper subcollection satisfies it.
+\begin{lemma}\label{nosubcollection}
+  Suppose that \eqref{eq:triv-root-balance} holds.
+  Furthermore, assume that $J\sqcup K = \{1,\cdots,M\}$ and
+  \begin{equation*}
+    \{\gamma_j,\delta_j+4\}_{j\in J}\cup\{a+3\}=\{s_j,s_j+2\}_{j\in J}\cup\{a-1\}.
+  \end{equation*}
+  Then $K=\emptyset$.
+\end{lemma}
+\begin{proof}
+  Look at $U'=\bigotimes_{k\in K}\seg{\gamma_k}{\delta_k}$ which is an irreducible module.
+  The assumptions imply
+  \begin{equation*}
+    \{\gamma_k,\delta_k+4\}_{k\in K}=\{s_k,s_k+2\}_{k\in K}.
+  \end{equation*}
+  By \cref{lem:multiset} this is equivalent to $1$ appearing as a monomial in $\chi_q(U')$.
+  But the only irreducible satisfying this is the trivial module by \cite[Lemma~5.10]{GM}, hence $K=\emptyset$.
+\end{proof}
+
+\begin{lemma}\label{lem:triv-interior}
+  If \eqref{eq:triv-root-balance} holds, there is exactly one
+  inclusion-minimal factor, counted with multiplicity.
+  In particular, all factors form a chain under inclusion.
+\end{lemma}
+\begin{proof}
+  Choose an inclusion-minimal segment $\seg{\gamma}{\delta}$ among the factors. 
+  Now consider the split pair $\{s,s+2\}$ belonging to this factor.
+  Observe that at least one of $s$ and $s+2$ lies in $[\gamma+2, \delta+2]$.
+  Call this $x$.
+  Suppose that $x$ matches some endpoint mark of some segment, i.e.~$x=\gamma'$ or $x=\delta'+4$ for some left endpoints $\gamma'$ or right endpoint $\delta'$.
+  In both cases, denote the corresponding segment by $\seg{\gamma'}{\delta'}$.
+  In the former case, we have $\gamma<\gamma'<\delta+4$.
+  As all segments are pairwise in general position, we must have $\delta'\leq\delta$, contradicting minimality of $\seg{\gamma}{\delta}$.
+  The latter case is similar.
+  Hence, $x$ must match with the part of the affine root, i.e.~$x=a+3$ (and this value is unique).
+  In particular, there exists only one inclusion-minimal factor.
+  This also implies that all factors form a chain.
+\end{proof}
+\begin{remark}
+  The proof of \cref{lem:triv-interior} also shows that the multiset equality cannot be satisfied for $R=1$, which gives an argument for this fact without relying on \cite[Lemma 5.10]{GM}.
+\end{remark}
+
+
+
+This now allows us to prove the upper bound of \cref{main} in the special case that $W=\bbC$.
+For the convenience of the reader, we will write the explicit statement.
+
+\begin{proposition}\label{trivext}
+  Let $U=\bigotimes_{j=1}^M\seg{\gamma_j}{\delta_j}$ be an irreducible $\Uq$-module.
+  Then,
+  \begin{equation*}
+  \dim_\bbC\Ext^1(\bbC,U)\leq
+  \begin{cases}
+    1, & U\cong\seg{a}{b}\otimes\seg{a+2}{b-2}\text{ for some $a,b\in2\bbZ$, $a+2\le b$,}\\[3pt]
+    0, & \text{otherwise.}
+  \end{cases}
+\end{equation*}
+\end{proposition}
+\begin{proof}
+  Suppose that $\Ext^1(\bbC,U)\ne0$. 
+  By \cref{lem:triv-selfext}, we have $U\not\cong\bbC$.
+  Also observe that $\rho(\seg{a}{b}\otimes\seg{a+2}{b-2})=\seg{-b+2}{-a-2}\otimes\seg{-b}{-a}$.
+  So in particular, the claimed family is closed under spectral inversion.
+  But this means that we can restrict to the $R=A_a^{-1}$ case in the multiset, see also the discussion after \eqref{eq:multisettriv}.
+  By \cref{lem:multiset} we know that \cref{eq:triv-root-balance} holds for some $s_j$.
+  Thus by \cref{lem:triv-interior}, we can order the factors as
+\begin{equation*}
+    I_1\subseteq I_2\subseteq\cdots\subseteq I_M,\qquad
+    I_j=\seg{\gamma_j}{\delta_j},
+\end{equation*}
+  so $\gamma_1\ge\cdots\ge\gamma_M$ and $\delta_1\le\cdots\le\delta_M$.
+
+  The proof of \cref{lem:triv-interior} shows that exactly one of
+  $s_1,s_1+2$ lies in $[\gamma_1+2,\delta_1+2]$ and equals $a+3$.
+  Consequently, either
+\begin{equation*}
+    s_1=\gamma_1,\quad s_1+2=a+3,
+    \qquad\text{or}\qquad
+    s_1=\delta_1+2=a+3,\quad s_1+2=\delta_1+4.
+\end{equation*}
+  In the first case $a=\gamma_1-1$, and in the second $a=\delta_1-1$. In either case $a-1<\delta_1$. 
+
+  Now we look at the other extremes, i.e.~we count the number of $\{\gamma_M,\delta_M+4\}$ on the LHS (resp.~RHS) of \eqref{eq:triv-root-balance}.
+  We have 
+  \begin{equation}\label{eq:triv-max-endpoint-count}
+    \#\{j\mid s_j=\gamma_M\text{ or }s_j=\delta_M+2\}\leq\#\{j\mid\gamma_j=\gamma_M\text{ or }\delta_j=\delta_M\} < \#\{j\mid\gamma_j=\gamma_M\}+\#\{j\mid\delta_j=\delta_M\}.
+  \end{equation}
+  The first inequality holds because we cannot have $s_j=\gamma_j$ and $s_j+2=\delta_j+4$ at the same time.
+  The second inequality holds because $[\gamma_M, \delta_M]$ appears twice in the second term but only once in the third.
+  Now the leftmost term (respectively the rightmost term) is the count of $\{\gamma_M,\delta_M+4\}$ on the LHS (resp.~RHS) of \eqref{eq:triv-root-balance} (up to a possible additional $\{a-1\}$ on the LHS).
+  Hence, the counts of $\gamma_M$ and $\delta_M+4$ can only match if $a-1$ matches one of them.
+  As $a-1<a+3\leq \delta_1+4\leq \delta_M+4$ we must have therefore $a-1=\gamma_M$.
+  Furthermore, we have $s_M=\delta_M+2$ and $s_j=\gamma_M$ for all $j\neq M$ such that $\gamma_j=\gamma_M$.
+  Also, $s_j=\delta_M+2$ for all $j\neq M$ such that $\delta_j=\delta_M$.
+  Additionally, $\seg{\gamma_M}{\delta_M}$ occurs with multiplicity $1$ in the multiset.
+  
+  This gives 
+  \begin{equation}\label{eq:triv-endpoint-window}
+    a-1=\gamma_M\le\cdots\le\gamma_1<a+3,
+    \qquad a-1<\delta_1\le\cdots\le\delta_M.
+  \end{equation}
+  In particular every left endpoint is $a-1$ or $a+1$.
+
+  To summarize, $\gamma_M$ matches with $a-1$ and $\delta_M+4$ matches with $s_M+2$.
+  Then, $s_M$ either matches with $a+3$ or some $\delta_k+4$ with $k\neq M$.
+  In the former, the partition $\{M\}\sqcup\{1, \cdots, M-1\}$ satisfies the assumptions of \cref{nosubcollection}, which forces $M=1$ and thus $U\cong\seg{\gamma_M}{\gamma_M+2}$.
+  In the latter, we choose $k$ maximal such that $\delta_k+4=\delta_M+2$.
+  By \eqref{eq:triv-endpoint-window} we have $\gamma_k=\gamma_M$ or $\gamma_k=\gamma_M+2$.
+  Now $\gamma_k$ has to be matched on the other side, so either with some $s_i$ or with $s_i+2$.
+  Suppose that $\gamma_k$ matches with $s_i+2$.
+  Then $\gamma_k\neq\gamma_M$ as otherwise $s_i<s_i+2=\gamma_k=\gamma_M$ contradicting minimality of $\gamma_M$.
+  So $\gamma_k=\gamma_M+2$.
+  This forces $s_i=\gamma_M$ and $\delta_i\geq\delta_k=\delta_M-2$.
+  Now by the argument regarding \eqref{eq:triv-max-endpoint-count}, we must have $\delta_i=\delta_M-2$ as otherwise $\seg{\gamma_M}{\delta_M}$ appears with multiplicity $2$.
+  But then $\seg{\gamma_i}{\delta_i}=\seg{\gamma_M}{\delta_M-2}$ whereas $\seg{\gamma_k}{\delta_k}=\seg{\gamma_M+2}{\delta_M-2}$ contradicting maximality of $k$.
+  Hence, $\gamma_k$ must be matched with some $s_i$ (remember that $\{a+3\}$ is already matched).
+  In particular, we have $\gamma_i\leq s_i=\gamma_k$ and thus also $\delta_i\geq\delta_k$. 
+  Hence, we may assume that $i=k$ since otherwise swapping $s_k$ and $s_i$ also gives a valid multiset equality.
+  So $s_k=\gamma_k$.
+  If $\gamma_k=\gamma_M+2$, then $s_k+2=a+3$, and \cref{nosubcollection} with $\{k,M\}\sqcup\{1,\cdots,k-1,k+1,\cdots,M-1\}$ forces $k=1$ and $M=2$ and $U\cong\seg{\gamma_M+2}{\delta_M-2}\otimes\seg{\gamma_M}{\delta_M}$.
+  Otherwise, $\gamma_k=\gamma_M$ (implying $k=M-1$ as well) and there must be another segment starting at $\gamma_l=\gamma_M+2$ (to match with $s_k+2$).
+  Choose the maximal $l$ such that this is possible and then the mirrored argument as above shows that $s_l+2=\delta_l+4$.
+  If $s_l=a+3$, \cref{nosubcollection} with $\{l,k=M-1,M\}\sqcup\{1,\cdots, l-1, l+1, \cdots, M-2\}$ implies $l=1$ and $M=3$ and $U\cong\seg{\gamma_M+2}{\gamma_M+2}\otimes\seg{\gamma_M}{\delta_M-2}\otimes\seg{\gamma_M}{\delta_M}$.
+  Otherwise, there exists $\delta_t$ with $\delta_t+4=s_l$, so $\delta_t=\delta_l-2$.
+  As $\gamma_t\geq\gamma_l=\gamma_M+2$, we must have $\gamma_t=\gamma_M+2$ by \cref{eq:triv-endpoint-window}.
+  This forces $s_t=\gamma_t$ and as $s_t+2=a+3$, we can apply \cref{nosubcollection} with $\{t,l,k=M-1,M\}\sqcup\{1,\cdots M-2\}\setminus\{t,l\}$ to get $M=4$ and $U\cong\seg{\gamma_M+2}{\delta_l-2}\otimes\seg{\gamma_M+2}{\delta_l}\otimes\seg{\gamma_M}{\delta_M-2}\otimes\seg{\gamma_M}{\delta_M}$.
+  
+  Hence, $U$ must have one of the following four forms:
+  \begin{align*}
+    \seg{\gamma_M}{\gamma_M+2}&&\seg{\gamma_M+2}{\gamma_M+2}\otimes\seg{\gamma_M}{\delta_M-2}\otimes\seg{\gamma_M}{\delta_M}\\
+    \seg{\gamma_M+2}{\delta_M-2}\otimes\seg{\gamma_M}{\delta_M}&&\seg{\gamma_M+2}{\delta_l-2}\otimes\seg{\gamma_M+2}{\delta_l}\otimes\seg{\gamma_M}{\delta_M-2}\otimes\seg{\gamma_M}{\delta_M}
+  \end{align*}
+  The first column contains exactly the cases in the proposition.
+
+  It remains to exclude the other two cases.
+  We use \cref{lem:adjunction} and show that \cref{lem:multiset} does not hold for this.
+  For $R=1$ the two multisets must agree without correction. 
+  For $R=A_a$ or $A_a^{-1}$, the correction consists of one singleton on each side at positions distance $4$ apart. 
+  Thus, a multiplicity discrepancy of absolute value at least $2$, or two discrepancies at positions distance $2$ apart, cannot be corrected.
+
+  \emph{The case $U=\seg{\gamma_M+2}{\gamma_M+2}\otimes\seg{\gamma_M}{\delta_M-2}\otimes\seg{\gamma_M}{\delta_M}$.}
+  Move the innermost factor $\seg{\gamma_M+2}{\gamma_M+2}$ as its left
+  dual $\seg{\gamma_M+4}{\gamma_M+4}$. Then
+\begin{equation*}
+    \Ext^1(\bbC,U)\cong
+    \Ext^1\bigl(\seg{\gamma_M+4}{\gamma_M+4},
+      \seg{\gamma_M}{\delta_M}\otimes\seg{\gamma_M}{\delta_M-2}\bigr).
+\end{equation*}
+  The necessary multiset equality is
+\begin{equation*}
+    \begin{aligned}
+      &\{\gamma_M+4,\gamma_M+8,s_1,s_1+2,s_2,s_2+2\}\cup D_-(R)\\
+      &\qquad=\{t,t+2,\gamma_M,\gamma_M,\delta_M+2,\delta_M+4\}\cup D_+(R),
+    \end{aligned}
+\end{equation*}
+  where $t\in\{\gamma_M+4,\gamma_M+6\}$, $s_1\in\{\gamma_M,\ldots,\delta_M+2\}$, and $s_2\in\{\gamma_M,\ldots,\delta_M\}$.
+  Let $r$ be the number of $s_1,s_2$ equal to $\gamma_M$.
+  Before adding $D_\pm(R)$, the left multiplicity minus the right multiplicity is $r-2$ at $\gamma_M$ and at least $r$ at $\gamma_M+2$ (note that $\delta_M>\gamma_M+2$).
+  So we either have a discrepancy of absolute value of at most $1$ at two positions of distance $2$ or one of absolute value of at least $2$.
+  By the above observation, this multiset equality can thus not be fulfilled and hence $\Ext^1(\bbC,U)=0$ by \cref{lem:multiset}.
+
+  \emph{The case $U=\seg{\gamma_M+2}{\delta_l-2}\otimes\seg{\gamma_M+2}{\delta_l}\otimes\seg{\gamma_M}{\delta_M-2}\otimes\seg{\gamma_M}{\delta_M}$.}
+  Move both factors $\seg{\gamma_M}{\delta_M}$ and $\seg{\gamma_M}{\delta_M-2}$ as their right duals
+  $\seg{\gamma_M-2}{\delta_M-2}$ and $\seg{\gamma_M-2}{\delta_M-4}$.
+  Reordering these nested factors gives
+\begin{equation*}
+    \Ext^1(\bbC,U)\cong
+    \Ext^1\bigl(\seg{\gamma_M-2}{\delta_M-2}\otimes\seg{\gamma_M-2}{\delta_M-4},
+      \seg{\gamma_M+2}{\delta_l}\otimes\seg{\gamma_M+2}{\delta_l-2}\bigr).
+\end{equation*}
+  The necessary multiset equality is
+\begin{equation*}
+    \begin{aligned}
+      &\{\gamma_M-2,\gamma_M-2,\delta_M,\delta_M+2,s_1,s_1+2,s_2,s_2+2\}\cup D_-(R)\\
+      &\qquad=\{t_1,t_1+2,t_2,t_2+2,\gamma_M+2,\gamma_M+2,\delta_l+2,\delta_l+4\}\cup D_+(R),
+    \end{aligned}
+\end{equation*}
+  where $t_1\in\{\gamma_M-2,\ldots,\delta_M\}$, $t_2\in\{\gamma_M-2,\ldots,\delta_M-2\}$,
+  $s_1\in\{\gamma_M+2,\ldots,\delta_l+2\}$, and $s_2\in\{\gamma_M+2,\ldots,\delta_l\}$.
+  Let $r$ be the number of $t_1,t_2$ equal to $\gamma_M-2$.
+  Before adding $D_\pm(R)$, the left multiplicity minus the right multiplicity is $2-r$ at $\gamma_M-2$ and at most $-r$ at $\gamma_M$ (note that $\gamma_M+4\le\delta_l\le\delta_M-2$).
+  If $r=0$ or $r=2$, one of these discrepancies has absolute value at least $2$.
+  If $r=1$, either this is again the case, or there are two nonzero discrepancies at positions of distance $2$.
+  By the above observation, the multiset equality cannot hold for any of the three targets, and hence $\Ext^1(\bbC,U)=0$ by \cref{lem:multiset}.
+
+  Therefore, if $\Ext^1(\bbC,U)\ne0$, then $U$ has to be $\seg{\gamma_M}{\gamma_M+2}$ or $\seg{\gamma_M+2}{\delta_M-2}\otimes\seg{\gamma_M}{\delta_M}$.
+  That this space is $1$-dimensional is \cref{lem:harness-base}.
+\end{proof}
+
+\input{general_induction_sketch}
+
+\appendix
+\input{lean_axiom_harness}
+
+% The table was set by \famtableslot inside Appendix A; this input skips it and sets only the text.
+\input{red_families_body}
+
+% The references share a page with Appendix B, so their heading sets no running head.
+\defbibheading{nomark}[\refname]{\section*{#1}}
+\printbibliography[heading=nomark]
+
+\end{document}
