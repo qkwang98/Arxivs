@@ -1,0 +1,450 @@
+\documentclass[10pt,a4paper,twocolumn]{article}
+\usepackage[margin=27mm,includefoot,footskip=8mm]{geometry}
+\usepackage{amsmath}
+\usepackage{amsthm}
+\usepackage{newtxtext}
+\usepackage[varg]{newtxmath}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage[protrusion=false]{microtype}
+\usepackage{hyperref}
+\definecolor{linkblue}{RGB}{14,70,106}
+\hypersetup{
+  pdftitle={The Impulse Response and the Yoneda Lemma---How Much of the Output Is Determined?},
+  pdfauthor={Tomomi Ogawa},
+  pdfkeywords={impulse response, Yoneda lemma, FIR filters, causality, filter commutation},
+  colorlinks=true,linkcolor=linkblue,citecolor=linkblue,urlcolor=linkblue
+}
+\urlstyle{same}
+\newcommand{\id}{\mathrm{id}}
+\theoremstyle{definition}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\setlength{\columnsep}{5mm}
+\setlength{\parindent}{1em}
+\clubpenalty=7500
+\widowpenalty=7500
+\setlength{\emergencystretch}{1em}
+\setlength{\textfloatsep}{13pt plus 3pt minus 2pt}
+\setlength{\intextsep}{12pt plus 3pt minus 2pt}
+\renewcommand{\topfraction}{.90}
+\renewcommand{\bottomfraction}{.70}
+\raggedbottom
+
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+  {-2.6ex plus -.5ex minus -.2ex}{1.05ex plus .2ex}{\normalfont\raggedright\fontsize{11}{14}\selectfont\bfseries}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+  {-2.1ex plus -.4ex minus -.2ex}{.8ex plus .2ex}{\normalfont\raggedright\normalsize\bfseries}}
+\renewcommand{\@maketitle}{%
+  \begin{center}
+    {\fontsize{14}{17}\selectfont\bfseries \@title\par}
+    \vspace{10pt}
+    {\large\@author\par}
+    \vspace{4pt}
+  \end{center}}
+\renewenvironment{abstract}{\par\noindent\textbf{Abstract.}\enspace}{\par}
+\newcommand{\frontmatterblock}[1]{\twocolumn[{\begin{@twocolumnfalse}
+  \@maketitle #1\end{@twocolumnfalse}}]}
+\makeatother
+\title{The Impulse Response and the Yoneda Lemma\\---How Much of the Output Is Determined?}
+\author{Tomomi Ogawa}
+\date{}
+
+\begin{document}
+\frontmatterblock{%
+\begin{abstract}
+If two systems have the same impulse response, must their outputs agree for every input? We consider discrete-time systems with real inputs of finite duration and do not assume linearity. A system commutes with a filter if applying the filter before or after the system always gives the same result. The unit impulse is the identity for convolution. Using this fact and the Yoneda lemma, we derive the convolution formula for systems commuting with all finite impulse response (FIR) filters. We prove that commutation with all real three-tap FIR filters forces linearity and time invariance, so the impulse response determines every output. Causality reduces the minimum filter length from three taps to two. We next consider causal systems that commute with gains, delays and selected two-tap filters. For each nonzero input, we determine exactly how many consecutive output samples must agree from its onset. With the two-pulse input $(1,0,1)$, enlarging the filter family can extend this agreement from two samples to three, then four, and finally to the entire output. If only finitely many initial samples are fixed, every continuation is possible for the same input and impulse response.
+\end{abstract}
+\medskip
+\noindent{\textbf{Keywords.}\enspace impulse response, Yoneda lemma, FIR filters, causality, filter commutation\par}
+\medskip
+\hrule height .4pt
+\vspace{10pt}
+}
+
+\section{Introduction}\label{sec:intro}
+
+For a discrete-time linear time-invariant (LTI) system, superposition and time invariance explain why the response to a single impulse determines the output for every finitely supported input~\cite{opp}. Can commutation with short filters give the same guarantee without assuming linearity?
+
+Suppose a system $T$ commutes with every finite impulse response (FIR) filter. The filter with coefficients $x$ maps the unit impulse $\delta$ to $x$ and, by commutation, $T(\delta)$ to $T(x)$. Since $\delta$ is the identity for convolution, the map $T\mapsto T(\delta)$ is an instance of evaluation at the identity arrow in the Yoneda lemma (Fig.~\ref{fig:square} and Eq.~\eqref{eq:eval}).
+
+How much of $T(x)$ does $T(\delta)$ determine when no cascade of the allowed filters maps $\delta$ to $x$? Consider two systems with the same impulse response, both commuting with every real two-tap filter $aI+bS$, where $I$ is the identity and $S$ the unit delay. They agree on $(1,1)$ but may differ on $x_+=(1,0,1)$. Causality rules out this difference even though no such cascade maps $\delta$ to $x_+$.
+
+Category theory describes signal-flow diagrams \cite{baez,bonchi}, interconnected systems \cite{fong}, graph signals \cite{ji} and nonlinear audio processing \cite{araujo}. In discussing the Yoneda lemma \cite{riehl}, Moskovich \cite{mosko} compared the identity arrow to a Dirac impulse in system identification. Loregian \cite{loregian} related representable functors to Dirac delta distributions.
+
+Pearson and Gabbouj \cite[Eqs.~(27)--(28)]{pearson} showed that filters commuting with a fixed map form a category under composition. For cellular automata, commutation can imply additivity or affineness \cite{moore,salo}. Kohn et al.~\cite[Lemma~4.2]{kohn} used real roots to characterize filters realizable by unit-stride cascades.
+
+Pous and Rot \cite[Thm.~8.6]{pous} related causality on streams to natural transformations. We express causality and filter commutation as one naturality condition.
+
+We prove that commutation with all real three-tap FIR filters forces $T$ to be LTI. For causal systems, two taps suffice. We show that these lengths are minimal and classify the independent responses for two taps. For causal systems, we show how the input and the allowed two-tap coefficient ratios determine the longest fixed output prefix. If this prefix is finite, every continuation is attainable.
+
+\section{A Categorical View of the Convolution~Formula}
+
+Let $Y=\mathbb R^{\mathbb Z}$ consist of all real sequences on $\mathbb Z$. The input space $A=\mathbb R^{(\mathbb Z)}$ consists of finitely supported sequences. We assume neither linearity nor continuity of the unknown system $T:A\to Y$. The impulse response $h=T(\delta)$ may have infinite length. Signal tuples list samples from time zero, with zeros elsewhere.
+
+The unit delay $(Sy)[n]=y[n-1]$ corresponds to $z^{-1}$ when the $z$-transform exists. For fixed coefficients $r\in A$, the LTI filter $R_r$ acts on a signal $y\in Y$ by
+\begin{equation}
+ R_r y=r*y=\sum_{j\in\mathbb Z}r[j]S^j y .
+ \label{eq:fir}
+\end{equation}
+For $j<0$, $S^j$ advances $y$ by $-j$ samples. The sum is finite.
+
+Since $R_r\delta=r$, the unique FIR filter sending $\delta$ to $x$ is $R_x$. For $x_+=(1,0,1)$, $R_{x_+}=I+S^2$ adds a copy delayed by two samples. Figure~\ref{fig:square}(a) compares $TR_x$ and $R_xT$.
+
+\begin{figure}[!htb]
+\centering
+\setlength{\unitlength}{.91mm}
+\begin{picture}(82,32)(0,0)
+\put(43,27){\makebox(39,4){\textbf{(b) Yoneda lemma}}}
+\put(0,27){\makebox(39,4){\textbf{(a) FIR filters}}}
+\put(43,19){\makebox(14,5){$\id_a$}}
+\put(68,19){\makebox(14,5){$f$}}
+\put(43,0){\makebox(14,5){$y$}}
+\put(67,0){\makebox(16,5){$T_b(f)$}}
+\put(53.5,21.5){\vector(1,0){18}}
+\put(53.5,2.5){\vector(1,0){15}}
+\put(50,18.5){\vector(0,-1){13}}
+\put(75,18.5){\vector(0,-1){13}}
+\put(55,22){\makebox(15,4){$f\circ(-)$}}
+\put(54,3.5){\makebox(14,4){$Q(f)$}}
+\put(43,10){\makebox(6,4){$T_a$}}
+\put(76,10){\makebox(6,4){$T_b$}}
+\put(0,19){\makebox(14,5){$\delta$}}
+\put(25,19){\makebox(14,5){$x$}}
+\put(0,0){\makebox(14,5){$h$}}
+\put(25,0){\makebox(14,5){$T(x)$}}
+\put(10.5,21.5){\vector(1,0){18}}
+\put(10.5,2.5){\vector(1,0){15}}
+\put(7,18.5){\vector(0,-1){13}}
+\put(32,18.5){\vector(0,-1){13}}
+\put(12,22){\makebox(15,4){$R_x$}}
+\put(11,3.5){\makebox(14,4){$R_x$}}
+\put(0,10){\makebox(6,4){$T$}}
+\put(33,10){\makebox(6,4){$T$}}
+\end{picture}
+\caption{Evaluation at the identity. (a) $R_x\delta=x$ by construction. Commutation gives $T(x)=R_xh$. (b) Naturality gives $T_b(f)=Q(f)y$ for $y=T_a(\id_a)$.}
+\label{fig:square}
+\end{figure}
+
+\subsection{From cascades to the Yoneda lemma}
+
+A \emph{category} has objects and arrows. Arrows with matching endpoints compose associatively. Each object $a$ has an identity arrow $\id_a$ that acts as a unit for composition. FIR filters compose by cascading. We use one object here and one per end time in Sect.~\ref{sec:causal}.
+
+A set-valued \emph{functor} $P$ assigns a set $P(a)$ to each object and a map $P(f):P(a)\to P(b)$ to each arrow \mbox{$f:a\to b$}, preserving identities and composition. Here $P(f)$ and $Q(f)$ describe how the same operation acts on inputs and outputs, respectively.
+
+A \emph{natural transformation} $T:P\Rightarrow Q$ consists of maps $T_a:P(a)\to Q(a)$, one per object, such that for every \mbox{$f:a\to b$},
+\begin{equation}
+ T_b(P(f)x)=Q(f)T_a(x)\qquad(x\in P(a)).
+ \label{eq:square}
+\end{equation}
+This is \emph{naturality}. The operation can be applied before or after $T$ with the same result.
+
+In a category $\mathcal D$, write $\mathcal D(a,b)$ for the arrows from $a$ to $b$, assumed to form a set. Fix $a$. The functor $\mathcal D(a,-)$ assigns this set to $b$ and sends $g:b\to c$ to $f\mapsto g\circ f$. A functor $P$ is \emph{representable} if there exist an object $a$ and an element $u\in P(a)$ such that, for every object $b$, each $x\in P(b)$ has the form $P(f)u$ for a unique $f:a\to b$. These bijections respect subsequent operations.
+
+The \emph{Yoneda lemma} states that a natural transformation $T:\mathcal D(a,-)\Rightarrow Q$ is determined by one freely chosen value $T_a(\id_a)\in Q(a)$. Here $P=\mathcal D(a,-)$, so $\id_a$ is an input in $P(a)=\mathcal D(a,a)$. Set $x=\id_a$ in \eqref{eq:square} as in Fig.~\ref{fig:square}(b) to obtain
+\begin{equation}
+ T_b(f)=T_b(f\circ \id_a)=Q(f)T_a(\id_a).
+ \label{eq:general}
+\end{equation}
+Conversely, any choice of this value defines a natural transformation by \eqref{eq:general}, since $Q(g\circ f)=Q(g)Q(f)$. For a representable $P$ the same argument gives $T_b(P(f)u)=Q(f)T_a(u)$. See \cite[Sects.~1.1--1.3]{leinster} for definitions and \cite[Sects.~2.1--2.2, Thm.~2.2.4]{riehl} for the covariant lemma.
+
+\subsection{The unit impulse as the identity arrow}
+
+In the one-object category $\mathsf{FIR}$, arrows $r\in A$ compose by convolution. Each $r$ acts by $R_r$ on inputs $P(\bullet)=A$ and outputs $Q(\bullet)=Y$. On $A$, the input functor $P=\mathsf{FIR}(\bullet,-)$ gives the left regular action by convolution \cite[Example~4.1.7]{leinster}, \cite[p.~3575]{asp}. Thus \eqref{eq:square} reads
+\begin{equation}
+ T(R_r x)=R_r T(x)\qquad (r,x\in A).
+ \label{eq:natural}
+\end{equation}
+Figure~\ref{fig:square}(b) reduces to (a) for $a=b=\bullet$ and $f=x$. Since $\id_\bullet=\delta$, evaluation at the identity yields the impulse response
+\begin{subequations}
+\begin{equation}
+ T\longmapsto T_\bullet(\id_\bullet)=T(\delta)=h .
+ \label{eq:eval}
+\end{equation}
+By \eqref{eq:general}, we recover the output for each $x\in A$ as
+\begin{equation}
+ T(x)=T(R_x\delta)=R_x h=x*h .
+ \label{eq:lti}
+\end{equation}
+\end{subequations}
+Conversely, each $h\in Y$ gives $\Phi_h:x\mapsto x*h$ satisfying \eqref{eq:natural}. Thus \eqref{eq:eval} maps the natural transformations $P\Rightarrow Q$ bijectively onto $Y$, and \eqref{eq:lti} makes $T$ linear and time invariant. Linearity also follows from the cyclic-module case of \cite[Prop.~2.1]{hausen}. Weston \cite[Sect.~4]{weston} noted a related implication for continuous-time signals. The input domain matters. On $\ell^\infty(\mathbb Z)$ even a nonzero bounded causal LTI operator can have zero impulse response \cite[Appendix~A3]{boyd}.
+
+Let $M$ be a monoid of FIR filters (closed under composition, with identity). The set $M\delta=\{m\delta:m\in M\}$ may miss some inputs. Suppose every $x$ in an $M$-invariant set $E\subseteq A$ factors uniquely as $mb$ with $m\in M$ and $b\in\mathcal B\subseteq E$. Each copy $Mb$ of $M$ carries the same action since $(gm)b=g(mb)$. Applying Yoneda to each copy gives all maps $E\to Y$ commuting with $M$,
+\begin{equation}
+ T(mb)=m\,y_b,\qquad y_b=T(b)\in Y .
+ \label{eq:copies}
+\end{equation}
+The $y_b$ can be chosen independently. For $E=A$ and all FIR filters, $\mathcal B=\{\delta\}$ suffices.
+
+\section{Filter Length and Uniqueness}
+
+To find the shortest filters that suffice, define for $d\ge1$
+\begin{equation}
+ \mathcal F_d=\left\{\sum_{j=0}^{d-1}a_jS^j:a_j\in\mathbb R\right\}.
+ \label{eq:family}
+\end{equation}
+Here $d$ counts consecutive tap positions, including positions with zero coefficients. Thus $I+S^2\in\mathcal F_3\setminus\mathcal F_2$ despite having only two nonzero coefficients. All filters in $\mathcal F_d$ are causal.
+
+\subsection{Three taps in the general case}\label{sec:general}
+
+Within a given class, the impulse response \emph{determines} the system if any two systems with the same impulse response produce the same output for every input. A system is causal if, for every $n$, inputs that agree through time $n$ yield outputs that agree through~$n$.
+
+\begin{theorem}[Minimum filter length]\label{thm:main}
+Among maps $T:A\to Y$ commuting with every filter in $\mathcal F_d$ on all inputs, the least $d$ for which $T(\delta)$ determines $T$ is three. Among causal maps commuting with every filter in $\mathcal F_d$, it is two.
+\end{theorem}
+
+The zero filter forces $T(0)=0$. Causality then gives $h[n]=0$ for $n<0$. In both cases, $\Phi_h:x\mapsto x*h$ satisfies the same assumptions as $T$ and has the same impulse response. Uniqueness gives $T(x)=x*h$ as in \eqref{eq:lti}, so $T$ is LTI even if $h$ has infinite support. We prove the causal case in Sect.~\ref{sec:causalproof}.
+
+\noindent\textit{Proof of Theorem~\ref{thm:main} (general case).}
+Commutation with $F$ and $G$ extends to $FG$ but need not extend to $F+G$. Take $d=3$. On bilateral sequences, commutation with $S$ extends to $S^{-1}$.
+
+Write the Laurent polynomial $X(\xi)=\sum_n x[n]\xi^n$ with formal delay $\xi$ corresponding to $z^{-1}$, so $R_x=X(S)$. By the fundamental theorem of algebra, each nonzero $X$ factors into an integer power of $\xi$ and real factors of degree at most two. Hence $T$ commutes with all $R_x$, including zero, giving $T(x)=R_xh$.
+
+Since \mbox{$1+\xi^2$} has nonreal roots, no real two-tap cascade maps $\delta$ to $x_+=(1,0,1)$. Inspired by Ferreira's input-dependent gain \cite[Eq.~(1)]{ferreira}, we compare the identity with
+\begin{equation}
+ \Gamma(x)=
+ \begin{cases}2x,& X(\mathrm i)=0,\\ x,&X(\mathrm i)\ne0,\end{cases}
+ \qquad \mathrm i^2=-1 .
+ \label{eq:gate}
+\end{equation}
+For $(a,b)\ne(0,0)$, $a+b\mathrm i\ne0$, so multiplying by $a+b\xi$ preserves the decision in \eqref{eq:gate}. Also $\Gamma(0)=0$. Thus $\Gamma$ commutes with $\mathcal F_2$. It agrees with the identity on $\delta$ but doubles $x_+$ since $1+\mathrm i^2=0$. Hence three taps are minimal.\qed
+
+Adding a pulse to $\delta$ at time 2 changes the output of $\Gamma$ at time 0, violating causality. For complex signals and coefficients, linear factorization over $\mathbb C$ makes two taps sufficient even without causality.
+
+\subsection{Independent responses for two taps}
+
+The monoid $L$ generated by the advance $\xi^{-1}$ and all nonzero real factors $a+b\xi$ preserves the irreducible quadratic factors of each nonzero $X$ with their multiplicities. Proposition~\ref{prop:classes} uses them to select representatives in \eqref{eq:copies}.
+
+\begin{samepage}
+\begin{proposition}\label{prop:classes}
+For $X\ne0$ let $C_X$ be the product of its monic irreducible quadratic factors, with multiplicity and empty product $1$. Write $X=L_X C_X$ with $L_X\in L$ and let $C$ range over all such products. All maps commuting with $\mathcal F_2$ are given by
+\begin{equation}
+ T(0)=0,\qquad T(x)=L_X(S)h_{C_X}\quad(X\ne0),
+ \label{eq:classification}
+\end{equation}
+where the responses $h_C=T(C(S)\delta)\in Y$ can be chosen independently.
+\end{proposition}
+\end{samepage}
+\begin{samepage}
+\noindent\textit{Proof.}
+Commutation extends to $L$ via $S^{-1}$. Each $X\ne0$ factors uniquely as $\ell C$, $\ell\in L$. Apply \eqref{eq:copies} on $A\setminus\{0\}$ with $M=L$ and $b=C(S)\delta$. The zero filter requires \mbox{$T(0)=0$.\,$\square$}
+\end{samepage}
+
+The sign of the second pulse matters. Factoring $1-\xi^2=(1-\xi)(1+\xi)$ gives \mbox{$T(\delta-S^2\delta)=(I-S^2)h$}. For $x_+=\delta+S^2\delta$, $h_{1+\xi^2}$ can be chosen freely for fixed $h$, giving $T(Rx_+)=R h_{1+\xi^2}$ for every real two-tap cascade $R$. Since $h_1=h$, the system is LTI exactly when $h_C=C(S)h$ for all $C$.
+
+\section{Uniqueness under Causality}\label{sec:causal}
+
+No real two-tap cascade maps $\delta$ even to a signal starting with $(1,0,1)$. If $\prod_j(1+t_j\xi)$ has zero linear coefficient, then $\sum_jt_j=0$ and the quadratic coefficient is $-\sum_jt_j^2/2\le0$. Now filter $x_+$ and $\delta$ separately. For $X_+=1+\xi^2$,
+\begin{equation}
+ (1+2\xi)X_+=(1+\xi)^2+2\xi^3 .
+ \label{eq:example}
+\end{equation}
+Let a causal $T$ commute with $I+2S$ and $I+S$. Then $T(0)=(I+S)T(0)$ forces $T(0)=0$, so $h$ and $T(x_+)$ vanish before time zero. By Table~\ref{tab:prefix}, causality and commutation, $(I+2S)T(x_+)$ and $(I+S)^2h$ agree through time 2. By \eqref{eq:example}, so do $(I+2S)(I+S^2)h$ and $(I+S)^2h$, since $2h[n-3]=0$ for $n\le2$. Thus $e=T(x_+)-(I+S^2)h$ satisfies $e[-1]=0$ and $e[n]+2e[n-1]=0$ for $0\le n\le2$. Hence $e[0]=e[1]=e[2]=0$, so the first three samples of $T(x_+)$ agree with those of $x_+*h$.
+
+\begin{table}[!htb]
+\setlength{\abovecaptionskip}{2pt}
+\caption{Filtered inputs to $T$. The first three samples agree.}
+\label{tab:prefix}
+\centering
+\smallskip
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular*}{.99\columnwidth}{@{\extracolsep{\fill}}lcccc@{}}
+\toprule
+Filtered input & $n=0$ & $n=1$ & $n=2$ & $n=3$\\
+\midrule
+$(I+2S)x_+$ & $1$ & $2$ & $1$ & $2$\\
+$(I+S)^2\delta$ & $1$ & $2$ & $1$ & $0$\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\subsection{Matching two signals over a finite interval}\label{sec:match}
+
+The example used only ratios 1 and 2. Let a causal $T$ commute with real gains, $S$, and $I+tS$ for $t\in \Lambda\subseteq\mathbb R$. Here $t=b/a$ for $aI+bS$, $a\ne0$. Gains and $S$ cover $a=0$, so $\Lambda=\mathbb R$ recovers $\mathcal F_2$. For $x\ne0$, let $s=\min\{j:x[j]\ne0\}$ be the onset and $c=x[s]$. Write $X=c\xi^sV$, so $V(0)=1$.
+
+A cascade maps $\delta$ to the normalized input exactly when $V$ is a product of allowed factors $1+t\xi$. To match the first $k=n+1$ samples, seek two such products $p,q$ with
+\[
+ q(\xi)V(\xi)\equiv p(\xi)\pmod{\xi^{n+1}}.
+\]
+Here $q$ acts on the normalized input and $p$ on $\delta$. We invert $q$ only on samples $0,\ldots,n$, where its matrix is lower triangular with unit diagonal. Write $[V]_n$ for $V$ truncated after degree $n$. It represents the first $n+1$ normalized input samples in $J_n$, where
+\begin{align}
+ J_n&=\mathbb R[\xi]/(\xi^{n+1}),\qquad U_n=1+\xi J_n,\nonumber\\*
+ H_n&=\langle 1+t\xi:t\in \Lambda\rangle\ \le U_n .
+ \label{eq:group}
+\end{align}
+In the multiplicative group $U_n$ of normalized prefixes, inverses are finite geometric sums in $J_n$. The subgroup $H_n$ consists exactly of the ratios $p/q$, allowing empty products. For instance, Table~\ref{tab:prefix} gives $[X_+]_2=(1+\xi)^2/(1+2\xi)\in H_2$ for $1,2\in \Lambda$.
+
+Define $T_n:U_n\to J_n$ by extending with zeros, applying $T$ and truncating. By causality, any finite continuation gives the same result (see also \cite[Sect.~8.3]{streams}). Since normalized inputs give zero output before time zero, commutation yields $T_n(gv)=gT_n(v)$ for $g=1+t\xi$, $t\in \Lambda$. Substituting $g^{-1}v$ extends this identity to inverses and thus to $H_n$.
+
+\subsection{Causality and filter commutation as naturality}\label{sec:naturality}
+
+We combine truncation and filtering in a category $\mathcal D_K$ for $K\ge1$. Its objects $n=0,\ldots,K$ index prefixes of length $n+1$. Arrows $n\to m$ exist only for $n\ge m$ and are elements $g\in H_m$. Pairs $(p,q)$ with the same truncated ratio define the same arrow. Each arrow $g:n\to m$ acts on inputs $P_K(n)=U_n$ and outputs $Q_K(n)=J_n$ by $v\mapsto g\pi_{nm}(v)$, where $\pi_{nm}$ truncates at $m$. Composition with $g':m\to j$ gives $g'\pi_{mj}(g)\in H_j$. Truncation preserves products and generators, so composition is associative, $\id_n=1\in H_n$, and $P_K,Q_K$ are functors. Naturality \eqref{eq:square} reads
+\begin{equation}
+ T_m(g\pi_{nm}(v))=g\pi_{nm}(T_n(v)).
+ \label{eq:cov}
+\end{equation}
+\emph{On normalized prefixes, causality and filter commutation are two special cases of the same naturality condition.} Taking $g=1$ gives consistency under truncation (causality), and $m=n$ gives commutation. Together they give \eqref{eq:cov} by composition. Conversely, given a family $(T_n)_{n\ge0}$ satisfying \eqref{eq:cov} for every $K$, set $T(0)=0$ and $T(x)[j]=0$ for $j<s$. At $s+n$ take $c$ times the coefficient of $\xi^n$ in $T_n([V]_n)$. This rule is causal and respects gains and shifts. By \eqref{eq:cov} with $g=1$, it recovers every prefix $T_n([V]_n)$ for normalized inputs. Taking $m=n$ gives commutation with $I+tS$.
+
+Each arrow $g:K\to n$ sends the impulse prefix $1$ to $g$. Thus the prefixes reachable from $1$ in $\mathcal D_K$ form a representable subfunctor of $P_K$ with values $H_n=\mathcal D_K(K,n)\subseteq U_n$. Even if $H_n\ne U_n$, Yoneda gives $T_n(g)=g[h]_n$ for $g\in H_n$, where $[h]_n=\sum_{j=0}^n h[j]\xi^j$.
+
+\begin{samepage}
+\subsection{Uniqueness from the impulse response}
+
+For the class in Sect.~\ref{sec:match}, representability suffices by Yoneda. A delayed counterexample proves necessity.
+
+\begin{proposition}\label{prop:ratios}
+For fixed $\Lambda$, the following are equivalent.\par\nopagebreak
+\noindent (i) The impulse response determines each map in this class.\par\nopagebreak
+\noindent (ii) $H_n=U_n$ for every $n\ge1$.\par\nopagebreak
+\noindent (iii) $P_K$ is representable for every $K\ge1$.
+\end{proposition}
+\end{samepage}
+\noindent\textit{Proof.}
+At $n=0$, $H_0=U_0=\{1\}$ automatically. Thus (ii) gives $\mathcal D_K(K,n)=H_n=U_n$ for all $0\le n\le K$. The actions agree, so $P_K=\mathcal D_K(K,-)$, proving (iii). Conversely, $U_K\ne\varnothing$ requires an arrow from the representing object to $K$, so that object is $K$. Its generating input $u$ satisfies $U_K=H_Ku$. Since $1\in H_Ku$, $u\in H_K$ and $U_K=H_K$, proving (ii).
+
+Under (ii), $T_K(\id_K)=T_K(1)=[h]_K$, so \eqref{eq:general} gives
+\begin{equation}
+ T_n(v)=v\pi_{Kn}(T_K(1))=v[h]_n,\quad n\le K.
+ \label{eq:prefix}
+\end{equation}
+Restoring $c,s$ yields \eqref{eq:lti}, proving (i).
+
+To prove (i) implies (ii), suppose $H_N\ne U_N$. Set $\Psi_{\Lambda,N}(0)=0$ and
+\begin{equation}
+ \Psi_{\Lambda,N}(x)=\mathbf 1_{\{[V]_N\notin H_N\}}\,S^N x
+ \quad(x\ne0).
+ \label{eq:causalgate}
+\end{equation}
+Before $s+N$ the output is zero. At $s+N$ the entire test prefix is available, so the map is causal. Nonzero gains and shifts preserve $V$, and $1+t\xi$ ($t\in\Lambda$) preserves membership in $H_N$. All commutations hold, including zero gain. This map agrees with the zero map on $\delta$ but differs from it on the zero extension of any $v\in U_N\setminus H_N$, contradicting (i).\qed
+
+\subsection{The uniquely determined output prefix}
+
+\begin{corollary}\label{cor:prefix}
+Fix $\Lambda$, a causal impulse response $h$ and a nonzero input $x$ with $X=c\xi^sV$. Among causal maps satisfying the commutations in Sect.~\ref{sec:match} and $T(\delta)=h$, the output through $s+n$ is determined exactly when $[V]_n\in H_n$. If membership first fails at $N$, exactly $N$ samples from the onset are fixed. Varying the map realizes every continuation from $s+N$ for the same $x$ and $h$.
+\end{corollary}
+\noindent\textit{Proof.}
+Truncation sends $H_n$ into $H_m$ for $m\le n$, so failure persists. For $[V]_n\in H_n$, take $m=n$, $v=1$ and $g=[V]_n$ in \eqref{eq:cov} to get $T_n([V]_n)=[V]_n[h]_n$. At the first failure use \eqref{eq:causalgate} and any causal sequence $\eta\in Y$ to define
+\begin{equation}
+ \widetilde T_\eta(w)=w*h+\Psi_{\Lambda,N}(w)*\eta .
+ \label{eq:tail}
+\end{equation}
+Both terms are defined since $\Psi_{\Lambda,N}(w)\in A$. They are causal and commute with the specified linear filters, as does their sum. Also $\widetilde T_\eta(\delta)=h$. At $x$ the correction $cS^{s+N}V(S)\eta$ is lower triangular in $\eta[0],\eta[1],\ldots$ from $s+N$, with diagonal $c\ne0$. Forward substitution therefore sets every tail sample without changing the prefix.\qed
+
+The sequence $\eta$ in \eqref{eq:tail} may depend on the input and the desired tail. For $\Lambda=\{1,2\}$ in Table~\ref{tab:extent}, the first three samples are $(1,-1,1)$ but $y[3]$ is free. Enlarging $\Lambda$ preserves every arrow, so the fixed prefix can lengthen or remain unchanged.
+
+\begin{table}[!htb]
+\setlength{\abovecaptionskip}{2pt}
+\caption{Causal output $y=T(x_+)$ for $x_+=(1,0,1)$ and $h=(1,-1)$. No cascade in any row maps $\delta$ to $x_+$. Stars denote an arbitrary tail. The last row continues with zeros.}
+\label{tab:extent}
+\centering
+\renewcommand{\arraystretch}{1.15}
+\smallskip
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular*}{.99\columnwidth}{@{\extracolsep{\fill}}lcccccc@{}}
+\toprule
+Ratios $\Lambda$ & $y[0]$ & $y[1]$ & $y[2]$ & $y[3]$ & $y[4]$ & Fixed\\
+\midrule
+$\{1\}$ & $1$ & $-1$ & $\ast$ & $\ast$ & $\ast$ & 2\\
+$\{1,2\}$ & $1$ & $-1$ & $1$ & $\ast$ & $\ast$ & 3\\
+$\{-1,1,2\}$ & $1$ & $-1$ & $1$ & $-1$ & $\ast$ & 4\\
+$\mathbb R$ & $1$ & $-1$ & $1$ & $-1$ & $0$ & All\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+For rows 1--3, write
+\[
+p/q=(1+\xi)^\alpha(1+2\xi)^\beta(1-\xi)^\gamma
+\]
+with integer exponents, zero for unavailable factors. Matching $1+\xi^2$ through time 1 forces $\gamma=\alpha+2\beta$, giving $(1-\xi^2)^\alpha(1-3\xi^2+2\xi^3)^\beta$. Matching through time 2 requires $\alpha+3\beta=-1$, impossible in row 1. Row 2 forces $(\alpha,\beta)=(2,-1)$, giving cubic coefficient $2\beta=-2$. In row 3 matching through time 3 forces $\beta=0$ and thus the ratio $(1-\xi^2)^{-1}$, whose quartic coefficient is 1.
+
+In rows 1--3 the linear coefficient $\alpha+2\beta-\gamma$ is an integer, so only the first output sample is fixed for $(1,1/2,1)$. For normalized prefixes, multiplication adds linear coefficients and inversion negates them. By Corollary~\ref{cor:prefix}, the first two output samples are fixed exactly when $\rho=x[s+1]/x[s]$ is an integer linear combination of the allowed ratios. For finite $\Lambda$, only countably many values of $\rho$ meet this condition. For all others, the fixed prefix has length one.
+
+\subsection{Two taps under causality}\label{sec:causalproof}
+
+For $x_+$ in Table~\ref{tab:extent}, the fixed prefix grows from two samples to three, four and finally the entire output. In the last row, the two cascades may depend on the prefix length.
+
+\noindent\textit{Proof of Theorem~\ref{thm:main} (causal case).}
+Take $\Lambda=\mathbb R$ and fix $n\ge1$. We first find an open set of products in $H_n$ and then use connectedness to reach all of $U_n$. Identify $U_n$ with $\mathbb R^n$ via its nonconstant coefficients. Choose distinct nonzero real $t_1,\ldots,t_n$. The product $\prod_j(1+t_j\xi)$ has $n$ simple real roots. Small changes in the nonconstant coefficients preserve opposite endpoint signs on disjoint intervals around the roots, so all $n$ roots remain real. The constant term is 1, so each nearby polynomial is again a product of real factors $1+t\xi$. Thus $H_n$ contains a nonempty open set. Translations are homeomorphisms, so translates of this set cover $H_n$ by open sets. All other cosets are open, so $H_n$ is closed. Connectedness of $U_n$ gives $H_n=U_n$. Alternatively, apply the truncated logarithm and use the power-sum representation in \cite[Thm.~3.2]{im}, specialized to consecutive powers in \cite[Prop.~4.3]{larsen}.
+
+Thus two taps suffice by (ii)$\Rightarrow$(i) of Proposition~\ref{prop:ratios}. This argument uses the topology of $U_n$ alone and imposes no continuity on $T$.
+
+Delay the centered three-point median \cite[Eq.~(10)]{pearson} by one sample to obtain the causal filter
+\[
+ M(x)[n]=\operatorname{med}(x[n],x[n-1],x[n-2]).
+\]
+It commutes with shifts and all real gains. A negative gain reverses the order but preserves the middle rank. Yet $M(\delta)=0$ and $M(\delta+S\delta)[1]=1$. Thus one tap fails and two are~\mbox{minimal.\,$\square$}
+
+\section{Conclusion}
+
+The unit impulse is the identity arrow in the category of FIR filters. We have used the Yoneda lemma to derive $T(x)=x*h$ for systems commuting with all such filters. Over the reals, the minimum filter length that forces this LTI form is three taps in general and two under causality.
+
+For the causal systems of Sect.~\ref{sec:match}, the impulse response determines the system exactly when the input functor $P_K$ is representable for every $K\ge1$.
+
+Consider $x_+=(1,0,1)$ from Sect.~\ref{sec:intro}. No cascade of real two-tap filters maps $\delta$ to $x_+$. Yet if $T$ is causal and commutes with all such filters, $h$ determines the entire output $T(x_+)=(I+S^2)h$.
+
+For the causal class with ratios $\Lambda$, the first $k$ output samples from the onset of $x\ne0$ are fixed exactly when separate cascades of $I+tS$, $t\in\Lambda$, can make the normalized input and $\delta$ agree on their first $k$ samples. Yoneda gives the convolution values on this prefix. If the longest fixed prefix is finite, \eqref{eq:tail} realizes every continuation for the same $x$ and $h$.
+
+Future work will address the choice of filter families and prediction error bounds under approximate commutation.
+
+\filbreak
+\begin{samepage}
+\section*{Acknowledgment}
+The author used ChatGPT (OpenAI) for assistance with mathematical reasoning, literature searches, drafting and revision, internal checks of the examples, and preparation of the \LaTeX{} source. Claude (Anthropic) provided feedback on earlier drafts and suggested revisions. The author takes full responsibility for the content of this paper.\par
+\end{samepage}
+
+\begin{thebibliography}{99}
+\setlength{\itemsep}{4pt plus 1pt minus 1pt}
+\raggedright
+\bibitem{opp}
+A.~V. Oppenheim, ``Lecture 4: Convolution,'' Signals and Systems, MIT OpenCourseWare, RES.6-007, Spring 2011.
+\bibitem{baez}
+J.~C. Baez and J. Erbele, ``Categories in control,'' Theory Appl. Categ., vol.~30, no.~24, pp.~836--881, 2015.
+\bibitem{bonchi}
+F. Bonchi, P. Soboci\'nski, and F. Zanasi, ``The calculus of signal flow diagrams I: Linear relations on streams,'' Inf. Comput., vol.~252, pp.~2--29, 2017.
+\bibitem{fong}
+B. Fong, P. Soboci\'nski, and P. Rapisarda, ``A categorical approach to open and interconnected dynamical systems,'' Proc. LICS, pp.~495--504, 2016.
+\bibitem{ji}
+F. Ji, X. Jian, and W.~P. Tay, ``Graph signal processing with categorical perspective,'' \href{https://arxiv.org/abs/2302.12421}{arXiv:2302.12421}, 2023.
+\bibitem{araujo}
+J. Araujo-Simon, ``Compositional nonlinear audio signal processing with Volterra series,'' \href{https://arxiv.org/abs/2308.07229v4}{arXiv:2308.07229v4}, 2024.
+\bibitem{riehl}
+E. Riehl, Category Theory in Context, Dover, Mineola, NY, 2016.
+\bibitem{mosko}
+D. Moskovich, ``Are there proofs that you feel you did not `understand' for a long time?'' MathOverflow, answer 131050, 2013.
+\url{https://mathoverflow.net/a/131050}, accessed Dec. 21, 2026.
+\bibitem{loregian}
+F. Loregian, \textit{(Co)end Calculus}, Cambridge University Press, Cambridge, 2021. See also \href{https://arxiv.org/abs/1501.02503v7}{arXiv:1501.02503v7}, Remark~2.2.6, pp.~39--40.
+\bibitem{pearson}
+R.~K. Pearson and M. Gabbouj, ``Algebraic characterizations of nonlinear digital filters,'' in Festschrift in Honor of Jaakko Astola on the Occasion of His 60th Birthday, pp.~145--168, Tampere, Finland, 2009.
+\bibitem{moore}
+C. Moore and T. Boykett, ``Commuting cellular automata,'' Complex Syst., vol.~11, pp.~55--64, 1997.
+\bibitem{salo}
+V. Salo and I. T\"orm\"a, ``Commutators of bipermutive and affine cellular automata,'' Proc. AUTOMATA 2013, LNCS, vol.~8155, pp.~155--170, 2013.
+\bibitem{kohn}
+K. Kohn, T. Merkh, G. Mont\'ufar, and M. Trager, ``Geometry of linear convolutional networks,'' SIAM J. Appl. Algebra Geom., vol.~6, no.~3, pp.~368--406, 2022.
+\bibitem{pous}
+D.~Pous and J.~Rot, ``Companions, codensity and causality,'' Log. Methods Comput. Sci., vol.~15, no.~3, art.~14, 2019.
+\bibitem{leinster}
+T. Leinster, Basic Category Theory, Cambridge University Press, Cambridge, 2014.
+\bibitem{asp}
+M. P\"uschel and J.~M.~F. Moura, ``Algebraic signal processing theory: Foundation and 1-D time,'' IEEE Trans. Signal Process., vol.~56, no.~8, pp.~3572--3585, 2008.
+\bibitem{hausen}
+J. Hausen and J.~A. Johnson, ``Centralizer near-rings that are rings,'' J. Aust. Math. Soc. Ser. A, vol.~59, no.~2, pp.~173--183, 1995.
+\bibitem{weston}
+J.~D. Weston, ``On the representation of operators by convolution integrals,'' Pacific J. Math., vol.~10, no.~4, pp.~1453--1468, 1960.
+\bibitem{boyd}
+S. Boyd and L.~O. Chua, ``Fading memory and the problem of approximating nonlinear operators with Volterra series,'' IEEE Trans. Circuits Syst., vol.~CAS-32, no.~11, pp.~1150--1161, Nov. 1985.
+
+\bibitem{ferreira}
+P.~J.~S.~G. Ferreira, ``Nonlinear systems and exponential eigenfunctions,'' IEEE Signal Process. Lett., vol.~6, no.~11, pp.~287--289, 1999.
+\bibitem{streams}
+H.~H. Hansen, C. Kupke, and J. Rutten, ``Stream differential equations: Specification formats and solution methods,'' Log. Methods Comput. Sci., vol.~13, no.~1, art.~3, 2017.
+\bibitem{im}
+B.-H. Im and M. Larsen, ``Waring's problem for rational functions in one variable,'' Q. J. Math., vol.~71, no.~2, pp.~439--449, 2020.
+\bibitem{larsen}
+M. Larsen and D.~Q.~N. Nguyen, ``Waring's problem for unipotent algebraic groups,'' Ann. Inst. Fourier, vol.~69, no.~4, pp.~1857--1877, 2019.
+\end{thebibliography}
+\end{document}

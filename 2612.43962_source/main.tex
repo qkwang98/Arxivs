@@ -1,0 +1,4568 @@
+\documentclass[12pt,oneside]{amsart}
+
+\usepackage{tikz}
+\usepackage{tkz-euclide}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,margin=31mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\usepackage{todonotes}
+
+\definecolor{linkblue}{RGB}{20,65,120}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=linkblue,
+  citecolor=linkblue,
+  urlcolor=linkblue,
+  pdfauthor={Alexei Miasnikov and Alexander Ushakov},
+  pdftitle={Subgroup Membership in Metabelian Groups
+and Relative Module Membership}  
+}
+
+\setlist[itemize]{leftmargin=2em,itemsep=2pt,topsep=4pt}
+\setlist[enumerate]{leftmargin=2.2em,itemsep=3pt,topsep=4pt}
+\renewcommand{\arraystretch}{1.15}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\TC}{\mathsf{TC}^{0}}
+\newcommand{\AC}{\mathsf{AC}^{0}}
+\newcommand{\ACC}{\mathsf{ACC}^0}
+\newcommand{\NC}{\mathsf{NC}^{1}}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\F}{\mathbb F}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\WP}{\operatorname{WP}}
+\newcommand{\GWP}{\operatorname{GWP}}
+\newcommand{\SMP}{\operatorname{SMP}}
+\newcommand{\im}{\operatorname{im}}
+\newcommand{\id}{\operatorname{id}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\adj}{\operatorname{adj}}
+\newcommand{\End}{\operatorname{End}}
+\newcommand{\ShiftLampSMP}{\textnormal{\textsc{ShiftLampSMP}}}
+\newcommand{\Ass}{\operatorname{Ass}}
+\newcommand{\ev}{\operatorname{ev}}
+
+\DeclareMathOperator{\GL}{GL}
+
+\usepackage{xspace}
+\newcommand{\DLOGTIME}{\ensuremath{\mathsf{DLOGTIME}}\xspace}
+
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\ann}{\operatorname{Ann}}
+\newcommand{\Frac}{\operatorname{Frac}}
+\newcommand{\Mat}{\operatorname{Mat}}
+\newcommand{\Tor}{\operatorname{Tor}}
+\newcommand{\Span}{\operatorname{Span}}
+\newcommand{\NN}{\mathbb N}
+\newcommand{\wU}{\widetilde U}
+
+
+\newcommand{\gp}[1]{{\left\langle #1 \right\rangle}}
+\newcommand{\gpr}[2]{{\left\langle #1 \mid #2 \right\rangle}}
+
+\newcommand{\sasha}[1]{\todo[inline,color=cyan]{\footnotesize SU: #1}}
+\newcommand{\Alexei}[1]{\todo[inline,color=green]{\footnotesize AM: #1}}
+\newcommand{\Set}[2]{\left\{\, #1 \;\middle|\; #2 \,\right\}}%set
+
+\usepackage{xparse}
+\NewDocumentCommand{\ncl}{m g}{%
+  \langle\!\langle #1%
+  \IfValueT{#2}{\;|\;#2}%
+  \rangle\!\rangle
+}
+
+
+\title[Subgroup Membership in Metabelian Groups]
+{Subgroup Membership in Metabelian Groups
+and Relative Module Membership}
+\author{Alexei Miasnikov}
+\email{amiasnik@stevens.edu}
+
+\author{Alexander Ushakov}
+\email{aushakov@stevens.edu}
+
+\address{Department of Mathematical Sciences,
+Stevens Institute of Technology,
+Hoboken, NJ 07030, USA}
+
+\begin{document}
+
+\begin{abstract}
+We prove that the subgroup membership problem
+for every fixed finitely generated subgroup $H$
+of a fixed finitely generated metabelian group $G$
+belongs to \DLOGTIME-uniform $\TC$.
+The input is an ordinary word over a fixed
+generating set of $G$.
+No finite presentation of $G$ is required.
+The proof relies on a general relative module
+membership theorem.
+Let $S$ be an affine $\Z$-algebra, let $R$ be
+an affine $S$-algebra, and let $A$ be a finitely
+generated $R$-module.
+For fixed algebraic data, we establish a
+\DLOGTIME-uniform $\TC$ algorithm for membership
+in a finitely generated $S$-submodule of $A$,
+given polynomial expressions with binary integer
+coefficients and polynomially bounded exponents.
+A key ingredient is uniform testing of divisibility
+by variable powers of a fixed prime in fixed modules.
+
+As applications to commutative algebra, we obtain
+constant-depth algorithms for subalgebra membership,
+membership in products of variable ideal powers,
+testing integral dependence, membership in integral
+closures of ideal powers, and solvability of
+restricted linear systems.
+We also establish a Magnus intersection theorem
+that yields an explicit construction of split
+metabelian embeddings.
+\end{abstract}
+
+
+\subjclass[2020]{Primary 20F10; Secondary 20F16, 20E22,
+68Q06, 68Q15, 13B22, 13C05, 13E15.}
+
+\keywords{Subgroup membership problem, metabelian groups,
+Magnus embedding, relative module membership,
+subalgebra membership, ideal powers, integral dependence,
+constant-depth threshold circuits, DLOGTIME uniformity.}
+
+\maketitle
+
+\section{Introduction}
+\label{sec:introduction}
+
+The subgroup membership problem asks whether a given
+element of a group belongs to a specified subgroup.
+Its computational complexity depends on which data
+are allowed to vary.
+In this paper, both the ambient group and the subgroup
+are fixed, and the input is an ordinary, uncompressed
+word over a finite generating set of the ambient group.
+Our main result is the following.
+
+\begin{theorem}\label{thm:main}
+Let $G$ be a fixed finitely generated metabelian group
+with a finite generating set $X$, and let $H\leq G$
+be a fixed finitely generated subgroup. Then
+\[
+\GWP(G,H):=
+\{w\in(X^{\pm1})^*:\overline w\in H\}
+\in\text{\DLOGTIME-uniform }\TC.
+\]
+\end{theorem}
+
+The group $G$ need not be finitely presented.
+All auxiliary algebraic constructions may depend
+on the fixed pair $(G,H)$.
+The complexity bound is independent of the choice
+of finite generating set, since changes of generators
+are implemented by fixed letter substitutions
+with identity padding.
+
+
+\subsection{Earlier work and the main difficulty}
+
+The module-theoretic approach to algorithmic problems
+in metabelian groups is classical.
+For a finitely generated metabelian group $G$,
+the derived subgroup $G'$ is a finitely generated
+module over the Noetherian ring $\Z[G/G']$.
+This framework was developed systematically by
+Baumslag, Cannonito, and Robinson \cite{BCR1994}.
+Romanovskii established decidability of subgroup
+membership in finitely generated metabelian groups
+\cite{Romanovskii1980}.
+Related algorithms for free metabelian groups
+appear in \cite{BMO2010}.
+
+For finitely generated nilpotent groups,
+Myasnikov and Wei{\ss}~\cite{MW2022}
+established \DLOGTIME-uniform $\TC$ algorithms
+for subgroup membership.
+Their results are uniform over groups of bounded
+rank and nilpotency class, with the group presentation
+and subgroup generators supplied as part of the input
+under suitable encoding conventions.
+Our result applies to arbitrary finitely generated
+metabelian groups, but requires both the ambient
+group and the subgroup to be fixed.
+
+For the special case $H=\{1\}$, corresponding
+to the ordinary word problem, the complexity
+bound of Theorem~\ref{thm:main} is already known.
+Combining Wehrfritz's quasi-linearity theorem
+\cite{Wehrfritz1975} with complexity results for
+solvable linear groups \cite{KL2018,BFLW2020}
+places the word problem of every fixed finitely
+generated metabelian group in
+\DLOGTIME-uniform $\TC$.
+We recall this result in Section~\ref{sec:wordproblem}
+and use it to establish uniform zero testing
+in fixed modules over affine $\Z$-algebras.
+
+The principal difficulty in extending this result
+to subgroup membership is the presence of two
+different coefficient rings.
+Writing $Q=G/G'$ and letting $L\leq Q$ be the image
+of $H$, the intersection $H\cap G'$ is naturally
+a $\Z[L]$-submodule of the $\Z[Q]$-module $G'$.
+It need not, however, be a $\Z[Q]$-submodule.
+Consequently, subgroup membership cannot in general
+be reduced directly to zero testing in a finitely
+generated $\Z[Q]$-module.
+Instead, one must test membership in a submodule
+defined over a smaller coefficient ring.
+We refer to this as the \emph{relative module
+membership problem}.
+The distinction is essential: a module finitely
+generated over the larger ring need not be finitely
+generated over the smaller one.
+The main algebraic task is therefore to recover
+coordinates in suitable finitely generated modules
+over the smaller ring while retaining enough integral
+information to decide membership.
+
+
+\subsection{Reduction to relative module membership}
+
+As a structural result of independent interest,
+we establish a Magnus intersection theorem and
+deduce an alternative proof of the split embedding
+theorem for finitely generated metabelian groups
+(cf.~\cite[Theorem~3.4]{Jacoboni2019}).
+The resulting embedding also induces a
+DLOGTIME-uniform $\AC$ substitution on words
+(Corollary~\ref{cor:split}).
+
+For the proof of Theorem~\ref{thm:main}, however,
+we work directly with a free metabelian cover,
+thereby retaining a torsion-free abelian quotient.
+Using the Magnus embedding and its interpretation
+in terms of flows, Proposition~\ref{prop:generalreduction}
+reduces subgroup membership to testing
+\[
+f\in N+\sum_j\Z[L]k_j
+\subseteq\Z[\Z^r]^r,
+\]
+where $N$ is a fixed $\Z[\Z^r]$-submodule of $\Z[\Z^r]^r$,
+$L\leq\Z^r$ is fixed, and the $k_j$ are fixed vectors.
+A word of length $n$ gives rise to $O(n)$ signed
+monomials with exponent magnitudes $O(n)$.
+Passing to the quotient by $N$, we obtain a
+relative membership problem for a finitely generated
+module over an affine extension of a Laurent
+polynomial ring.
+
+The following theorem provides the required
+complexity bound.
+Throughout, all algebras are commutative and unital,
+and affine means finitely generated as an algebra.
+
+\begin{theorem}[Integral relative membership]
+\label{thm:relative}
+Let $S$ be an affine $\Z$-algebra,
+let $R$ be an affine $S$-algebra,
+let $A$ be a finitely generated $R$-module,
+and let $K\leq A$ be a finitely generated
+$S$-submodule.
+For fixed algebraic data, membership in $K$
+is decidable in \DLOGTIME-uniform $\TC$,
+given an element of $A$ represented by a list of
+monomials in fixed $\Z$-algebra generators of $R$
+and fixed $R$-module generators of $A$, with binary
+integer coefficients and polynomially bounded
+exponents.
+\end{theorem}
+
+
+\subsection{Applications to commutative algebra}
+\label{subsec:commutative-applications}
+
+Theorem~\ref{thm:relative} has several applications
+independent of group theory.
+These include membership in fixed affine subalgebras,
+membership in variable powers of fixed ideals and
+their integral closures, testing integral dependence,
+and solvability of linear systems with unknowns
+restricted to a smaller coefficient ring.
+
+\begin{corollary}[Subalgebra membership]
+\label{cor:subalgebra}
+Let $k$ be $\Z$, $\Q$, or a fixed finite field.
+Let $R$ be a fixed affine $k$-algebra and let
+$S\subseteq R$ be a fixed affine $k$-subalgebra.
+Then membership in $S$ is decidable in
+\DLOGTIME-uniform $\TC$, given an element of $R$
+represented by a list of monomials in fixed
+$k$-algebra generators of $R$, with polynomially
+bounded exponents.
+Integer and rational coefficients are encoded
+in binary, while finite-field coefficients
+are given in a fixed encoding.
+\end{corollary}
+
+For fixed polynomial subalgebras over well-endowed
+fields, Kayser obtained a $\mathsf{PSPACE}$ upper
+bound, allowing unrestricted binary-encoded
+exponents \cite[Theorem~3.2]{Kayser2025}.
+Kayser also established a $\TC$ upper bound
+for monomial subalgebra membership with a fixed
+number of variables and unary-encoded exponents,
+allowing the generating monomials to vary
+\cite[Theorem~5.2]{Kayser2025}.
+For $\Q$ and fixed finite fields, our result
+provides a \DLOGTIME-uniform $\TC$ algorithm
+for arbitrary fixed polynomial subalgebras,
+under the assumption of polynomially bounded
+exponents.
+It also applies to fixed affine algebras that
+are not necessarily polynomial rings.
+
+Throughout the following corollaries, $k$ is $\Z$,
+$\Q$, or a fixed finite field, and input elements
+are represented by polynomial expressions as in
+Corollary~\ref{cor:subalgebra}, using fixed module
+generators when appropriate.
+
+The next result generalizes prime-power divisibility
+to membership in products of variable powers of
+arbitrary fixed ideals.
+The connection with relative module membership
+is provided by multi-Rees algebras and their
+associated modules.
+
+\begin{corollary}[Membership in variable ideal powers]
+\label{cor:ideal-powers}
+Let $R$ be a fixed affine $k$-algebra, let
+$I_1,\ldots,I_s$ be fixed ideals of $R$, and let
+$M$ be a fixed finitely generated $R$-module.
+Given an element $g\in M$ and nonnegative unary
+integers $n_1,\ldots,n_s$, one can decide whether
+\[
+g\in I_1^{n_1}\cdots I_s^{n_s}M
+\]
+in \DLOGTIME-uniform $\TC$.
+\end{corollary}
+
+In particular, Corollary~\ref{cor:ideal-powers}
+gives uniform constant-depth algorithms for
+divisibility by variable powers of fixed ring
+elements, congruence testing modulo variable
+powers of fixed ideals, and computation of
+truncated ideal-adic orders.
+The ideals need not be principal, and the ambient
+algebra may have zero divisors.
+
+A further application concerns integral dependence
+over a fixed affine subalgebra.
+Here the degree of a possible integral dependence
+equation is not specified as part of the input.
+
+\begin{corollary}[Integral dependence]
+\label{cor:integral-dependence}
+Let $R$ be a fixed affine $k$-algebra and let
+$S\subseteq R$ be a fixed affine $k$-subalgebra.
+Given an element $f\in R$, one can decide whether
+$f$ is integral over $S$ in
+\DLOGTIME-uniform $\TC$.
+\end{corollary}
+
+Combining integral dependence with the Rees
+algebra construction yields a corresponding
+complexity bound for membership in integral
+closures of variable ideal powers.
+
+\begin{corollary}[Integral closures of ideal powers]
+\label{cor:integral-closures}
+Let $R$ be a fixed affine $k$-algebra and let
+$I$ be a fixed ideal of $R$.
+Given an element $g\in R$ and a nonnegative
+unary integer $n$, one can decide whether
+\[
+g\in\overline{I^n}
+\]
+in \DLOGTIME-uniform $\TC$, where
+$\overline{I^n}$ denotes the integral closure
+of the ideal $I^n$ in $R$.
+\end{corollary}
+
+Finally, relative module membership admits
+a natural interpretation as the solvability
+of linear systems over an ambient ring with
+unknowns restricted to a smaller coefficient ring.
+
+\begin{corollary}[Restricted linear systems]
+\label{cor:restricted-linear}
+Let $R$ be a fixed affine $k$-algebra, let
+$S\subseteq R$ be a fixed affine $k$-subalgebra,
+and let $H\in\Mat_{m\times q}(R)$ be a fixed matrix.
+Given a vector $b\in R^m$, one can decide whether
+the system
+\[
+Hx=b
+\]
+admits a solution $x\in S^q$ in
+\DLOGTIME-uniform $\TC$.
+\end{corollary}
+
+For polynomial algebras, this includes deciding
+whether an input polynomial $f(x)$ admits
+a decomposition of the form
+\[
+f(x)=\sum_{j=1}^q
+h_j(x)P_j(g_1(x),\ldots,g_s(x)),
+\]
+where the polynomials $h_j,g_i$ are fixed
+and the $P_j$ are unknown polynomials over $k$.
+
+These applications illustrate the role of
+relative module membership as a general
+constant-depth computational framework for
+problems involving fixed affine algebras
+and distinct coefficient rings.
+
+
+
+\subsection{Strategy of the proof}
+
+The proof of Theorem~\ref{thm:relative} separates
+coordinate extraction from the final membership test.
+The first objective is to replace the potentially
+infinitely generated $S$-module $A$ by suitable
+finitely generated $S$-modules containing the image
+of $K$.
+This cannot generally be achieved by a single
+localization, since localization may destroy
+information relevant to integral membership.
+
+Instead, we use the rationalization of $A$
+and a suitable bounded-torsion quotient.
+In characteristic zero, coordinates are recovered
+up to powers of a fixed integer.
+In bounded torsion, coordinates are recovered
+directly over the smaller coefficient ring.
+The remaining integral obstruction is then
+expressed as divisibility by a variable power
+of a fixed integer.
+
+More precisely, the proof consists of four stages.
+
+\begin{enumerate}
+\item
+\textit{Uniform arithmetic and zero testing.}
+Section~\ref{sec:arithmetic} develops the required
+polynomial arithmetic, including powers of fixed
+matrices and polynomiality testing.
+It also establishes uniform zero testing in fixed
+modules by reduction to the metabelian word problem.
+
+\item
+\textit{Coordinate extraction.}
+Section~\ref{sec:envelopes} uses primary decomposition,
+Noether normalization, and finite evaluation maps
+to recover coordinates near the fixed submodule $K$.
+These procedures either certify nonmembership or
+produce expressions in fixed finitely generated
+$S$-modules, with controlled denominators in
+characteristic zero.
+
+\item
+\textit{Variable prime-power divisibility.}
+Section~\ref{sec:divisibility} establishes a uniform
+$\TC$ algorithm for testing whether an element of
+a fixed module is divisible by $p^r$, where $p$
+is fixed and $r$ is given in unary.
+The proof constructs a fixed larger module in
+which a candidate root can be computed and then
+tests whether this root belongs to the original
+module.
+
+\item
+\textit{Integral membership.}
+Section~\ref{sec:assembly} combines the coordinate
+extraction procedures with saturation and the
+adjunction of fixed roots.
+The original membership problem is thereby reduced
+to zero testing and variable prime-power divisibility
+in fixed finitely generated modules.
+\end{enumerate}
+
+A crucial feature of the construction is that all
+primary decompositions, normalization parameters,
+evaluation maps, and auxiliary matrices depend
+only on the fixed algebraic data.
+The input-dependent computations consist of a
+fixed number of uniform $\TC$ transductions.
+In particular, neither factorization of
+input-dependent integers nor Smith normal form
+computations of growing dimension are required.
+
+Section~\ref{sec:commutative-applications}
+establishes the applications of the relative
+membership theorem to commutative algebra.
+
+Finally, Section~\ref{sec:free} gives a more direct
+argument for free metabelian groups, illustrating
+why the general relative membership theorem is
+needed when passing to arbitrary metabelian
+quotients.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Circuit complexity}
+\label{se:circuit-complexity}
+
+We recall the basic notions of circuit complexity
+and uniformity; see~\cite{Vollmer1999} for details.
+A Boolean circuit is a finite directed acyclic graph
+whose vertices are input, constant, or Boolean function
+gates. Its size is the number of gates, its depth is
+the length of a longest directed path, and the fan-in
+of a gate is the number of its inputs.
+A circuit family $(C_n)_{n\geq1}$ recognizes a language
+if $C_n$ computes its characteristic function on
+inputs of length $n$.
+
+We consider three classes of languages recognized by
+polynomial-size, constant-depth circuit families:
+\begin{itemize}
+\item
+$\AC$: circuits with unbounded-fan-in AND and OR
+gates and NOT gates.
+
+\item
+$\ACC$: $\AC$ circuits augmented by modular counting
+gates $\mathrm{MOD}_m$, for fixed integers $m\geq2$,
+which test whether the number of inputs equal to $1$
+is divisible by $m$.
+
+\item
+$\TC$: $\AC$ circuits augmented by majority gates,
+which test whether at least half of their inputs
+are equal to $1$.
+\end{itemize}
+In the nonuniform setting, these classes satisfy
+\[
+\AC\subsetneq\ACC\subseteq\TC,
+\]
+where the strictness of the second inclusion is open.
+We also use multi-output circuits to compute
+functions with polynomially bounded output length,
+referring to such computations as transductions.
+
+
+\subsection{Uniformity}
+
+A circuit family is \emph{\DLOGTIME-uniform}
+if its direct-connection language is decidable
+in deterministic logarithmic time on a random-access
+machine.
+Unless stated otherwise, all circuit classes,
+transductions, and reductions in this paper
+are \DLOGTIME-uniform.
+
+
+\subsection{Reductions}
+
+An $\AC$ many-one reduction from a language $A$
+to a language $B$, denoted by $A\leq_m^{\AC}B$,
+is an $\AC$-computable function $f$ satisfying
+\[
+w\in A\quad\Longleftrightarrow\quad f(w)\in B.
+\]
+An $\AC$-Turing reduction, denoted by
+$A\leq_T^{\AC}B$, is a uniform polynomial-size,
+constant-depth circuit computation with oracle
+gates for membership in $B$.
+
+Uniform $\AC$ and $\TC$ transductions are closed
+under composition when intermediate outputs
+are padded to fixed polynomially bounded lengths.
+In particular, a computation consisting of a fixed
+number of uniform $\TC$ stages is again a uniform
+$\TC$ computation.
+This remains true when each stage performs
+polynomially many independent computations
+in parallel.
+We use this principle throughout the paper.
+
+
+\subsection{Arithmetic in $\TC$}
+
+Iterated integer addition, iterated integer
+multiplication, and integer division are computable
+in \DLOGTIME-uniform $\TC$~\cite{HAB2002}.
+We use these results for arithmetic on polynomially
+many integers of polynomial bit length.
+In particular, powers of integers with polynomially
+bounded nonnegative exponents, factorials of
+polynomially bounded integers, and the corresponding
+binomial and multinomial coefficients are computable
+in uniform $\TC$.
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Encodings and uniformity conventions}
+\label{sec:encoding}
+
+Unless explicitly specified as part of the input,
+all rings, modules, maps, generating lists, and
+algebraic decompositions are fixed.
+In particular, the numbers of variables, generators,
+and primary components are constants.
+
+Input polynomials are represented by lists of
+coefficient--exponent pairs, allowing repeated
+monomials.
+For inputs of length $n$, coefficient bit lengths
+and exponent magnitudes are bounded by $n^c$
+for some fixed constant $c$.
+Polynomial expressions in fixed algebra generators
+use nonnegative exponents. When Laurent generators
+are needed, their inverses are included among the
+fixed algebra generators.
+Rational coefficients are represented by binary
+numerators and positive denominators, not necessarily
+in lowest terms.
+Since the number of variables is fixed, the number
+of possible exponent tuples is polynomial in $n$.
+Summing the coefficients associated with each tuple
+converts a polynomial to a dense coefficient array
+in uniform $\TC$.
+
+All computations use exact finite arrays, with
+polynomially bounded degrees and coefficient
+bit lengths.
+Numerical parameters used as exponents or summation
+bounds are polynomially bounded in the original
+input length.
+Arrays are padded to power-of-two side lengths,
+with indices represented by tuples of fixed
+dimension.
+Fixed repetitions and coordinate selections
+therefore admit \DLOGTIME-uniform wiring.
+Numerical comparisons, index arithmetic, and
+coefficient sums are performed by uniform
+arithmetic subcircuits.
+Word transductions use identity padding.
+All intermediate outputs are padded to fixed
+polynomial-size bounds depending only on the
+original input length.
+
+All enumerations use polynomial-size index sets
+of fixed dimension, and all products of matrix
+powers involve only a fixed number of factors.
+Input-dependent parameters affect array sizes
+and contents, but not the number of sequential
+computational stages.
+
+We use the conventions $g^h=h^{-1}gh$ and
+$[g,h]=g^{-1}h^{-1}gh$.
+Abelian normal subgroups are written additively
+when regarded as modules.
+If $A\unlhd G$ is abelian, right conjugation defines
+the right $\Z[G/A]$-action
+\[
+a\cdot(gA)=a^g.
+\]
+For the Magnus embedding and commutative-algebra
+arguments, we use the associated left action
+\[
+(gA)\cdot a=a^{g^{-1}}.
+\]
+The two actions are related by the canonical
+group-ring anti-involution induced by
+$q\mapsto q^{-1}$ and yield the same invariant
+submodules.
+When $G/A$ is abelian, this anti-involution
+is a ring automorphism.
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{The word problem in finitely generated metabelian groups}
+\label{sec:wordproblem}
+
+Following~\cite{KL2018,BFLW2020}, a finite generating
+set $\Sigma$ of a group $G$ is called \emph{standard}
+if it is closed under inverses and contains the identity.
+This allows words to be padded without changing
+the elements they represent.
+For $u,v\in\Sigma^*$, write $u=_G v$ if $u$ and $v$
+represent the same element of $G$.
+The \emph{word problem} of $G$ is the language
+\[
+\WP(G,\Sigma)=\Set{w\in\Sigma^*}{w=_G1}.
+\]
+We write $\WP(G)$ when the generating set is understood.
+
+\begin{theorem}\label{thm:wordproblem}
+Let $G$ be a fixed finitely generated metabelian group.
+Then:
+\begin{enumerate}
+\item
+$\WP(G)$ belongs to \DLOGTIME-uniform $\TC$.
+\item
+If $G$ is finite, then $\WP(G)$ belongs to
+\DLOGTIME-uniform $\ACC$.
+\item
+If $G$ is infinite, then $\WP(G)$ is complete for
+\DLOGTIME-uniform $\TC$ under uniform $\AC$-Turing
+reductions.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+By Wehrfritz's quasi-linearity theorem
+\cite[Corollary~1.2]{Wehrfritz1975},
+there is an embedding
+\[
+G\hookrightarrow\prod_{i=1}^k\GL_{d_i}(F_i),
+\]
+where each $F_i$ is a field.
+The projection images $G_i$ are finitely generated
+solvable linear groups, whose word problems belong
+to uniform $\TC$ by
+\cite[Theorem~17]{BFLW2020}.
+Since the embedding is injective, fixed letter
+substitutions reduce $\WP(G)$ to the conjunction
+of the word problems in the groups $G_i$.
+This proves~(1).
+
+If $G$ is finite, assertion~(2) follows directly
+from \cite[Theorem~17]{BFLW2020}.
+Suppose that $G$ is infinite.
+If $G/G'$ is infinite, an element of infinite order
+in $G/G'$ lifts to an element of infinite order in $G$.
+Otherwise, $G'$ is an infinite finitely generated
+abelian group, being of finite index in $G$.
+Thus $G$ contains an infinite cyclic subgroup.
+
+The embedding $\Z\hookrightarrow G$ induces a
+uniform reduction
+\[
+\WP(\Z)\leq_m^{\AC}\WP(G)
+\]
+by fixed letter substitution with identity padding.
+Since $\WP(\Z)$ is $\TC$-complete under uniform
+$\AC$-Turing reductions
+\cite[Theorem~17]{BFLW2020},
+assertion~(3) follows.
+\end{proof}
+
+\begin{remark}[Sharpness of the complexity bound]
+For every infinite finitely generated metabelian
+group $G$, Theorem~\ref{thm:wordproblem}(3) implies
+that the special case $H=\{1\}$ of
+Theorem~\ref{thm:main} is $\TC$-complete under
+uniform $\AC$-Turing reductions.
+Thus the general complexity bound is sharp
+with respect to these reductions.
+\end{remark}
+
+We use Theorem~\ref{thm:wordproblem}(1) in
+Section~\ref{se:zero} to establish uniform zero
+testing in fixed modules over affine $\Z$-algebras.
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{A structural embedding into split metabelian groups}
+\label{sec:structural}
+
+We first establish a structural result concerning
+Magnus embeddings and quotients.
+The objective is to embed an arbitrary finitely
+generated metabelian group into a split metabelian
+group whose top group is the abelianization of
+the original group.
+The key step is to control the intersection of
+the Magnus image with a normal subgroup of the
+ambient wreath product.
+For the classical Magnus embedding and its
+interpretation in terms of flows on Cayley graphs,
+see~\cite{Magnus1939,GSU2015}.
+
+
+\subsection{Magnus embedding}
+\label{se:Magnus-embedding}
+
+Let $F=F(X)$ be a free group with finite basis
+$X=\{x_1,\ldots,x_r\}$, and let $V\unlhd F$.
+Put
+\[
+D_0=F/V',
+\qquad
+B_0=F/V,
+\]
+and let $C_0$ be the free abelian group with basis $X$.
+The Magnus embedding is
+\[
+\mu_V:D_0\hookrightarrow
+W_0=C_0\wr B_0=\overline C_0\rtimes B_0,
+\qquad
+\overline C_0=C_0^{(B_0)}.
+\]
+Elements of $W_0$ are pairs $(f,b)$, where
+$f:B_0\to C_0$ has finite support, with multiplication
+\[
+(f,b)(g,c)=(f+b\cdot g,bc),
+\qquad
+(b\cdot g)(x)=g(b^{-1}x).
+\]
+We identify $\overline C_0$ and $B_0$ with their
+natural subgroups of $W_0$.
+For $x\in B_0$ and $c\in C_0$, let $\delta_x^c$
+denote the function supported at $x$ with value $c$.
+
+
+\subsection{The quotient diagram}
+\label{se:wreath-quotient}
+
+Let $U\unlhd F$ and put
+\[
+B_1=UV/V,\qquad
+D_1=F/(UV)',\qquad
+W_1=C_0\wr(B_0/B_1).
+\]
+Identifying $B_0/B_1$ with $F/UV$, consider the diagram
+\begin{equation}\label{eq:diagram}
+\begin{tikzpicture}[>=stealth,baseline=(current bounding box.center)]
+\node (D0) at (0,0) {$D_0$};
+\node (D1) at (0,-1.5) {$D_1$};
+\node (W0) at (4,0) {$W_0$};
+\node (W1) at (4,-1.5) {$W_1$};
+
+\draw[right hook->] (D0) -- (W0)
+    node[midway,above] {$\mu_V$};
+\draw[right hook->] (D1) -- (W1)
+    node[midway,above] {$\mu_{UV}$};
+\draw[->>] (D0) -- (D1)
+    node[midway,left] {$\rho$};
+\draw[->>] (W0) -- (W1)
+    node[midway,right] {$q$};
+\end{tikzpicture}
+\end{equation}
+where $\rho$ is the natural projection and
+\[
+q(f,b)=(\overline f,bB_1),
+\qquad
+\overline f(xB_1)=\sum_{y\in xB_1}f(y).
+\]
+
+\begin{lemma}\label{lem:cosetsum}
+The map $q$ is a surjective homomorphism with
+\[
+\ker q=B_1[B_1,\overline C_0]
+=\ncl{B_1}_{W_0}.
+\]
+\end{lemma}
+
+\begin{proof}
+The identity
+\[
+\overline{b\cdot f}=(bB_1)\cdot\overline f
+\]
+shows that $q$ is a homomorphism.
+Surjectivity follows by lifting finitely supported
+functions to functions supported on coset representatives.
+
+The kernel of $q|_{\overline C_0}$ consists of functions
+whose sum on each coset of $B_1$ is zero.
+Since $B_1\unlhd B_0$, these are precisely the sums
+of differences
+\[
+\delta_{bx}^c-\delta_x^c
+=b\cdot\delta_x^c-\delta_x^c,
+\qquad b\in B_1.
+\]
+Hence
+$\ker(q|_{\overline C_0})=[B_1,\overline C_0]$,
+and therefore
+$\ker q=B_1[B_1,\overline C_0]
+=\ncl{B_1}_{W_0}$.
+\end{proof}
+
+\begin{lemma}\label{lem:diagram}
+Diagram~\eqref{eq:diagram} commutes.
+\end{lemma}
+
+\begin{proof}
+For every $x_i\in X$,
+\[
+q\mu_V(x_iV')
+=q(\delta_{1_{B_0}}^{x_i},x_iV)
+=(\delta_{1_{B_0/B_1}}^{x_i},x_iUV)
+=\mu_{UV}\rho(x_iV').
+\]
+Thus $q\mu_V=\mu_{UV}\rho$.
+\end{proof}
+
+
+\subsection{An intersection property}
+\label{se:intersection}
+
+Let
+\[
+U=\ncl{r_i}{i\in I}_F,
+\qquad
+\wU=UV'/V'\unlhd D_0,
+\]
+where $I$ need not be finite.
+Identifying $r_i$ with its image in $D_0$, write
+\[
+\mu_V(r_i)=(f_i,b_i),
+\qquad b_i\in B_1,
+\]
+and define
+\begin{align*}
+P&=\ncl{(0,b_i),(f_i,1)}{i\in I}_{W_0},\\
+P_1&=\ncl{(f_i,1)}{i\in I}_{W_0}.
+\end{align*}
+The subgroup $P$ is obtained by killing the base
+and top coordinates of the relators separately.
+A priori, this may impose additional relations
+on the embedded group $D_0$.
+The following lemmas show that no additional
+relations arise in the intersection with
+$\mu_V(D_0)$.
+
+\begin{lemma}\label{lem:Pdecomp}
+$P=(\ker q)P_1$.
+\end{lemma}
+
+\begin{proof}
+Since the $b_i$ normally generate $B_1$ in $B_0$,
+Lemma~\ref{lem:cosetsum} gives
+$P=\ncl{B_1}_{W_0}P_1=(\ker q)P_1$.
+\end{proof}
+
+\begin{lemma}\label{le:qP}
+$q(P)=q\mu_V(\wU)$.
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:Pdecomp}, the subgroup $q(P)$
+is normally generated in $W_1$ by the base elements
+\[
+q(f_i,1)=q\mu_V(r_i).
+\]
+Since the base group is abelian, conjugation of
+its elements depends only on the top coordinate.
+Moreover, $\mu_{UV}(D_1)$ projects onto the entire
+top group $F/UV$.
+
+Thus the normal closure of these elements in $W_1$
+coincides with their normal closure in
+$\mu_{UV}(D_1)=q\mu_V(D_0)$, namely $q\mu_V(\wU)$.
+\end{proof}
+
+\begin{proposition}[Intersection property]
+\label{prop:intersection}
+We have
+\[
+\mu_V(\wU)=\mu_V(D_0)\cap P.
+\]
+\end{proposition}
+
+\begin{proof}
+By Lemma~\ref{lem:diagram} and injectivity of
+$\mu_{UV}$,
+\begin{equation}\label{eq:kernel-inclusion}
+\ker(q\mu_V)=\ker\rho
+=(UV)'/V'\leq\wU,
+\end{equation}
+since $(UV)'\leq UV'$.
+Each $\mu_V(r_i)=(f_i,1)(0,b_i)$ belongs to $P$,
+so normality of $P$ gives
+\[
+\mu_V(\wU)\leq\mu_V(D_0)\cap P.
+\]
+Conversely, if $x\in\mu_V(D_0)\cap P$, then
+Lemma~\ref{le:qP} gives $u\in\wU$ such that
+$q(x)=q\mu_V(u)$.
+By \eqref{eq:kernel-inclusion},
+\[
+x\mu_V(u)^{-1}
+\in\mu_V(\ker(q\mu_V))
+\leq\mu_V(\wU).
+\]
+Hence $x\in\mu_V(\wU)$.
+\end{proof}
+
+
+\subsection{Embedding into split metabelian groups}
+\label{se:split-embedding}
+
+The following corollary recovers a special case
+of Jacoboni's embedding theorem
+\cite[Theorem~3.4]{Jacoboni2019},
+which additionally preserves associated prime
+ideals and Krull dimension.
+
+\begin{corollary}\label{cor:split}
+Every finitely generated metabelian group $G$
+embeds into a finitely generated split metabelian group
+\[
+E=M\rtimes Q,
+\]
+where $Q=G/G'$ and $M$ is a finitely generated
+$\Z[Q]$-module.
+For fixed $G$, the embedding induces a linear-length
+\DLOGTIME-uniform $\AC$ substitution on words.
+\end{corollary}
+
+\begin{proof}
+Write $G=F/U$, where $F$ is free of finite rank $r$.
+Since $G$ is metabelian, $F''\leq U$.
+Apply the preceding construction with $V=F'$.
+Then
+\[
+D_0=F/F'',\qquad
+\wU=U/F'',\qquad
+B_0/B_1\cong F/UF'=Q.
+\]
+By Proposition~\ref{prop:intersection}, the composition
+\[
+D_0\xrightarrow{\mu_V}W_0\longrightarrow W_0/P
+\]
+has kernel $\wU$ and hence induces an embedding
+\[
+G\cong D_0/\wU\hookrightarrow W_0/P.
+\]
+By Lemma~\ref{lem:Pdecomp},
+\[
+W_0/P\cong W_1/q(P_1)
+\cong (C_0\wr Q)/q(P_1).
+\]
+Since $q(P_1)$ is a normal subgroup contained
+in the base group $\Z[Q]^r$, it is a
+$\Z[Q]$-submodule. Thus
+\[
+W_0/P\cong M\rtimes Q,
+\qquad
+M=\Z[Q]^r/q(P_1).
+\]
+The module $M$ is generated by at most $r$ elements
+over $\Z[Q]$, so $M\rtimes Q$ is finitely generated.
+Replacing each input letter by a fixed word
+representing its image, padded to a common
+power-of-two block length, gives the required
+uniform $\AC$ substitution.
+\end{proof}
+
+For the complexity arguments below, we instead use
+a free metabelian cover with torsion-free abelianization.
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{The Magnus embedding and word flows}
+\label{se:Magnus-flows}
+
+Let $M_r=F_r/F_r''$ be the free metabelian group
+of rank $r\geq2$ on $X=\{x_1,\ldots,x_r\}$.
+Put
+\[
+T=\langle t_1,\ldots,t_r\rangle\cong\Z^r,
+\qquad
+R=\Z T\cong\Z[t_1^{\pm1},\ldots,t_r^{\pm1}],
+\qquad
+B=R^r.
+\]
+The Magnus embedding
+\begin{equation}\label{eq:magnus}
+\mu:M_r\hookrightarrow B\rtimes T,
+\qquad x_i\longmapsto(e_i,t_i),
+\end{equation}
+where $(e_i)$ is the standard basis of $B$, uses
+the multiplication
+\[
+(f,t)(g,u)=(f+tg,tu).
+\]
+Projection onto $T$ gives the abelianization
+$\pi:M_r\to T$, and $\mu$ identifies $M_r'$
+with an $R$-submodule of $B$.
+See~\cite{BMO2010,MVW2019} for applications.
+
+Given a word $w=a_1\cdots a_n$ over
+$X^{\pm1}\cup\{1\}$, let $p_k\in\Z^r$ denote
+the exponent-sum vector of its length-$k$ prefix,
+with $p_0=0$.
+Write $t^p=t_1^{p_1}\cdots t_r^{p_r}$ for $p\in\Z^r$.
+
+\begin{lemma}[Prefix-flow formula]\label{lem:flow}
+The Magnus image of $w$ is $\mu(w)=(F_w,t^{p_n})$,
+where
+\begin{equation}\label{eq:flow}
+F_w=
+\sum_{\substack{k,i\\a_k=x_i}}t^{p_{k-1}}e_i
+-
+\sum_{\substack{k,i\\a_k=x_i^{-1}}}t^{p_k}e_i.
+\end{equation}
+Thus $F_w$ is a sum of at most $n$ signed monomials
+with exponent vectors in $[-n,n]^r$.
+\end{lemma}
+
+\begin{proof}
+The formula follows from semidirect-product
+multiplication and the identity
+$\mu(x_i^{-1})=(-t_i^{-1}e_i,t_i^{-1})$.
+\end{proof}
+
+\begin{corollary}\label{cor:flowtc}
+For fixed $r$, the map $w\mapsto(p_n,F_w)$ is a
+\DLOGTIME-uniform $\TC$ transduction, where $F_w$
+is represented by the signed monomial list
+in \eqref{eq:flow}, allowing repetitions and
+empty positions for identity symbols.
+\end{corollary}
+
+\begin{proof}
+All prefix exponent sums are computed in parallel
+by iterated addition in uniform $\TC$.
+The output then follows directly from \eqref{eq:flow}.
+\end{proof}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Reduction of subgroup membership to relative module membership}
+\label{sec:groupreduction}
+
+We reduce subgroup membership in a fixed finitely
+generated metabelian group to relative module membership
+over Laurent polynomial rings.
+
+
+\subsection{The structure of the preimage subgroup}
+\label{subsec:preimage}
+
+Let $G$ be a fixed finitely generated metabelian
+group and let $H\leq G$ be a fixed finitely
+generated subgroup.
+Fix a generating list $X=\{x_1,\ldots,x_r\}$
+for $G$, with $r\geq2$, adding redundant
+generators if necessary.
+Consider the canonical epimorphism
+\[
+\psi:M_r\twoheadrightarrow G,\qquad x_i\mapsto x_i,
+\]
+and put
+\[
+D=\ker\psi,\qquad
+J=\psi^{-1}(H),\qquad
+N=D\cap M_r'.
+\]
+Thus membership in $H$ reduces to membership in $J$.
+
+We retain the notation $T$, $R$, $B$, and $\pi$
+from Section~\ref{se:Magnus-flows}, identifying
+$M_r'$ and its subgroups with their Magnus images
+in $B$.
+Since $D\unlhd M_r$, the subgroup $N$ is an
+$R$-submodule of $B$, finitely generated by
+Noetherianity of $R$.
+Choose $h_1,\ldots,h_p\in J$ whose images generate
+$H$, and $d_1,\ldots,d_q\in D$ whose images under
+$\pi$ form a basis of $\pi(D)$.
+The construction is summarized in the following diagram:
+\begin{equation}\label{eq:diagram2}
+\begin{tikzpicture}[>=stealth,baseline=(current bounding box.center)]
+\node at (3,0) (A1) {$\psi^{-1}(H)$};
+\node at (6,0) (A2) {$H$};
+\node at (0,-2) (B0) {$\ker(\psi)$};
+\node at (3,-2) (B1) {$M_r$};
+\node at (6,-2) (B2) {$G$};
+\node at (0,-4) (C0) {$\pi(D)$};
+\node at (3,-4) (C1) {$\Z^r$};
+
+\node at (-1.2,-2) {$D=$};
+\node at (1.8,0) {$J=$};
+\node at (3.7,-4) {$=T$};
+\node at (-2.4,-4) {$\gp{\pi(d_1),\ldots,\pi(d_q)}=$};
+\node at (8.2,0) {$=\gp{\psi(h_1),\ldots,\psi(h_p)}$};
+
+\draw[->>] (B1) -- (B2) node[midway,above] {$\psi$};
+\draw[->>] (A1) -- (A2) node[midway,above] {$\psi$};
+\draw[right hook->] (A2) -- (B2);
+\draw[right hook->] (A1) -- (B1);
+\draw[right hook->] (B0) -- (B1);
+
+\draw[->>] (B0) -- (C0) node[midway,right] {$\pi$};
+\draw[->>] (B1) -- (C1) node[midway,right] {$\pi$};
+\draw[right hook->] (C0) -- (C1);
+\end{tikzpicture}
+\end{equation}
+
+Put
+\[
+V=\langle h_1,\ldots,h_p,d_1,\ldots,d_q\rangle.
+\]
+
+\begin{lemma}
+$J=NV$.
+\end{lemma}
+
+\begin{proof}
+For $g\in J$, choose
+$v\in\langle h_1,\ldots,h_p\rangle$
+such that $gv^{-1}\in D$, and then
+$d\in\langle d_1,\ldots,d_q\rangle$
+such that $\pi(d)=\pi(gv^{-1})$.
+Then $gv^{-1}d^{-1}\in N$, so $g\in NV$.
+The reverse inclusion follows from $N,V\leq J$.
+\end{proof}
+
+Write
+\[
+V=\langle v_1,\ldots,v_m\rangle,\qquad
+L=\pi(V)=\pi(J),\qquad S=\Z[L].
+\]
+Since $L$ is free abelian of finite rank,
+$S$ is a Laurent polynomial ring.
+
+\begin{lemma}\label{le:kernelrelative}
+There exist fixed vectors $k_1,\ldots,k_s\in B$
+such that
+\[
+V\cap M_r'=\sum_{j=1}^s S k_j,
+\qquad
+J\cap M_r'=N+\sum_{j=1}^s S k_j.
+\]
+\end{lemma}
+
+\begin{proof}
+Consider the epimorphism
+\[
+\beta:\Z^m\twoheadrightarrow L,
+\qquad
+\varepsilon_i\mapsto\pi(v_i),
+\]
+and choose a basis $\mathcal A$ of $\ker\beta$.
+The subgroup $V\cap M_r'$ is normally generated
+in $V$ by
+\begin{equation}\label{eq:kernelgens}
+[v_i,v_j]\quad(i<j),
+\qquad
+v_1^{a_1}\cdots v_m^{a_m}
+\quad(a\in\mathcal A).
+\end{equation}
+Indeed, the corresponding words normally generate
+the kernel of the natural epimorphism $F_m\to L$,
+so their images normally generate $\ker(\pi|_V)$.
+
+Since conjugation by $V$ on $M_r'$ factors through
+$L$, this normal closure coincides with the
+$S$-module generated by the Magnus vectors
+$k_1,\ldots,k_s$ of \eqref{eq:kernelgens}.
+Hence
+\[
+V\cap M_r'=\sum_{j=1}^s S k_j.
+\]
+Finally, $J=NV$ and $N\leq M_r'$ imply
+\[
+J\cap M_r'
+=N+(V\cap M_r')
+=N+\sum_{j=1}^s S k_j.
+\qedhere\]
+\end{proof}
+
+
+\subsection{Reduction to submodule membership}
+\label{subsec:reduction}
+
+Using the preceding description of $J\cap M_r'$,
+we reduce membership in $J$ to a lattice membership
+test in the abelianization $T$ followed by a relative
+module membership test in $B$.
+
+\begin{proposition}[Reduction to submodule membership]
+\label{prop:generalreduction}
+There is a \DLOGTIME-uniform $\TC$ transduction
+which, given a word $w$ of length $n$ over $X^{\pm1}$,
+either correctly rejects $w$ as not representing
+an element of $H$, or outputs a vector $f_w\in B$
+such that
+\begin{equation}\label{eq:exactrelative}
+\psi(w)\in H
+\quad\Longleftrightarrow\quad
+f_w\in N+\sum_{j=1}^s S k_j.
+\end{equation}
+The vector $f_w$ is represented by $O(n)$ signed
+monomials with exponent vectors of magnitude $O(n)$.
+\end{proposition}
+
+\begin{proof}
+Regard $w$ as a word in $M_r$.
+Compute $\pi(w)$ and test whether $\pi(w)\in L$.
+Since $L=\pi(J)$, failure implies $w\notin J$.
+
+Fix a basis $\ell_1,\ldots,\ell_d$ of $L$
+and lifts $u_1,\ldots,u_d\in V$ satisfying
+$\pi(u_i)=\ell_i$.
+If the lattice test succeeds, compute the coordinates
+$z_1,\ldots,z_d$ such that
+\[
+\pi(w)=\ell_1^{z_1}\cdots\ell_d^{z_d}.
+\]
+Lattice membership and coordinate extraction
+are computable in uniform $\TC$ using fixed
+Smith normal form data.
+Since the basis is fixed and the exponent sums
+of $w$ are bounded by $n$, we have $|z_i|=O(n)$.
+Put
+\[
+u=u_1^{z_1}\cdots u_d^{z_d},
+\qquad
+v=wu^{-1}.
+\]
+Then $u\in V\leq J$ and $v\in M_r'$, so
+\[
+w\in J
+\quad\Longleftrightarrow\quad
+v\in J\cap M_r'.
+\]
+
+A word representing
+$v=w u_d^{-z_d}\cdots u_1^{-z_1}$
+is constructed in uniform $\TC$ by repeating fixed
+words for $u_i^{\pm1}$ in blocks of length $O(n)$,
+with identity padding.
+Since $d$ is fixed, the resulting word has length
+$O(n)$.
+By Corollary~\ref{cor:flowtc}, its Magnus vector
+$f_w=F_v$ is computable in uniform $\TC$ and
+consists of $O(n)$ signed monomials with exponent
+vectors of magnitude $O(n)$.
+Finally, Lemma~\ref{le:kernelrelative} gives
+\[
+\psi(w)\in H
+\quad\Longleftrightarrow\quad
+w\in J
+\quad\Longleftrightarrow\quad
+f_w\in N+\sum_{j=1}^s S k_j.
+\qedhere\]
+\end{proof}
+
+Putting
+\[
+A=B/N,\qquad
+K=\sum_{j=1}^s S(k_j+N),
+\]
+we obtain a fixed finitely generated $S$-submodule
+$K$ of a finitely generated $R$-module $A$,
+where $R$ is an affine $S$-algebra.
+This is precisely the setting of
+Theorem~\ref{thm:relative}.
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Uniform arithmetic and fixed-module zero tests}
+\label{sec:arithmetic}
+
+We establish uniform complexity bounds for polynomial
+arithmetic, polynomiality testing, and zero testing
+in fixed finitely generated modules.
+Throughout, the number of variables is fixed,
+and all input degrees, exponent magnitudes, and
+coefficient bit lengths are polynomially bounded.
+Rational coefficients are represented by binary
+numerators and positive denominators, not necessarily
+in lowest terms.
+
+Let $R$ be either $\Q$ or $\Z/p^a$, where $p$
+is a fixed prime and $a\geq1$ is fixed.
+Put
+\[
+P=R[u_1,\ldots,u_s],
+\]
+and let $S$ be the multiplicative set of nonzero
+polynomials if $R=\Q$, and primitive polynomials
+if $R=\Z/p^a$.
+In the latter case, a polynomial is primitive
+if at least one of its coefficients is a unit.
+
+
+\subsection{Polynomial arithmetic}
+
+We first establish that polynomial arithmetic,
+with outputs represented by explicit coefficient
+arrays, can be performed in uniform $\TC$.
+
+\begin{lemma}\label{lem:polynomial-arithmetic}
+Over $\Z$, $\Q$, and $\Z/p^a$, the following
+operations on polynomials in a fixed number of
+variables are computable in \DLOGTIME-uniform $\TC$:
+\begin{enumerate}
+\item
+Sums and products of polynomially many polynomials.
+\item
+A fixed number of matrix products of fixed dimensions.
+\end{enumerate}
+The same holds for Laurent polynomials with
+polynomially bounded exponent magnitudes.
+\end{lemma}
+
+\begin{proof}
+By Section~\ref{sec:encoding}, input polynomials
+can be converted to dense coefficient arrays
+in uniform $\TC$.
+Over $\Z$, Kronecker substitution
+\cite[Section~8.4]{GG2003}, with a degree bound
+covering the entire product, reduces multivariate
+polynomial multiplication to univariate polynomial
+multiplication with polynomially bounded degrees.
+
+Let $f_1,\ldots,f_m$ be the resulting univariate
+polynomials and write
+\[
+\prod_{i=1}^m f_i=\sum_j c_jX^j.
+\]
+Since
+\[
+\left\|\prod_{i=1}^m f_i\right\|_1
+\leq\prod_{i=1}^m\|f_i\|_1,
+\]
+we can choose $B=2^b$, where $b$ is a fixed
+polynomial bound in the input length, such that
+$|c_j|<B/2$ for every $j$.
+Compute
+\[
+F=\prod_{i=1}^m f_i(B)
+\]
+using uniform iterated integer multiplication
+\cite[Corollary~6.3]{HAB2002}.
+For $j\geq1$, the coefficient $c_j$ is the
+centered residue modulo $B$ of
+\[
+\left\lfloor\frac{F+B^j/2}{B^j}\right\rfloor,
+\]
+since the contribution of all lower-degree terms
+has absolute value less than $B^j/2$.
+For $j=0$, take the centered residue of $F$.
+All coefficient extractions are performed in
+parallel using uniform integer arithmetic.
+The degrees and bit lengths of all intermediate
+objects are polynomially bounded.
+
+Over $\Q$, clear the denominators of each input
+polynomial by taking their product.
+The resulting integer numerator polynomials
+and common denominators are computed using
+uniform iterated arithmetic.
+Sums and products then reduce to the corresponding
+integer polynomial operations.
+No reduction of fractions to lowest terms
+is required.
+Over $\Z/p^a$, use integer representatives and
+reduce the resulting coefficients modulo $p^a$.
+Polynomial addition is coefficientwise, and
+fixed-dimensional matrix multiplication requires
+only a fixed number of polynomial operations.
+Laurent polynomial arithmetic reduces to ordinary
+polynomial arithmetic by shifting exponent vectors
+and recording the corresponding monomial factors.
+\end{proof}
+
+
+\subsection{Powers of fixed matrices}
+\label{se:matrix-powers}
+
+The subsequent coordinate extraction algorithms
+require computing powers of fixed matrices over
+polynomial rings and their localizations.
+We establish the required uniform complexity bound
+using formal generating functions.
+
+\begin{lemma}\label{lem:matrix-powers}
+Let $H\in\Mat_d(S^{-1}P)$ be fixed.
+Given a nonnegative integer $n$ whose magnitude
+is polynomially bounded in the ambient input
+length, one can compute $H^n$ in
+\DLOGTIME-uniform $\TC$, represented by a
+polynomial numerator matrix and a common
+denominator.
+The same assertion holds for fixed matrices over
+$\Z[u_1,\ldots,u_s]$, with integer polynomial output.
+\end{lemma}
+
+\begin{proof}
+Suppose first that $H$ has polynomial entries
+over $\Z$, $\Q$, or $\Z/p^a$.
+The formal identity
+\[
+\sum_{k\geq0}H^kz^k
+=(I-zH)^{-1}
+=\frac{\adj(I-zH)}{\det(I-zH)}
+\]
+expresses $H^n$ as the coefficient of $z^n$.
+Write
+\[
+\det(I-zH)
+=1-\sum_{i=1}^c a_i z^{d_i}u^{\gamma_i},
+\]
+where all data are fixed and $d_i>0$.
+By the multinomial theorem, the coefficient of
+$z^ku^\alpha$ in the reciprocal denominator is
+\[
+\sum_{\substack{\nu\in\NN^c\\
+\sum_i d_i\nu_i=k\\
+\sum_i\nu_i\gamma_i=\alpha}}
+\binom{|\nu|}{\nu_1,\ldots,\nu_c}
+\prod_{i=1}^c a_i^{\nu_i}.
+\]
+
+Since $|\nu|\leq k$ and $c$ is fixed, the sum
+ranges over a fixed-dimensional grid of polynomial
+size for $k\leq n$.
+The index constraints, multinomial coefficients,
+powers, and sums are computed in parallel using
+uniform iterated arithmetic.
+Over $\Z/p^a$, the multinomial coefficients are
+computed over $\Z$ before reduction modulo $p^a$.
+
+Multiplication by the fixed numerator
+$\adj(I-zH)$ requires only a fixed number of
+coefficient shifts and arithmetic operations.
+All degrees and coefficient bit lengths are
+polynomially bounded.
+
+For general $H\in\Mat_d(S^{-1}P)$, choose a fixed
+common denominator $D\in S$ and write
+$H=D^{-1}H_0$, where $H_0\in\Mat_d(P)$.
+Then
+\[
+H^n=D^{-n}H_0^n,
+\]
+and $D^n$ is computed by
+Lemma~\ref{lem:polynomial-arithmetic}.
+\end{proof}
+
+
+\subsection{Polynomiality testing}
+\label{se:polynomiality}
+
+We use a Kronecker substitution preserving graded
+lexicographic order, with $u_1>\cdots>u_s$.
+For a degree bound $N\geq1$, put $M=N+1$ and
+$L=M^s$, and substitute
+\[
+u_i\longmapsto X^{L+M^{s-i}}.
+\]
+Thus
+\[
+u^\alpha\longmapsto
+X^{L|\alpha|+\sum_i\alpha_iM^{s-i}}.
+\]
+For $|\alpha|\leq N$, the second summand is less
+than $L$. Hence the substitution is injective
+and preserves graded lexicographic order on
+monomials of degree at most $N$.
+
+Denote the resulting univariate polynomial by
+$f^*(X)$.
+For a nonzero univariate polynomial $F$, put
+\[
+F^\vee(X)=X^{\deg F}F(X^{-1}).
+\]
+If $F$ has a unit leading coefficient, then
+$F^\vee$ is invertible in $R[[X]]$.
+
+
+\begin{lemma}[Truncated reciprocals]
+\label{lem:truncated-reciprocals}
+Fix polynomials $h_1,\ldots,h_k\in P$ with unit
+leading coefficients in graded lexicographic order.
+Given polynomially bounded nonnegative integers
+$m_1,\ldots,m_k,t$ and a polynomially bounded
+degree parameter
+\[
+N\geq\max\{1,\deg h_1,\ldots,\deg h_k\},
+\]
+one can compute
+\[
+\left(
+\prod_{i=1}^k ((h_i^*)^\vee)^{m_i}
+\right)^{-1}
+\bmod X^{t+1}
+\]
+in \DLOGTIME-uniform $\TC$.
+\end{lemma}
+
+\begin{proof}
+Write
+\[
+(h_i^*)^\vee=c_i(1-F_i),
+\qquad
+F_i=\sum_{\ell=1}^{r_i}b_{i,\ell}X^{e_{i,\ell}},
+\]
+where $c_i\in R^\times$ and $e_{i,\ell}>0$.
+The coefficients and numbers of terms are fixed,
+while the exponents depend on $N$.
+
+For $m_i>0$, the negative-binomial and multinomial
+expansions give
+\[
+(1-F_i)^{-m_i}
+=
+\sum_{\nu\in\NN^{r_i}}
+\binom{m_i+|\nu|-1}{|\nu|}
+\binom{|\nu|}{\nu_1,\ldots,\nu_{r_i}}
+\prod_{\ell=1}^{r_i}b_{i,\ell}^{\nu_\ell}
+X^{\sum_\ell e_{i,\ell}\nu_\ell}.
+\]
+For $m_i=0$, the corresponding factor is $1$.
+
+Since all $e_{i,\ell}>0$, only tuples satisfying
+$|\nu|\leq t$ contribute to the truncation.
+As $r_i$ and $k$ are fixed, the coefficients of
+\[
+\prod_{i=1}^k c_i^{-m_i}(1-F_i)^{-m_i}
+\]
+are sums over fixed-dimensional grids of
+polynomial size.
+As in Lemma~\ref{lem:matrix-powers}, all terms
+are computed in parallel using uniform iterated
+arithmetic, with combinatorial coefficients
+computed over $\Z$ before reduction modulo $p^a$.
+Over $\Q$, a common denominator can be chosen
+as a polynomially bounded power of a fixed
+positive integer.
+The indexing conventions of
+Section~\ref{sec:encoding} ensure
+\DLOGTIME-uniformity.
+\end{proof}
+
+
+\begin{lemma}[Polynomiality testing with unit leading coefficients]
+\label{lem:polynomiality-unit}
+Fix polynomials $h_1,\ldots,h_k\in P$ with unit
+leading coefficients in graded lexicographic order.
+Given $A\in P$ and polynomially bounded nonnegative
+integers $m_1,\ldots,m_k$, one can decide in
+\DLOGTIME-uniform $\TC$ whether
+\[
+\frac{A}{h_1^{m_1}\cdots h_k^{m_k}}\in P
+\]
+and compute the quotient whenever it exists.
+\end{lemma}
+
+\begin{proof}
+Put $E=\prod_i h_i^{m_i}$.
+Since $E$ has a unit leading coefficient,
+\[
+\deg(EQ)=\deg E+\deg Q
+\]
+for every nonzero $Q\in P$.
+Thus any quotient $Q$ satisfying $A=EQ$
+has degree at most $\deg A$.
+
+If $A=0$, return $Q=0$.
+Otherwise, choose a polynomially bounded degree
+parameter $N$ covering $A$, $E$, every possible
+quotient, and the product of $E$ with any
+polynomial of degree at most $\deg A$.
+
+Apply the Kronecker substitution and put
+\[
+d=\deg A^*-\deg E^*.
+\]
+If $d<0$, reject.
+Otherwise, compute
+\[
+V\equiv
+(A^*)^\vee((E^*)^\vee)^{-1}
+\pmod{X^{d+1}},
+\qquad
+\widetilde Q(X)=X^dV(X^{-1}),
+\]
+where $V$ is represented by its unique polynomial
+of degree at most $d$.
+Since
+\[
+(E^*)^\vee=\prod_i((h_i^*)^\vee)^{m_i},
+\]
+Lemmas~\ref{lem:truncated-reciprocals}
+and~\ref{lem:polynomial-arithmetic} compute
+$\widetilde Q$ in uniform $\TC$.
+
+If $A=EQ$, then
+\[
+(A^*)^\vee=(E^*)^\vee(Q^*)^\vee,
+\]
+and $\deg Q^*=d$, so $\widetilde Q=Q^*$.
+
+Decode $\widetilde Q$ as a polynomial $Q$ of
+degree at most $\deg A$, rejecting if decoding
+fails, and verify $EQ=A$ using
+Lemma~\ref{lem:polynomial-arithmetic}.
+This verification establishes correctness.
+Uniqueness follows from regularity of $E$.
+\end{proof}
+
+
+\begin{proposition}[Polynomiality testing]
+\label{pr:polynomiality-testing}
+Fix polynomials $g_1,\ldots,g_k\in S$.
+Given $A\in P$ and polynomially bounded nonnegative
+integers $m_1,\ldots,m_k$, one can decide in
+\DLOGTIME-uniform $\TC$ whether
+\[
+\frac{A}{g_1^{m_1}\cdots g_k^{m_k}}\in P
+\]
+and compute the quotient whenever it exists.
+\end{proposition}
+
+\begin{proof}
+For $R=\Q$, the assertion follows directly from
+Lemma~\ref{lem:polynomiality-unit}.
+Suppose $R=\Z/p^a$.
+Every primitive polynomial is regular.
+Indeed, if $f$ is primitive and $g\ne0$, write
+$g=p^jh$, where $0\leq j<a$ and $h$ is primitive.
+Since the reductions of $f$ and $h$ modulo $p$
+have nonzero product, $fg\ne0$.
+Thus $P$ embeds into $S^{-1}P$.
+
+Write
+\[
+g_i=g_{i,0}+ph_i,
+\]
+where $g_{i,0}$ consists of the terms of $g_i$
+with unit coefficients.
+Then $g_{i,0}$ has a unit leading coefficient.
+Since $p^a=0$, the negative-binomial expansion
+gives, for $m_i>0$,
+\begin{equation}\label{eq:nilpotentseries}
+g_i^{-m_i}
+=
+\sum_{j=0}^{a-1}
+(-1)^j\binom{m_i+j-1}{j}
+p^jh_i^jg_{i,0}^{-m_i-j}.
+\end{equation}
+
+Consequently, putting $D=\prod_i g_i^{m_i}$,
+we obtain
+\[
+\frac{A}{D}=\frac{A_0}{D_0},
+\qquad
+D_0=\prod_{i:m_i>0}g_{i,0}^{m_i+a-1},
+\]
+where
+\[
+A_0=
+A\prod_{i:m_i>0}
+\left(
+\sum_{j=0}^{a-1}
+(-1)^j\binom{m_i+j-1}{j}
+p^jh_i^jg_{i,0}^{a-1-j}
+\right).
+\]
+Since $a$ and all denominator factors are fixed,
+$A_0$ is computable in uniform $\TC$ by
+Lemma~\ref{lem:polynomial-arithmetic},
+and the exponents in $D_0$ remain polynomially
+bounded.
+All factors of $D_0$ have unit leading coefficients.
+Applying Lemma~\ref{lem:polynomiality-unit}
+to $A_0/D_0$ completes the proof.
+\end{proof}
+
+
+\begin{remark}
+Suppose $R=\Q$, $A\in\Z[u_1,\ldots,u_s]$, and
+$g_1,\ldots,g_k$ have integer coefficients.
+Put
+\[
+C=\prod_{i=1}^k|\operatorname{lc}(g_i)|,
+\]
+where leading coefficients are taken with respect
+to graded lexicographic order.
+
+The reciprocal expansions and quotient-recovery
+procedure can be implemented using coefficients
+in $\Z[1/C]$, with a common denominator of the
+form $C^b$, where $b$ is polynomially bounded
+in the input length.
+In particular, every recovered polynomial quotient
+belongs to $\Z[1/C][u_1,\ldots,u_s]$.
+No reduction of fractions to lowest terms is needed.
+\end{remark}
+
+
+\subsection{Zero testing in a fixed module}
+\label{se:zero}
+
+Let $T=\Z[x_1,\ldots,x_m]$ be an affine
+$\Z$-algebra and let $B$ be a finitely generated
+$T$-module with generators $b_1,\ldots,b_r$.
+The \emph{zero-testing problem} asks whether
+\[
+v=\sum_{j=1}^r f_j(x_1,\ldots,x_m)b_j=0
+\]
+for given polynomials
+$f_j\in\Z[X_1,\ldots,X_m]$.
+
+
+\begin{proposition}\label{pr:zero}
+For fixed $T$ and $B$, the zero-testing problem,
+with the encoding of Section~\ref{sec:encoding},
+belongs to \DLOGTIME-uniform $\TC$.
+\end{proposition}
+
+\begin{proof}
+Form the $T$-algebra
+\[
+\widetilde T=
+T[t_1,\ldots,t_m]/
+(t_i^2-x_it_i+1:1\leq i\leq m).
+\]
+Since the defining polynomials are monic,
+$\widetilde T$ is a free $T$-module with basis
+the square-free monomials in the $t_i$.
+In particular, the natural map
+\[
+B\hookrightarrow\widetilde B
+=B\otimes_T\widetilde T
+\]
+is injective.
+The defining relations give
+\[
+t_i^{-1}=x_i-t_i,
+\qquad
+x_i=t_i+t_i^{-1}.
+\]
+Hence $\widetilde T$ is a quotient of the
+Laurent polynomial ring
+\[
+\Lambda=\Z[t_1^{\pm1},\ldots,t_m^{\pm1}],
+\]
+and $\widetilde B$ is generated over $\Lambda$
+by $\beta_j=b_j\otimes1$.
+
+By Noetherianity of $\Lambda$, the integer torsion
+submodule of $\widetilde B$ is annihilated by
+some fixed positive integer $e$.
+Choose a fixed integer $a\geq2$ coprime to $e$.
+Then the localization map
+\[
+\widetilde B\hookrightarrow\widetilde B[1/a]
+\]
+is injective.
+Consider the metabelian group
+\[
+\Gamma=\widetilde B[1/a]\rtimes\Z^{m+1},
+\]
+where the standard generators $s_1,\ldots,s_m,z$
+of $\Z^{m+1}$ act on $\widetilde B[1/a]$ by
+multiplication by $t_1,\ldots,t_m,a$, respectively,
+using the left-action convention of
+Section~\ref{sec:encoding}.
+Since the $\beta_j$ generate $\widetilde B$
+over $\Lambda$, the group $\Gamma$ is generated
+by their images $g_j$ together with
+$s_1,\ldots,s_m,z$.
+
+Substituting $x_i=t_i+t_i^{-1}$ expresses the
+image of $v$ as a sum of terms
+\[
+c\,t_1^{\nu_1}\cdots t_m^{\nu_m}\beta_j.
+\]
+By Lemma~\ref{lem:polynomial-arithmetic},
+this expansion is computable in uniform $\TC$
+and contains polynomially many terms with
+polynomially bounded exponent magnitudes and
+coefficient bit lengths.
+Write each coefficient in signed base $a$:
+\[
+c=\sum_{h=0}^q c_ha^h,
+\qquad |c_h|<a.
+\]
+The digits are obtained from the base-$a$
+expansion of $|c|$ by attaching the sign of $c$.
+They are computed in parallel by integer division.
+Since $a$ is fixed and the coefficient bit lengths
+are polynomially bounded, so is $q$.
+
+The contribution
+$c_ha^ht_1^{\nu_1}\cdots t_m^{\nu_m}\beta_j$
+is represented in $\Gamma$ by the word
+\[
+s_1^{\nu_1}\cdots s_m^{\nu_m}z^h
+g_j^{c_h}
+z^{-h}s_m^{-\nu_m}\cdots s_1^{-\nu_1}.
+\]
+Each such word has polynomially bounded length,
+and the number of words is polynomially bounded.
+Using fixed polynomial-size blocks with identity
+padding, their concatenation is constructed in
+\DLOGTIME-uniform $\TC$.
+
+By injectivity of
+\[
+B\hookrightarrow\widetilde B
+\hookrightarrow\widetilde B[1/a],
+\]
+the resulting word represents the identity in
+$\Gamma$ if and only if $v=0$ in $B$.
+The assertion follows from
+Theorem~\ref{thm:wordproblem} and closure under
+composition.
+\end{proof}
+
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Extracting coordinates near a fixed submodule}
+\label{sec:envelopes}
+
+We begin the proof of Theorem~\ref{thm:relative}
+by separating coordinate extraction from membership
+testing.
+We construct fixed finitely generated $S$-modules
+containing the image of $K$ and develop uniform
+procedures for extracting coordinates, allowing
+powers of a fixed integer as denominators in
+characteristic zero.
+These procedures never reject elements of $K$;
+the final membership test is reduced to zero
+testing and prime-power divisibility in fixed modules.
+
+Throughout this section, let $S\to R$ be a fixed
+homomorphism of affine $\Z$-algebras, let $A$ be
+a finitely generated $R$-module, and let $K\leq A$
+be a finitely generated $S$-submodule.
+Fix $\Z$-algebra generators $x_1,\ldots,x_n$ of $R$
+and module generators $b_1,\ldots,b_r$ of $A$.
+An input element is represented as
+\[
+a=\sum_{i=1}^r f_i(x_1,\ldots,x_n)b_i,
+\]
+with binary integer coefficients and
+polynomially bounded exponent magnitudes,
+as in Section~\ref{sec:encoding}.
+We denote the input length by $\ell_{\mathrm{in}}$.
+
+
+\subsection{The characteristic-zero case}
+\label{se:chi-0}
+
+Put
+\[
+A_\Q=A\otimes_\Z\Q,
+\qquad
+a_\Q=a\otimes1.
+\]
+
+\begin{lemma}[Coordinate extraction in characteristic zero]
+\label{lem:envelopes-rational}
+There exist an $S_\Q$-module $E'$, an injective
+$S_\Q$-linear homomorphism
+\[
+\iota':A_\Q\hookrightarrow E',
+\]
+a finitely generated $S$-submodule $F\leq E'$
+containing the image of $K$, and a fixed integer
+$e\geq1$ with the following property.
+There is a \DLOGTIME-uniform $\TC$ procedure
+which, given $a\in A$, either rejects or computes
+$N\geq0$ and coefficients $c_1,\ldots,c_h\in S$
+satisfying
+\[
+e^N\iota'(a_\Q)=\sum_{j=1}^h c_jf_j,
+\]
+where $f_1,\ldots,f_h$ are fixed $S$-generators
+of $F$.
+The procedure never rejects when $a_\Q$ belongs
+to the image of the rationalization
+$K_\Q=K\otimes_\Z\Q$ in $A_\Q$.
+The exponent $N$, output degrees, and coefficient
+bit lengths are polynomially bounded in the
+input length.
+\end{lemma}
+
+Note that $F$ is automatically integer-torsion-free.
+
+
+\subsubsection{Primary components and localization}
+
+If $A_\Q=0$, the assertion is immediate.
+Otherwise, choose a primary decomposition
+\[
+0=Q_1\cap\cdots\cap Q_m
+\]
+in the finitely generated $R_\Q$-module $A_\Q$
+and put $A_i=A_\Q/Q_i$.
+The quotient maps induce an embedding
+\[
+\iota:A_\Q\hookrightarrow
+\bigoplus_{i=1}^m A_i.
+\]
+Let $K_i$ denote the image of $K$ in $A_i$.
+For each nonzero component $A_i$, put
+\[
+S_i=S_\Q/\ann_{S_\Q}(A_i),
+\qquad
+R_i=R_\Q/\ann_{R_\Q}(A_i).
+\]
+The induced homomorphism $S_i\to R_i$ is
+injective.
+By the primary property, the nilradical of
+$R_i$ is prime, and every element outside it
+acts injectively on $A_i$.
+Since the nilradical of $S_i$ is the contraction
+of that of $R_i$, the same properties hold
+for $S_i$.
+
+By Noether normalization
+\cite[Lemma~10.115.4]{Stacks}, choose a polynomial
+subalgebra
+\[
+C_i=\Q[u_1,\ldots,u_l]\subseteq S_i
+\]
+such that $S_i$ is module-finite over $C_i$.
+Every nonzero element of $C_i$ acts injectively
+on $A_i$, so localization gives an embedding
+\[
+A_i\hookrightarrow M_i:=A_i\otimes_{C_i}F_i,
+\qquad
+F_i=\Frac(C_i).
+\]
+
+Since $K$ is finitely generated over $S$,
+the module $\widetilde K_i=S_iK_i$ is finitely
+generated over $S_i$, and hence over $C_i$.
+Consequently,
+\[
+V_i=F_i\widetilde K_i\subseteq M_i
+\]
+is finite-dimensional over $F_i$.
+Put
+\[
+\mathcal B_i=R_i\otimes_{C_i}F_i.
+\]
+Since $A_i$ is a finitely generated faithful
+$R_i$-module, localization preserves faithfulness.
+Thus $\mathcal B_i$ is an affine $F_i$-algebra
+acting faithfully on $M_i$.
+Moreover, its nilradical is prime, and every
+element outside the nilradical acts injectively
+on $M_i$.
+
+Applying Noether normalization again, choose
+a polynomial subalgebra
+\[
+D_i=F_i[t_1,\ldots,t_v]\subseteq\mathcal B_i
+\]
+such that $\mathcal B_i$ is module-finite over
+$D_i$.
+Every nonzero element of $D_i$ acts injectively
+on $M_i$, giving an embedding
+\[
+M_i\hookrightarrow W_i:=M_i\otimes_{D_i}L_i,
+\qquad
+L_i=F_i(t_1,\ldots,t_v).
+\]
+Then $W_i$ is finite-dimensional over $L_i$.
+Thus
+\[
+A_i\subseteq M_i\subseteq W_i,
+\qquad
+K_i\subseteq V_i\subseteq M_i.
+\]
+We henceforth work with a single component,
+taking $i=1$.
+
+
+\subsubsection{Computing the image of $a$ in $W_1$}
+
+Write $u=(u_1,\ldots,u_l)$ and
+$t=(t_1,\ldots,t_v)$, and fix an identification
+\[
+W_1=L_1^d,
+\qquad
+L_1=\Q(u,t).
+\]
+Let $M_j\in\Mat_d(L_1)$ represent multiplication
+by $x_j$, and let $\beta_i\in L_1^d$ be the
+image of $b_i$.
+Choose a fixed nonzero polynomial $q\in\Z[u,t]$
+clearing all denominators:
+\[
+M_j=q^{-1}\widehat M_j,
+\qquad
+\beta_i=q^{-1}\widehat\beta_i,
+\]
+where the numerator matrices and vectors have
+integer polynomial entries.
+
+The image $a_1$ of $a$ in $W_1$ is
+\begin{equation}\label{eq:coordinates-W1}
+a_1=\sum_{i=1}^r f_i(M_1,\ldots,M_n)\beta_i.
+\end{equation}
+
+\begin{lemma}\label{lem:coordinates-W1}
+There is a \DLOGTIME-uniform $\TC$ procedure
+which computes $a_1$ in the form
+\[
+a_1=q^{-N}P,
+\qquad P\in\Z[u,t]^d.
+\]
+The exponent $N$, numerator degrees, and
+coefficient bit lengths are polynomially
+bounded in the input length.
+\end{lemma}
+
+\begin{proof}
+Write $f_i=\sum_\nu c_{i,\nu}x^\nu$ and let
+$D$ be the maximum input degree, taking $D=0$
+for the zero input.
+Setting $N=D+1$, we obtain
+\[
+P=\sum_{i,\nu}
+c_{i,\nu}q^{D-|\nu|}
+\widehat M_1^{\nu_1}\cdots
+\widehat M_n^{\nu_n}\widehat\beta_i.
+\]
+The assertion follows from
+Lemmas~\ref{lem:matrix-powers}
+and~\ref{lem:polynomial-arithmetic},
+since the matrices and denominator polynomial
+are fixed and the input exponents are
+polynomially bounded.
+\end{proof}
+
+
+\subsubsection{Evaluation maps}
+\label{se:evaluation-maps}
+
+Fix an $F_1$-basis $v_1,\ldots,v_s$ of $V_1$.
+Enlarging the fixed common denominator $q$
+and adjusting the numerator matrices and
+vectors accordingly, assume that
+\[
+\widehat v_j=qv_j\in\Z[u,t]^d.
+\]
+Then $V_1$ and the image of every input element
+are contained in
+\[
+\mathcal D^d,
+\qquad
+\mathcal D=F_1[t,q^{-1}].
+\]
+
+For every $\tau\in F_1^v$ with $q(\tau)\ne0$,
+evaluation defines an $F_1$-linear map
+\[
+\ev_\tau:\mathcal D^d\longrightarrow F_1^d.
+\]
+Since $F_1$ is infinite, every nonzero element
+of $\mathcal D^d$ has a nonzero evaluation
+at some point avoiding the zero set of $q$.
+Thus the restrictions of these evaluations
+to $V_1$ have trivial common kernel.
+
+By successively choosing evaluations that
+strictly decrease the dimension of the common
+kernel, we obtain fixed points
+$\tau^{(1)},\ldots,\tau^{(\ell)}$,
+with $\ell\leq s$, such that the combined map
+\[
+\Phi_1:V_1\hookrightarrow F_1^{\ell d},
+\qquad
+z\longmapsto
+\bigl(\ev_{\tau^{(k)}}(z)\bigr)_{k=1}^\ell
+\]
+is injective.
+
+
+\subsubsection{Recovering coordinates in $V_1$}
+
+For $s>0$, let $H_1$ be the matrix with columns
+$\Phi_1(v_j)$ and fix a left inverse $J_1$,
+so that $J_1H_1=I_s$.
+
+\begin{lemma}[Recovery of rational coordinates]
+\label{lem:recover-coordinates}
+There exist a fixed nonzero polynomial
+$g\in\Z[u]$ and a \DLOGTIME-uniform $\TC$
+procedure which determines whether $a_1\in V_1$
+and, if so, computes its unique coordinates
+\[
+a_1=\sum_{j=1}^s\alpha_jv_j,
+\qquad
+\alpha_j=g^{-M}P_j,
+\quad P_j\in\Z[u].
+\]
+The exponent $M$, numerator degrees, and
+coefficient bit lengths are polynomially
+bounded in the input length.
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:coordinates-W1}, compute
+$a_1=q^{-N}P$, where $P\in\Z[u,t]^d$.
+If $V_1=0$, take $g=1$, reject when $P\ne0$,
+and return the empty coordinate list otherwise.
+
+Suppose henceforth that $V_1\ne0$ and form
+the evaluated vector
+\[
+y=\bigl(\ev_{\tau^{(k)}}(a_1)\bigr)_{k=1}^\ell
+\]
+and the candidate coordinate vector
+$\alpha=J_1y$.
+
+Choose a fixed nonzero polynomial $g\in\Z[u]$
+such that
+\[
+\tau_j^{(k)}=g^{-1}b_{k,j},
+\qquad
+q(\tau^{(k)})^{-1}=g^{-1}h_k,
+\qquad
+J_1=g^{-1}\widehat J_1,
+\]
+with integer polynomial numerators.
+Writing
+\[
+P(u,t)=\sum_\nu P_\nu(u)t^\nu
+\]
+and putting $D=\deg_t P$, with $D=0$ if $P=0$,
+we obtain
+\[
+\ev_{\tau^{(k)}}(a_1)
+=
+g^{-(N+D)}
+h_k^N
+\sum_\nu
+g^{D-|\nu|}P_\nu(u)
+\prod_{j=1}^v b_{k,j}^{\nu_j}.
+\]
+Thus, with $M=N+D+1$, we can compute
+\[
+\alpha=g^{-M}(P_1,\ldots,P_s)^{\mathsf T},
+\qquad P_j\in\Z[u].
+\]
+
+Since evaluations need not be injective outside
+$V_1$, we verify the identity
+\begin{equation}\label{eq:verifyspan}
+a_1=\sum_{j=1}^s\alpha_jv_j,
+\end{equation}
+or, equivalently,
+$qg^MP=q^N\sum_{j=1}^sP_j\widehat v_j$
+in $\Z[u,t]^d$.
+If $a_1\in V_1$, its actual coordinate vector
+$\alpha'$ satisfies $y=H_1\alpha'$, and hence
+$\alpha=J_1H_1\alpha'=\alpha'$.
+Conversely, successful verification implies
+$a_1\in V_1$.
+
+All computations use polynomial arithmetic
+and powers of fixed polynomials.
+The complexity and output bounds follow from
+Lemma~\ref{lem:polynomial-arithmetic}.
+\end{proof}
+
+
+\subsubsection{Recovering polynomial coordinates}
+
+Choose a fixed nonzero polynomial $d_1\in\Z[u]$
+clearing the coordinate denominators of fixed
+$C_1$-generators of $\widetilde K_1$.
+Put
+\[
+w_j=d_1^{-1}v_j,
+\qquad
+T_1=\bigoplus_{j=1}^s C_1w_j.
+\]
+Then
+\[
+K_1\subseteq\widetilde K_1\subseteq T_1\subseteq V_1.
+\]
+
+\begin{lemma}[Recovery of polynomial coordinates]
+\label{lem:polynomial-coordinates}
+There exist a fixed integer $e_1\geq1$ and a
+\DLOGTIME-uniform $\TC$ procedure which determines
+whether $a_1\in T_1$ and, if so, computes the
+unique polynomials
+\[
+p_j\in\Z[1/e_1][u]
+\qquad(1\leq j\leq s)
+\]
+satisfying
+\begin{equation}\label{eq:p_j}
+a_1=\sum_{j=1}^s p_jw_j.
+\end{equation}
+Their degrees and coefficient bit lengths are
+polynomially bounded in the input length.
+Moreover, there is a fixed polynomial $B$ such
+that, for every successful input of length
+$\ell_{\mathrm{in}}$,
+\[
+e_1^{B(\ell_{\mathrm{in}})}p_j\in\Z[u].
+\]
+\end{lemma}
+
+\begin{proof}
+Apply Lemma~\ref{lem:recover-coordinates},
+rejecting if $a_1\notin V_1$.
+Otherwise, compute its coordinates
+$\alpha_j=g^{-M}P_j$.
+Since $v_j=d_1w_j$, we have
+\[
+a_1\in T_1
+\quad\Longleftrightarrow\quad
+p_j:=\frac{d_1P_j}{g^M}\in\Q[u]
+\quad(1\leq j\leq s).
+\]
+Proposition~\ref{pr:polynomiality-testing}
+tests these conditions and computes the
+quotients in \DLOGTIME-uniform $\TC$.
+
+Put $e_1=|\operatorname{lc}(g)|$, where the
+leading coefficient is taken with respect
+to graded lexicographic order.
+Since the leading coefficient of $g^M$ is
+a unit in $\Z[1/e_1]$, polynomial division
+of $d_1P_j$ by $g^M$ can be performed over
+$\Z[1/e_1]$.
+Whenever the quotient exists over $\Q[u]$,
+the remainder is zero, and hence
+\[
+p_j\in\Z[1/e_1][u].
+\]
+This argument establishes the denominator
+restriction without requiring polynomial
+division as an algorithmic step.
+
+The degree and coefficient bit-length bounds
+follow from Proposition~\ref{pr:polynomiality-testing}.
+Since the reduced coefficient denominators
+are supported on the prime divisors of $e_1$,
+their bit-length bound implies that
+$e_1^{B(\ell_{\mathrm{in}})}p_j\in\Z[u]$
+for some fixed polynomial $B$.
+\end{proof}
+
+
+\subsubsection{Construction of the module $F$}
+
+Apply the preceding construction to every
+primary component.
+If all tests succeed, we obtain
+\[
+a_i=\sum_{j=1}^{s_i}p_{i,j}w_{i,j},
+\qquad
+p_{i,j}\in\Z[1/e_i][u_{i,1},\ldots,u_{i,l_i}].
+\]
+
+Since each $S_i$ is a quotient of $S_\Q$,
+choose a fixed integer $e\geq1$, divisible
+by every $e_i$, and fixed elements $s_{i,k}\in S$
+such that
+\begin{equation}\label{eq:normalization-parameters}
+u_{i,k}=e^{-1}s_{i,k}
+\qquad\text{in }S_i.
+\end{equation}
+
+Write
+\[
+p_{i,j}=\sum_\nu r_{i,j,\nu}u_i^\nu.
+\]
+Let $D$ be the maximum output degree and $B$
+the maximum bit length of the denominators
+in the computed rational representations,
+taking both to be zero if all polynomials
+are zero.
+Every reduced coefficient denominator divides
+the corresponding represented denominator
+and is supported on the prime divisors of $e$.
+Consequently, every reduced coefficient
+denominator divides $e^B$.
+
+Setting $N=B+D$, we therefore have
+\[
+z_{i,j,\nu}:=e^{N-|\nu|}r_{i,j,\nu}\in\Z.
+\]
+Define
+\begin{equation}\label{eq:integral-coordinates}
+c_{i,j}=
+\sum_\nu z_{i,j,\nu}
+\prod_{k=1}^{l_i}s_{i,k}^{\nu_k}\in S.
+\end{equation}
+By \eqref{eq:normalization-parameters},
+\[
+e^Na_i=\sum_j c_{i,j}w_{i,j}.
+\]
+
+If $r_{i,j,\nu}=a/b$ is the computed rational
+representation, then $z_{i,j,\nu}$ is obtained
+by the exact integer division
+\[
+z_{i,j,\nu}=\frac{e^{N-|\nu|}a}{b}.
+\]
+Thus no reduction of fractions to lowest terms
+is required.
+Substituting fixed polynomial representatives
+of the $s_{i,k}$ gives the coefficients $c_{i,j}$
+in uniform $\TC$, with polynomially bounded
+degrees and coefficient bit lengths.
+
+Put
+\[
+E'=\bigoplus_{i=1}^m M_i
+\]
+and let $\iota':A_\Q\hookrightarrow E'$ be the
+composition of the primary embedding and
+the localization maps.
+Let $\widehat w_{i,j}\in E'$ denote the vector
+supported in the $i$-th component with value
+$w_{i,j}$.
+Fix generators $k_1,\ldots,k_h$ of $K$ and put
+\[
+F=
+\sum_{i,j}S\widehat w_{i,j}
++
+\sum_{\nu=1}^h S\iota'((k_\nu)_\Q).
+\]
+Then $F$ is finitely generated,
+integer-torsion-free, and contains the image
+of $K$.
+
+For every successful input,
+\[
+e^N\iota'(a_\Q)
+=\sum_{i,j}c_{i,j}\widehat w_{i,j},
+\]
+giving the required expression in the fixed
+generators of $F$.
+
+If $a_\Q$ belongs to the image of $K_\Q$, then
+$a_i\in\widetilde K_i\subseteq T_i$ for every $i$,
+so no componentwise test rejects.
+Since the number of components is fixed,
+all computations are performed in parallel
+with the required complexity and output bounds.
+This proves Lemma~\ref{lem:envelopes-rational}.
+
+
+\subsection{The bounded-torsion case}
+
+We now establish an analogue of
+Lemma~\ref{lem:envelopes-rational} for modules
+annihilated by a fixed positive integer.
+In this case, coordinates can be recovered
+directly over $S$, without introducing
+integer denominators.
+
+\begin{lemma}[Coordinate extraction in bounded torsion]
+\label{lem:envelopes-torsion}
+Suppose that $cA=0$ for some fixed positive
+integer $c$.
+There exist an $S$-module $C$ with $cC=0$,
+an injective $S$-linear homomorphism
+\[
+\iota:A\hookrightarrow C,
+\]
+and a finitely generated $S$-submodule
+$B\leq C$ containing $\iota(K)$ with the
+following property.
+There is a \DLOGTIME-uniform $\TC$ procedure
+which, given $a\in A$, either rejects or computes
+coefficients $c_1,\ldots,c_h\in S$ satisfying
+\[
+\iota(a)=\sum_{j=1}^h c_jb_j,
+\]
+where $b_1,\ldots,b_h$ are fixed $S$-generators
+of $B$.
+The procedure never rejects when $a\in K$.
+The output degrees and coefficient bit lengths
+are polynomially bounded in the input length.
+\end{lemma}
+
+We follow the characteristic-zero construction,
+replacing rational function fields by Artinian
+principal ideal local rings and vector-space
+bases by cyclic decompositions.
+
+
+\subsubsection{Primary components and localization}
+
+By the Chinese remainder theorem, it suffices
+to consider the case $c=p^a$, where $p$ is a
+fixed prime and $a\geq1$.
+
+If $A=0$, the assertion is immediate.
+Otherwise, choose a primary decomposition
+\[
+0=\bigcap_{i=1}^m Q_i
+\]
+in the finitely generated $R$-module $A$,
+put $A_i=A/Q_i$, and let $K_i$ denote
+the image of $K$ in $A_i$.
+The quotient maps induce an embedding
+\[
+\iota_0:A\hookrightarrow\bigoplus_{i=1}^m A_i.
+\]
+
+Fix a nonzero component $A_1$ and put
+\[
+S_1=S/\ann_S(A_1),
+\qquad
+R_1=R/\ann_R(A_1).
+\]
+The induced homomorphism $S_1\to R_1$ is
+injective.
+Let $p^b$, where $1\leq b\leq a$, be their
+common characteristic.
+
+By the primary property, the nilradical of
+$R_1$ is prime, and every element outside it
+acts injectively on $A_1$.
+Contracting this nilradical to $S_1$ shows
+that the nilradical $\mathfrak n_1$ of $S_1$
+is prime and that every element outside it
+acts injectively on $A_1$.
+Apply Noether normalization to the affine
+$\F_p$-domain $S_1/\mathfrak n_1$ and lift
+the normalization parameters to
+$u_1,\ldots,u_l\in S_1$.
+Then
+\[
+C_1=(\Z/p^b\Z)[u_1,\ldots,u_l]
+\]
+is a polynomial subalgebra of $S_1$.
+Indeed, every nonzero polynomial over
+$\Z/p^b\Z$ has the form $p^jh$, where
+$0\leq j<b$ and $h$ is primitive.
+By algebraic independence modulo $\mathfrak n_1$,
+the element $h(u)$ acts injectively on $A_1$.
+Thus $p^jh(u)=0$ would imply $p^jA_1=0$,
+contrary to the choice of $b$.
+Since integrality lifts across nilpotent ideals
+and $S_1$ is finitely generated over $C_1$,
+the algebra $S_1$ is module-finite over $C_1$.
+
+Let $\Sigma_1$ be the multiplicative set of
+primitive polynomials in $C_1$ and put
+\[
+F_1=\Sigma_1^{-1}C_1.
+\]
+Every nonzero element of $F_1$ is a unit times
+a power of $p$.
+Hence $F_1$ is an Artinian principal ideal
+local ring with maximal ideal $pF_1$ and
+residue field
+\[
+k_1=F_1/pF_1=\F_p(u_1,\ldots,u_l).
+\]
+Since primitive polynomials act injectively
+on $A_1$, localization gives an embedding
+\[
+A_1\hookrightarrow M_1:=A_1\otimes_{C_1}F_1.
+\]
+Since $K$ is finitely generated over $S$,
+the module $\widetilde K_1=S_1K_1$ is finitely
+generated over $S_1$, and hence over $C_1$.
+Consequently,
+\[
+V_1=F_1\widetilde K_1\subseteq M_1
+\]
+is finitely generated over $F_1$.
+Fix a cyclic decomposition
+\[
+V_1=\bigoplus_{j=1}^s F_1v_j,
+\qquad
+\ann_{F_1}(v_j)=p^{b_j}F_1,
+\quad 1\leq b_j\leq b.
+\]
+
+Reduction modulo $p^r$ commutes with localization,
+and primitive polynomials are regular over
+$\Z/p^r\Z$ for $1\leq r\leq b$.
+Consequently,
+\begin{equation}\label{eq:primitive-localization-contraction}
+p^rF_1\cap C_1=p^rC_1
+\qquad(0\leq r\leq b).
+\end{equation}
+
+For the second normalization, put
+\[
+\mathcal B_1=\Sigma_1^{-1}R_1.
+\]
+This is an affine $F_1$-algebra acting faithfully
+on $M_1$, with prime nilradical $\mathfrak m_1$.
+Elements outside $\mathfrak m_1$ act injectively
+on $M_1$.
+
+Apply Noether normalization to the affine
+$k_1$-domain $\mathcal B_1/\mathfrak m_1$
+and lift the normalization parameters to
+$t_1,\ldots,t_v\in\mathcal B_1$.
+As in the first normalization, algebraic
+independence modulo $\mathfrak m_1$ implies
+that every primitive polynomial over $F_1$
+acts injectively on $M_1$.
+Since $A_1$ embeds into $M_1$, the latter
+has exact additive exponent $p^b$.
+The same argument as above therefore shows that
+\[
+D_1=F_1[t_1,\ldots,t_v]
+\]
+is a polynomial subalgebra of $\mathcal B_1$.
+By lifting integrality across the nilpotent
+ideal $\mathfrak m_1$, and since $\mathcal B_1$
+is finitely generated over $D_1$, we conclude
+that $\mathcal B_1$ is module-finite over $D_1$.
+
+Let $\Sigma_2$ be the multiplicative set of
+primitive polynomials in $D_1$ and put
+\[
+L_1=\Sigma_2^{-1}D_1,
+\qquad
+W_1=M_1\otimes_{D_1}L_1.
+\]
+Then $L_1$ is an Artinian principal ideal
+local ring of characteristic $p^b$, with
+residue field $\F_p(u,t)$.
+We obtain embeddings
+\[
+A_1\subseteq M_1\subseteq W_1,
+\qquad
+K_1\subseteq V_1\subseteq M_1.
+\]
+Since $W_1$ is finitely generated over $L_1$,
+fix a cyclic decomposition
+\[
+W_1\simeq\bigoplus_{k=1}^d L_1/(p^{a_k}),
+\qquad 1\leq a_k\leq b.
+\]
+
+Writing
+\[
+\Lambda=(\Z/p^b\Z)[u,t],
+\]
+we observe that $L_1$ is also the localization
+of $\Lambda$ at its primitive polynomials.
+Indeed, clearing denominators in $F_1[t]$
+reduces the second localization to inversion
+of primitive polynomials in $\Lambda$.
+
+
+\subsubsection{Computing the image of $a$ in $W_1$}
+
+Let
+\[
+\pi:L_1^d\twoheadrightarrow W_1
+\]
+be the natural projection.
+By freeness of $L_1^d$, lift multiplication
+by $x_j$ to a matrix $M_j\in\Mat_d(L_1)$
+satisfying
+\begin{equation}\label{eq:lifted-action-torsion}
+\pi M_j=\varphi_j\pi,
+\end{equation}
+where $\varphi_j$ is multiplication by $x_j$
+on $W_1$.
+Similarly, choose lifts $\beta_i\in L_1^d$
+of the images of $b_i$.
+Choose a fixed primitive polynomial
+$q\in\Lambda$ clearing all denominators:
+\[
+M_j=q^{-1}\widehat M_j,
+\qquad
+\beta_i=q^{-1}\widehat\beta_i,
+\]
+with numerator matrices and vectors over
+$\Lambda$.
+The image of $a$ in $W_1$ is
+\begin{equation}\label{eq:coordinates-W1-torsion}
+a_1=\pi\left(
+\sum_{i=1}^r f_i(M_1,\ldots,M_n)\beta_i
+\right),
+\end{equation}
+where monomials are evaluated in a fixed order,
+since the lifted matrices need not commute.
+
+\begin{lemma}\label{lem:coordinates-W1-torsion}
+There is a \DLOGTIME-uniform $\TC$ procedure
+which computes $a_1$ in the form
+\[
+a_1=q^{-N}(P_1,\ldots,P_d),
+\qquad
+P_k\in(\Z/p^{a_k}\Z)[u,t].
+\]
+The exponent $N$ and numerator degrees
+are polynomially bounded in the input length.
+\end{lemma}
+
+\begin{proof}
+As in Lemma~\ref{lem:coordinates-W1}, compute
+the common numerator using powers of fixed
+matrices and polynomial arithmetic.
+Reducing the $k$-th coordinate modulo $p^{a_k}$
+gives the required representation.
+The assertion follows from
+Lemmas~\ref{lem:matrix-powers}
+and~\ref{lem:polynomial-arithmetic}.
+\end{proof}
+
+
+\subsubsection{Evaluation maps}
+
+Multiplication by $p^{b-a_k}$ embeds
+$L_1/(p^{a_k})$ into $L_1$, giving an injective
+$L_1$-linear homomorphism
+\[
+\jmath:W_1\hookrightarrow L_1^d,
+\qquad
+(z_k)_k\longmapsto(p^{b-a_k}z_k)_k.
+\]
+
+Enlarging the fixed primitive denominator $q$
+and adjusting the numerator matrices and
+vectors accordingly, assume that
+\[
+\widehat v_j=q\jmath(v_j)\in\Lambda^d.
+\]
+Then $\jmath(V_1)$ and the image under $\jmath$
+of every input element are contained in
+\[
+\mathcal D^d,
+\qquad
+\mathcal D=F_1[t,q^{-1}].
+\]
+
+To separate $V_1$ by evaluations, it suffices
+to separate its socle
+\[
+V_1[p]=\Set{z\in V_1}{pz=0},
+\]
+since every nonzero submodule of $V_1$ meets
+the socle nontrivially.
+
+By flatness, polynomial extension and
+localization preserve the identities
+\[
+\ann_{\mathcal D}(p)=p^{b-1}\mathcal D,
+\qquad
+\ann_{\mathcal D}(p^{b-1})=p\mathcal D.
+\]
+Thus multiplication by $p^{b-1}$ induces an
+isomorphism
+$\mathcal D/p\mathcal D
+\simeq p^{b-1}\mathcal D$,
+where
+\[
+\mathcal D/p\mathcal D
+=k_1[t,\overline q^{-1}].
+\]
+Together with $\jmath$, this gives an injective
+$k_1$-linear map
+\[
+\rho:V_1[p]\hookrightarrow
+k_1[t,\overline q^{-1}]^d.
+\]
+As in the characteristic-zero case, evaluations
+at points avoiding the zeros of $\overline q$
+separate $\rho(V_1[p])$ over any infinite
+extension of $k_1$.
+By finite dimensionality, finitely many such
+evaluations suffice.
+
+If $k_1$ is infinite, take $k_1'=k_1$.
+Otherwise, choose the evaluation points over
+an algebraic closure of $k_1$ and let $k_1'$
+be a finite extension containing all their
+coordinates.
+
+If $k_1'=k_1$, take $F_1'=F_1$.
+Otherwise, $k_1'/k_1$ is an extension of
+finite fields and hence is simple.
+Choose a monic irreducible polynomial
+$\overline f\in k_1[X]$ defining this extension
+and a monic lift $f\in F_1[X]$.
+Put
+\[
+F_1'=F_1[X]/(f).
+\]
+Then $F_1'$ is a finite free $F_1$-algebra.
+Since $pF_1'$ is nilpotent and
+$F_1'/pF_1'\simeq k_1'$,
+the algebra $F_1'$ is local with maximal
+ideal $pF_1'$.
+Lift the chosen evaluation points to
+\[
+\tau^{(1)},\ldots,\tau^{(\ell)}\in(F_1')^v.
+\]
+Since each $q(\tau^{(r)})$ is a unit, evaluation
+defines an $F_1$-algebra homomorphism
+\[
+\ev_{\tau^{(r)}}:\mathcal D\longrightarrow F_1'.
+\]
+
+By freeness of $F_1'$ over $F_1$, multiplication
+by $p^{b-1}$ identifies $k_1'$ with
+$p^{b-1}F_1'$.
+Under this identification, the combined
+evaluation map on $\jmath(V_1[p])$ agrees
+with the residue-field evaluations.
+It is therefore injective on $V_1[p]$,
+and hence on $V_1$.
+
+Expanding in a fixed $F_1$-basis of $F_1'$,
+where $h=[k_1':k_1]$, gives an injective
+$F_1$-linear homomorphism
+\begin{equation}\label{eq:evaluation-map-torsion}
+\Phi_1:V_1\hookrightarrow F_1^{h\ell d}.
+\end{equation}
+The same evaluation formula extends to
+$\mathcal D^d$ and can therefore be applied
+to $\jmath(a_1)$ for every input element.
+
+
+\subsubsection{Recovering coordinates in $V_1$}
+
+For $s>0$, put $m_0=h\ell d$ and let
+$H_1\in\Mat_{m_0\times s}(F_1)$ be the matrix
+with columns $\Phi_1(v_j)$.
+By injectivity of $\Phi_1$ and the cyclic
+decomposition of $V_1$,
+\begin{equation}\label{eq:kernel-H1-torsion}
+\ker H_1=\bigoplus_{j=1}^s p^{b_j}F_1.
+\end{equation}
+
+Fix a Smith normal form
+\[
+UH_1Z=\Delta,
+\qquad
+U\in\GL_{m_0}(F_1),\quad
+Z\in\GL_s(F_1),
+\]
+where the nonzero diagonal entries of $\Delta$
+are $p^{r_1},\ldots,p^{r_\kappa}$,
+with $0\leq r_j<b$.
+
+\begin{lemma}[Recovery of cyclic coordinates]
+\label{lem:recover-coordinates-torsion}
+There exist a fixed primitive polynomial
+$g\in C_1$ and a \DLOGTIME-uniform $\TC$
+procedure which determines whether $a_1\in V_1$
+and, if so, computes its unique cyclic coordinates
+$\alpha_j\in F_1/(p^{b_j})$, represented in the form
+\[
+a_1=\sum_{j=1}^s\alpha_jv_j,
+\qquad
+\alpha_j=g^{-M}P_j,
+\]
+where
+\[
+P_j\in(\Z/p^{b_j}\Z)[u].
+\]
+The exponent $M$ and numerator degrees are
+polynomially bounded in the input length.
+\end{lemma}
+
+\begin{proof}
+If $V_1=0$, take $g=1$ and use
+Lemma~\ref{lem:coordinates-W1-torsion}
+to test whether $a_1=0$, rejecting if it is
+nonzero and returning the empty coordinate
+list otherwise.
+
+Suppose henceforth that $V_1\ne0$ and compute
+\[
+\jmath(a_1)=q^{-N}Q,
+\qquad Q\in\Lambda^d,
+\]
+and form the evaluated vector
+\[
+y=\bigl(
+\ev_{\tau^{(r)}}(\jmath(a_1))
+\bigr)_{r=1}^\ell
+\in F_1^{m_0},
+\]
+using the fixed basis of $F_1'$ over $F_1$.
+Let $T_{r,k}$ and $J_r$ represent multiplication
+by $\tau_k^{(r)}$ and $q(\tau^{(r)})^{-1}$,
+respectively, and let $\epsilon$ represent
+the identity element of $F_1'$.
+
+Choose a fixed primitive polynomial $g\in C_1$
+clearing all denominators:
+\[
+T_{r,k}=g^{-1}\widehat T_{r,k},
+\quad
+J_r=g^{-1}\widehat J_r,
+\quad
+\epsilon=g^{-1}\widehat\epsilon,
+\]
+and
+\[
+U=g^{-1}\widehat U,
+\qquad
+Z=g^{-1}\widehat Z.
+\]
+
+Put $D=\deg_t Q$, taking $D=0$ if $Q=0$.
+For an entry
+\[
+Q_k(u,t)=\sum_\nu c_{k,\nu}(u)t^\nu,
+\]
+the corresponding evaluated coordinate vector
+is
+\[
+g^{-(N+D+1)}
+\sum_\nu g^{D-|\nu|}c_{k,\nu}(u)
+\widehat J_r^N
+\widehat T_{r,1}^{\nu_1}\cdots
+\widehat T_{r,v}^{\nu_v}\widehat\epsilon.
+\]
+Thus we compute
+\[
+y=g^{-M_0}Y,
+\qquad
+M_0=N+D+1,
+\quad Y\in C_1^{m_0}.
+\]
+
+The equation $H_1\alpha=y$ is equivalent to
+\[
+\Delta\beta=Uy,
+\qquad
+\alpha=Z\beta.
+\]
+Writing
+\[
+Uy=g^{-(M_0+1)}Y',
+\qquad Y'=\widehat UY,
+\]
+we see from
+\eqref{eq:primitive-localization-contraction}
+that this system is solvable if and only if
+\[
+Y'_j\in p^{r_j}C_1
+\quad(1\leq j\leq\kappa),
+\qquad
+Y'_j=0
+\quad(\kappa<j\leq m_0).
+\]
+
+Test these conditions coefficientwise, rejecting
+if any fails.
+Otherwise, compute $Q'_j\in C_1$ satisfying
+$p^{r_j}Q'_j=Y'_j$ by dividing canonical
+coefficient representatives by $p^{r_j}$,
+and set $Q'_j=0$ for $\kappa<j\leq s$.
+This gives a solution
+\[
+\beta=g^{-(M_0+1)}Q',
+\qquad
+\alpha=Z\beta=g^{-M}\widetilde P,
+\]
+where $M=M_0+2$ and $\widetilde P=\widehat ZQ'$.
+By \eqref{eq:kernel-H1-torsion}, all solutions
+determine the same cyclic coordinates.
+As in the characteristic-zero case, verify
+\begin{equation}\label{eq:verifyspan-torsion}
+a_1=\sum_{j=1}^s\alpha_jv_j
+\end{equation}
+in $W_1$.
+By injectivity of $\jmath$ and regularity
+of the denominators, this is equivalent to
+\begin{equation}\label{eq:verify-polynomial-torsion}
+qg^MQ=q^N\sum_{j=1}^s\widetilde P_j\widehat v_j
+\end{equation}
+in $\Lambda^d$.
+If verification fails, reject.
+Otherwise, reduce $\widetilde P_j$ modulo
+$p^{b_j}$ to obtain $P_j$.
+
+If $a_1\in V_1$, its actual coordinates solve
+the evaluated system, and
+\eqref{eq:kernel-H1-torsion} ensures that the
+computed solution represents the same element
+of $V_1$.
+Conversely, successful verification implies
+$a_1\in V_1$.
+
+All computations use powers of fixed matrices
+and polynomials, polynomial arithmetic, and
+coefficientwise division by fixed powers of $p$.
+The complexity and output bounds follow from
+Lemmas~\ref{lem:matrix-powers}
+and~\ref{lem:polynomial-arithmetic}.
+\end{proof}
+
+
+\subsubsection{Recovering polynomial coordinates}
+
+Choose a fixed primitive polynomial $d_1\in C_1$
+clearing the cyclic coordinate denominators of
+fixed $C_1$-generators of $\widetilde K_1$.
+Put
+\[
+w_j=d_1^{-1}v_j,
+\qquad
+T_1=\bigoplus_{j=1}^s C_1w_j.
+\]
+By \eqref{eq:primitive-localization-contraction},
+\[
+T_1\simeq\bigoplus_{j=1}^s C_1/(p^{b_j}),
+\qquad
+K_1\subseteq\widetilde K_1\subseteq T_1\subseteq V_1.
+\]
+
+\begin{lemma}[Recovery of polynomial cyclic coordinates]
+\label{lem:polynomial-coordinates-torsion}
+There is a \DLOGTIME-uniform $\TC$ procedure
+which determines whether $a_1\in T_1$ and,
+if so, computes the unique polynomial cyclic
+coordinates
+\[
+p_j\in(\Z/p^{b_j}\Z)[u]
+\qquad(1\leq j\leq s)
+\]
+satisfying
+\begin{equation}\label{eq:polynomial-coordinates-torsion}
+a_1=\sum_{j=1}^s p_jw_j.
+\end{equation}
+The output degrees are polynomially bounded
+in the input length.
+\end{lemma}
+
+\begin{proof}
+Apply Lemma~\ref{lem:recover-coordinates-torsion},
+rejecting if $a_1\notin V_1$.
+Otherwise, compute its cyclic coordinates
+$\alpha_j=g^{-M}P_j$.
+Since $v_j=d_1w_j$, we have
+\[
+a_1\in T_1
+\quad\Longleftrightarrow\quad
+p_j:=\frac{d_1P_j}{g^M}\in C_1/(p^{b_j})
+\quad(1\leq j\leq s).
+\]
+Proposition~\ref{pr:polynomiality-testing},
+applied over $\Z/p^{b_j}\Z$, tests these
+conditions and computes the polynomial
+quotients.
+Uniqueness follows from regularity of primitive
+polynomials.
+The complexity and degree bounds follow from
+the cited results.
+\end{proof}
+
+
+\subsubsection{Construction of the module $B$}
+
+Apply the preceding construction to every
+primary component.
+If all tests succeed, we obtain
+\[
+a_i=\sum_{j=1}^{s_i}p_{i,j}w_{i,j},
+\qquad
+p_{i,j}\in
+(\Z/p^{b_{i,j}}\Z)[u_{i,1},\ldots,u_{i,l_i}].
+\]
+Choose fixed elements $s_{i,k}\in S$ lifting
+the normalization parameters $u_{i,k}\in S_i$.
+Writing
+\[
+p_{i,j}=\sum_\nu r_{i,j,\nu}u_i^\nu,
+\]
+define
+\begin{equation}\label{eq:integral-coordinates-torsion}
+c_{i,j}=
+\sum_\nu\widetilde r_{i,j,\nu}
+\prod_{k=1}^{l_i}s_{i,k}^{\nu_k}\in S,
+\end{equation}
+where $\widetilde r_{i,j,\nu}$ are the canonical
+integer representatives of the coefficients.
+Since $p^{b_{i,j}}w_{i,j}=0$, we obtain
+\begin{equation}\label{eq:S-coordinates-torsion}
+a_i=\sum_j c_{i,j}w_{i,j}.
+\end{equation}
+Substituting fixed polynomial representatives
+of the $s_{i,k}$ computes the coefficients
+$c_{i,j}$ in uniform $\TC$, with polynomially
+bounded degrees and coefficient bit lengths.
+
+Put
+\[
+C=\bigoplus_{i=1}^m M_i
+\]
+and let $\iota:A\hookrightarrow C$ be the
+composition of the primary embedding and
+the localization maps.
+Then $p^aC=0$.
+
+Let $\widehat w_{i,j}\in C$ denote the vector
+supported in the $i$-th component with value
+$w_{i,j}$, and put
+\[
+B=\sum_{i,j}S\widehat w_{i,j}\subseteq C.
+\]
+Since $K_i\subseteq T_i$ and the normalization
+parameters lift to $S$, we have
+$\iota(K)\subseteq B$.
+For every successful input,
+\[
+\iota(a)=\sum_{i,j}c_{i,j}\widehat w_{i,j},
+\]
+giving the required expression in the fixed
+generators of $B$.
+If $a\in K$, then $a_i\in K_i\subseteq T_i$
+for every $i$, so no componentwise test rejects.
+This proves the prime-power case.
+For general
+\[
+c=\prod_{\lambda=1}^q p_\lambda^{a_\lambda},
+\]
+let $e_\lambda$ be fixed integer representatives
+of the Chinese remainder idempotents and put
+\[
+A^{(\lambda)}=e_\lambda A,
+\qquad
+K^{(\lambda)}=e_\lambda K.
+\]
+Apply the prime-power construction to each pair
+$(A^{(\lambda)},K^{(\lambda)})$, using the
+fixed $R$-generators $e_\lambda b_i$ of
+$A^{(\lambda)}$.
+The input $e_\lambda a$ is then represented
+by the same coefficient polynomials as $a$.
+We obtain
+\[
+\iota_\lambda:A^{(\lambda)}
+\hookrightarrow C^{(\lambda)},
+\qquad
+B^{(\lambda)}\leq C^{(\lambda)}.
+\]
+Taking
+\[
+C=\bigoplus_\lambda C^{(\lambda)},
+\qquad
+B=\bigoplus_\lambda B^{(\lambda)},
+\qquad
+\iota(a)=
+\bigl(\iota_\lambda(e_\lambda a)\bigr)_\lambda
+\]
+gives the required modules and embedding.
+Since the projections and the number of prime
+divisors of $c$ are fixed, the componentwise
+procedures can be performed in parallel,
+preserving all complexity and output bounds.
+The case $c=1$ is trivial.
+This proves Lemma~\ref{lem:envelopes-torsion}.
+
+\medskip
+
+All primary decompositions, normalization
+parameters, cyclic decompositions, evaluation
+points, and auxiliary matrices used in this
+section depend only on the fixed data
+$(S,R,A,K)$.
+The input-dependent computations consist of
+a fixed number of compositions of
+\DLOGTIME-uniform $\TC$ transductions.
+In particular, no input-dependent primary
+decomposition, normalization, or Smith normal
+form is required.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Variable prime-power divisibility in a fixed module}
+\label{sec:divisibility}
+
+To recover the integral information lost in the
+coordinate extraction procedures of
+Section~\ref{sec:envelopes}, we need to test
+divisibility by a variable prime power in a fixed
+finitely generated module.
+Unlike divisibility in a free module over an integer
+polynomial ring, this cannot generally be tested
+coefficientwise in the given representation.
+The main idea is to compute a candidate root in
+a fixed larger module and then use
+Proposition~\ref{pr:zero} to test whether it belongs
+to the original module.
+
+\begin{theorem}\label{thm:divisibility}
+Let $S$ be a fixed affine $\Z$-algebra, let $M$ be
+a fixed finitely generated $S$-module, and let $p$
+be a fixed prime.
+Given a polynomial expression for $g\in M$ as in
+Section~\ref{sec:encoding} and a unary integer
+$r\geq0$, one can decide whether $g\in p^rM$
+in \DLOGTIME-uniform $\TC$.
+\end{theorem}
+
+\begin{proof}
+Fix $\Z$-algebra generators $x_1,\ldots,x_k$ of $S$
+and $S$-module generators $\gamma_1,\ldots,\gamma_h$
+of $M$.
+Write the input element as
+\[
+g=\sum_{\lambda=1}^h f_\lambda(x)\gamma_\lambda,
+\qquad
+f_\lambda(X)=\sum_\alpha c_{\lambda,\alpha}X^\alpha,
+\]
+where $X=(X_1,\ldots,X_k)$,
+$x=(x_1,\ldots,x_k)$, and $\alpha\in\NN^k$.
+The cases $r=0$ and $M=0$ are immediate.
+
+\medskip\noindent
+\textit{Reduction to the $p$-torsion-free case.}
+Let $T=\Tor_p M$ be the submodule of elements
+annihilated by some power of $p$.
+By Noetherianity, $p^cT=0$ for some fixed $c\geq0$.
+Since $p^cx\in T$ implies $x\in T$, we have
+$T\cap p^cM=0$.
+Consequently, for $r\geq c$,
+\begin{equation}\label{eq:torsionremove}
+g\in p^rM
+\quad\Longleftrightarrow\quad
+g\in p^cM
+\ \text{and}\
+\overline g\in p^r(M/T),
+\end{equation}
+where $\overline g$ denotes the image of $g$
+in $M/T$.
+Indeed, if $\overline g=p^r\overline x$ and
+$g\in p^cM$, then
+$g-p^rx\in T\cap p^cM=0$.
+
+For $r<c$, divisibility is a zero test in one
+of finitely many fixed quotients $M/p^rM$.
+For $r\geq c$, the first condition in
+\eqref{eq:torsionremove} is a zero test in
+$M/p^cM$, while the second is a divisibility
+test in the $p$-torsion-free module $M/T$.
+The input polynomials remain unchanged when
+passing to these quotients, with the generators
+replaced by their images.
+Thus Proposition~\ref{pr:zero} reduces the problem
+to the case where multiplication by $p$ is
+injective on $M$.
+
+\medskip\noindent
+\textit{Passage to primary components.}
+Choose a minimal primary decomposition
+$0=Q_1\cap\cdots\cap Q_a$ in $M$ and put
+$M_i=M/Q_i$, giving an embedding
+\[
+\iota_0:M\hookrightarrow\bigoplus_{i=1}^a M_i.
+\]
+Put $P_i=\sqrt{\ann_S(M_i)}$ and
+$S_i=S/\ann_S(M_i)$.
+Since the $P_i$ are associated primes of $M$
+and multiplication by $p$ is injective on $M$,
+we have $p\notin P_i$.
+The nilradical
+$\mathfrak p_i=P_i/\ann_S(M_i)$ of $S_i$
+is prime, and every element outside it
+acts injectively on $M_i$.
+
+Let $g_i$ denote the image of $g$ in $M_i$.
+We retain the notation $x_j$ and $\gamma_\lambda$
+for the images of the algebra and module generators
+in $S_i$ and $M_i$, respectively.
+For each component, we construct a fixed finitely
+generated $S_i$-module $C_i\supseteq M_i$ on which
+$p$ acts injectively, and a uniform procedure
+which either rejects or computes a polynomial
+expression for $h_i\in C_i$ satisfying
+$p^rh_i=g_i$.
+The procedure never rejects if $g_i\in p^rM_i$.
+Whether these componentwise roots arise from
+a common root in $M$ will be tested at the end.
+
+If $P_i+pS=S$, then $p$ is invertible modulo
+the nilpotent ideal $\mathfrak p_i$, and hence
+in $S_i$.
+Take $C_i=M_i$ and $h_i=p^{-r}g_i$.
+The computation uses a power of a fixed
+polynomial representative of $p^{-1}$ in $S_i$.
+
+\medskip\noindent
+\textit{A finite algebra near the fiber modulo $p$.}
+Suppose $P_i+pS\ne S$.
+Our objective is to recover coordinates in a
+finite-rank free module over an integer polynomial
+ring, where divisibility can be tested coefficientwise.
+Since rationalization would destroy the divisibility
+information, we first apply Noether normalization
+modulo $p$ and then lift the resulting finite algebra
+to characteristic zero.
+
+Apply Noether normalization to the affine
+$\F_p$-algebra $S/(P_i+pS)$ and lift the
+normalization parameters to
+$u_1,\ldots,u_l\in S_i$.
+The polynomial algebra
+$P=\Z[u_1,\ldots,u_l]$ embeds into $S_i$,
+and every nonzero element of $P$ acts
+injectively on $M_i$.
+Indeed, write a nonzero integer polynomial as
+$p^jf$, where $f$ is nonzero modulo $p$.
+Algebraic independence of the normalization
+parameters modulo $P_i+pS$ implies
+$f(u)\notin\mathfrak p_i$, so both $f(u)$
+and $p$ act injectively on $M_i$.
+In particular, $M_i$ is torsion-free over $P$.
+
+By normalization, $S/(P_i+pS)$ is module-finite
+over $P/pP$.
+Since the kernel of
+$S_i/pS_i\twoheadrightarrow S/(P_i+pS)$
+is nilpotent, lifting integrality across
+nilpotent ideals shows that $S_i/pS_i$
+is module-finite over $P/pP$.
+The algebra $S_i$ itself need not be finite over $P$.
+However, the finite-neighborhood form of Zariski's
+main theorem allows us to obtain a finite algebra
+after localizing at a suitable element congruent
+to $1$ modulo $p$.
+
+Apply \cite[Lemma~15.11.5]{Stacks}
+with base ring $P$, target algebra $S_i$,
+and ideal $pP$.
+Since $S_i/pS_i$ is finite over $P/pP$,
+the theorem supplies an element $b$ in the integral
+closure $B'$ of $P$ in $S_i$ satisfying
+\[
+B'_b=(S_i)_b,\qquad
+b\in1+pS_i,\qquad b^2-b\in pB',
+\]
+where a subscript $b$ denotes localization
+at the powers of $b$.
+The last two conditions follow from the idempotent
+provided by the theorem in $B'/pB'$,
+whose image in $S_i/pS_i$ is $1$.
+
+Choose $d\in B'$ such that $b^2-b=pd$
+and representations $x_j=a_j/b^{m_j}$,
+where $a_j\in B'$ and $m_j\geq0$.
+Then the algebra
+\[
+B=P[b,d,a_1,\ldots,a_k]\subseteq S_i
+\]
+is module-finite over $P$, since its generators
+are integral over $P$, and satisfies
+\begin{equation}\label{eq:finitepatch}
+B_b=(S_i)_b,\qquad
+b=1+ps\quad(s\in S_i),\qquad
+b^2-b\in pB.
+\end{equation}
+The first equality follows because $B_b$
+contains every algebra generator $x_j$.
+Put
+\[
+N=\sum_{\lambda=1}^h B\gamma_\lambda\subseteq M_i,
+\qquad
+F=\Frac(P),\qquad V_i=M_i\otimes_P F.
+\]
+Then $N$ is a finitely generated torsion-free
+$P$-module and $N_b=(M_i)_b$.
+Since $M_i$ is torsion-free over $P$,
+we identify it with its image in $V_i$,
+on which the action of $S_i$ extends naturally.
+
+Since $b=1+ps$ and $P_i+pS\ne S$,
+we have $b\notin\mathfrak p_i$.
+Thus multiplication by $b$ is injective on $M_i$
+and hence invertible on the finite-dimensional
+$F$-vector space $N\otimes_P F$.
+It follows that
+\[
+N\otimes_P F
+\subseteq V_i
+\subseteq (V_i)_b
+=(N\otimes_P F)_b
+=N\otimes_P F.
+\]
+Hence $V_i=N\otimes_P F$ is finite-dimensional.
+Clearing the coordinate denominators of fixed
+$P$-generators of $N$ in an $F$-basis of $V_i$,
+choose an identification $V_i=F^t$ with
+$N\subseteq P^t$, and denote the resulting
+embedding by $j:N\hookrightarrow P^t$.
+
+Let $e_1,\ldots,e_t$ be the standard basis
+of $F^t$ and put
+\begin{equation}\label{eq:divisibility-envelope}
+C_i=M_i+\sum_{j=1}^t S_i e_j\subseteq V_i.
+\end{equation}
+Then $C_i$ is a fixed finitely generated
+$S_i$-module containing both $M_i$ and $P^t$,
+and multiplication by $p$ is injective on $C_i$.
+The inclusion $N\subseteq P^t$ allows us to
+compute candidate roots by coefficientwise division.
+
+\medskip\noindent
+\textit{Root extraction.}
+Let $D$ be the maximum total degree of the
+input polynomials, taking $D=0$ for zero input,
+and put
+\[
+m=D\max\{0,m_1,\ldots,m_k\}.
+\]
+Using the fixed representations
+$x_j=a_j/b^{m_j}$, we obtain
+\[
+g_i=n/b^m,\qquad n\in N,
+\]
+where $n=b^mg_i$ is computed using
+\[
+b^mx^\alpha
+=
+b^{m-\sum_jm_j\alpha_j}
+\prod_{j=1}^k a_j^{\alpha_j}.
+\]
+All exponents on the right-hand side
+are nonnegative.
+
+Since localization at $b$ may introduce
+divisibility not present in $N$, we cannot
+simply test whether $n\in p^rN$.
+Instead, we construct an element $n_r\in N$
+which is congruent to $g_i$ modulo $p^rM_i$
+and whose divisibility can be tested before
+localization.
+
+For $R\geq1$, define
+\begin{equation}\label{eq:selector}
+Q_R(X)=
+\sum_{\nu=R}^{2R-1}
+\binom{2R-1}{\nu}
+X^\nu(1-X)^{2R-1-\nu}.
+\end{equation}
+By the binomial theorem,
+\[
+X^R\mid Q_R(X),
+\qquad
+(1-X)^R\mid1-Q_R(X).
+\]
+Set $R=r+m$ and put
+\begin{equation}\label{eq:rootnumerator}
+n_r=Q_R(b)g_i
+=\frac{Q_R(b)}{b^m}n\in N.
+\end{equation}
+The last inclusion follows from $X^m\mid Q_R(X)$.
+Moreover, since $1-b=-ps$, we have
+$1-Q_R(b)\in p^RS_i$, and hence
+$g_i-n_r\in p^rM_i$.
+
+The choice $R=r+m$ ensures that after cancellation
+of the denominator $b^m$, an additional factor
+$b^r$ remains.
+This factor controls the effect of localization.
+
+We claim that
+\begin{equation}\label{eq:patchdiv}
+g_i\in p^rN_b
+\quad\Longleftrightarrow\quad
+n_r\in p^rN.
+\end{equation}
+Since $b(1-b)\in pB$, multiplication by
+$b^r(1-b)^r$ annihilates $N/p^rN$.
+On its $b$-power torsion submodule
+\[
+T_b=\Set{\overline x\in N/p^rN}
+{b^j\overline x=0\text{ for some }j\geq0},
+\]
+multiplication by $1-b$ is invertible, with
+inverse given elementwise by a finite geometric sum.
+Consequently, $b^rT_b=0$.
+
+If $g_i\in p^rN_b$, the class of $n$
+in $N/p^rN$ belongs to $T_b$, since $T_b$
+is the kernel of localization at $b$.
+As $X^r$ divides $Q_R(X)/X^m$,
+it follows that $n_r\in p^rN$.
+Conversely, if $n_r\in p^rN$, then
+$g_i=n_r+(1-Q_R(b))g_i\in p^rN_b$,
+since $1-Q_R(b)\in p^rS_i$ and
+$N_b=(M_i)_b$.
+This proves \eqref{eq:patchdiv}.
+
+In particular, $g_i\in p^rM_i$ implies
+$j(n_r)\in p^rP^t$.
+Test this condition coefficientwise,
+rejecting if any coefficient of $j(n_r)$
+is not divisible by $p^r$.
+Otherwise, compute
+\[
+v_i=\frac{j(n_r)}{p^r}\in P^t.
+\]
+Under the identification $V_i=F^t$,
+this gives $p^rv_i=n_r$.
+The vector $v_i$ belongs to $C_i$ but need not
+belong to $N$.
+
+To correct this root, use $1-b=-ps$ and
+the binomial theorem to obtain
+\begin{align}
+\delta_i
+&=\frac{1-Q_R(b)}{p^r}g_i
+\label{eq:rootcorrection}\\
+&=
+\sum_{\nu=0}^{R-1}
+\binom{2R-1}{\nu}
+b^\nu(-s)^{2R-1-\nu}
+p^{2R-1-\nu-r}g_i
+\in M_i.
+\notag
+\end{align}
+All exponents of $p$ are nonnegative,
+since $2R-1-\nu-r\geq m$.
+Thus the correction can be computed without
+division in $M_i$.
+Consequently, $h_i=v_i+\delta_i\in C_i$
+satisfies
+\[
+p^rh_i=n_r+(1-Q_R(b))g_i=g_i.
+\]
+The procedure therefore never rejects if
+$g_i\in p^rM_i$ and, whenever it succeeds,
+produces the unique root of $g_i$ in $C_i$.
+
+\medskip\noindent
+\textit{Complexity of root extraction.}
+As in Section~\ref{sec:envelopes}, arithmetic
+in a fixed finite module is implemented using
+powers of fixed polynomial matrices.
+Fix $P$-module generators
+$\eta_1,\ldots,\eta_q$ of $N$ and the
+associated surjection $\rho:P^q\twoheadrightarrow N$.
+For each fixed element $a\in B$, multiplication
+by $a$ on $N$ lifts to a polynomial matrix
+$T_a\in\Mat_q(P)$ satisfying $\rho T_a=a\rho$:
+its $\mu$-th column is a fixed preimage
+of $a\eta_\mu$ under $\rho$.
+Fix such matrices for
+$b,1-b,a_1,\ldots,a_k$, and vectors
+$\xi_\lambda\in P^q$ with
+$\rho(\xi_\lambda)=\gamma_\lambda$.
+The lifted matrices need not commute,
+so products are evaluated in a fixed order.
+
+Compute the polynomial vectors
+\begin{align*}
+\xi_n
+&=
+\sum_{\lambda,\alpha}
+c_{\lambda,\alpha}
+T_b^{m-\sum_jm_j\alpha_j}
+T_{a_1}^{\alpha_1}\cdots
+T_{a_k}^{\alpha_k}\xi_\lambda,\\
+\xi_{n_r}
+&=
+\sum_{\nu=R}^{2R-1}
+\binom{2R-1}{\nu}
+T_b^{\nu-m}
+T_{1-b}^{2R-1-\nu}\xi_n.
+\end{align*}
+These satisfy $\rho(\xi_n)=n$ and
+$\rho(\xi_{n_r})=n_r$, respectively,
+by the expressions for $b^mx^\alpha$
+and $Q_R(b)/b^m$.
+In particular, all matrix exponents are
+nonnegative, and no matrix inversion or
+polynomial division is required.
+
+Let $J\in\Mat_{t\times q}(P)$ be the fixed
+matrix with columns $j(\eta_\mu)$.
+Then
+\[
+j(n_r)=J\xi_{n_r},
+\]
+giving the coordinates of $j(n_r)$ explicitly
+as integer polynomials.
+
+By the input encoding and the unary
+representation of $r$, the parameters
+$D$, $m$, and $R$ are polynomially bounded.
+The expressions above contain polynomially many
+summands, each involving a fixed number of
+powers of fixed-dimensional polynomial matrices.
+Thus Lemmas~\ref{lem:matrix-powers}
+and~\ref{lem:polynomial-arithmetic}, together
+with uniform integer arithmetic, compute
+$\xi_n$, $\xi_{n_r}$, and $j(n_r)$ in uniform
+$\TC$, with polynomially bounded degrees
+and coefficient bit lengths.
+
+Compute $p^r$ and test divisibility of
+all coefficients of $j(n_r)$ by $p^r$
+in parallel using uniform integer division.
+If successful, coefficientwise division
+produces the polynomial coordinates
+$v_{i,1},\ldots,v_{i,t}\in P$ of $v_i$.
+
+To express $h_i$ in the fixed generators
+$\gamma_1,\ldots,\gamma_h,e_1,\ldots,e_t$
+of $C_i$, choose fixed polynomial representatives
+of $u_1,\ldots,u_l,b,s$ in the algebra
+generators $x_j$.
+Substituting these representatives for
+the normalization parameters converts
+$v_{i,j}$ into a polynomial
+$\widetilde v_{i,j}\in\Z[X_1,\ldots,X_k]$.
+
+Let $A_r(X)$ be the polynomial obtained
+from the multiplier of $g_i$ in
+\eqref{eq:rootcorrection} by substituting
+the fixed polynomial representatives of
+$b$ and $s$.
+Then
+\[
+h_i=
+\sum_{\lambda=1}^h
+(A_rf_\lambda)(x)\gamma_\lambda
++
+\sum_{j=1}^t\widetilde v_{i,j}(x)e_j.
+\]
+Thus the output consists of the $h+t$
+coefficient polynomials
+\[
+A_rf_1,\ldots,A_rf_h,
+\widetilde v_{i,1},\ldots,\widetilde v_{i,t}.
+\]
+All substitutions involve powers of fixed
+polynomials with polynomially bounded exponents.
+Hence these expressions are computable in
+uniform $\TC$ by
+Lemma~\ref{lem:polynomial-arithmetic},
+with polynomially bounded degrees and
+coefficient bit lengths.
+
+In the $p$-invertible case, if $\theta_i(X)$
+is a fixed polynomial representing $p^{-1}$
+in $S_i$, the output polynomials are simply
+$\theta_i^rf_\lambda$.
+
+All algebraic constructions and auxiliary
+matrices depend only on $(S,M,p)$.
+The input-dependent computations consist
+of a fixed number of uniform $\TC$ stages,
+with intermediate outputs padded according
+to Section~\ref{sec:encoding}.
+
+\medskip\noindent
+\textit{The final membership test.}
+The componentwise constructions give an
+injective $S$-linear homomorphism
+\[
+\iota:M\hookrightarrow C:=\bigoplus_{i=1}^a C_i,
+\]
+where $C$ is a fixed finitely generated
+$S$-module on which multiplication by $p$
+is injective.
+If any componentwise procedure rejects,
+reject.
+Otherwise, the computed element $h=(h_i)_i$
+satisfies $p^rh=\iota(g)$.
+Its polynomial expression in the fixed
+generating list of $C$ is obtained by
+concatenating the componentwise outputs.
+
+By uniqueness of roots in $C$ and injectivity
+of $\iota$,
+\[
+g\in p^rM
+\quad\Longleftrightarrow\quad
+h\in\iota(M).
+\]
+Indeed, if $g=p^rx$, then $h=\iota(x)$ by
+uniqueness of roots.
+Conversely, if $h=\iota(x)$, then
+$\iota(g)=\iota(p^rx)$, so $g=p^rx$.
+The latter condition is a zero test in the
+fixed finitely generated $S$-module $C/\iota(M)$,
+using the computed polynomial expression
+and the images of the generators of $C$.
+Since the number of components is fixed,
+their computations are performed in parallel.
+Proposition~\ref{pr:zero}, the initial reduction
+\eqref{eq:torsionremove}, and closure under
+composition complete the proof.
+\end{proof}
+
+In the next section, we combine
+Theorem~\ref{thm:divisibility} with the coordinate
+extraction procedures of Section~\ref{sec:envelopes}
+to recover the integral information and complete
+the proof of the relative membership theorem.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{The integral relative theorem}
+\label{sec:assembly}
+
+We now combine the coordinate extraction procedures
+of Section~\ref{sec:envelopes} with the prime-power
+divisibility algorithm of Section~\ref{sec:divisibility}
+to prove Theorem~\ref{thm:relative}, and then deduce
+our main result on subgroup membership.
+The applications of the relative membership theorem
+to commutative algebra are established in
+Section~\ref{sec:commutative-applications}.
+
+
+\subsection{Proof of Theorem~\ref{thm:relative}}
+
+Choose a polynomial ring
+$\widetilde S=\Z[z_1,\ldots,z_d]$
+and a surjective homomorphism
+$\widetilde S\twoheadrightarrow S$.
+Via this homomorphism, $R$ is an affine
+$\widetilde S$-algebra, and $K$ is finitely
+generated over $\widetilde S$.
+The input representation and the membership
+problem remain unchanged.
+Thus, replacing $S$ by $\widetilde S$, we may
+assume that $S$ is integer-torsion-free.
+
+\medskip\noindent
+\textit{Reduction to scaled submodule membership.}
+By Noetherianity, the integer torsion submodule
+$T$ of the finitely generated $R$-module $A$
+is annihilated by a fixed positive integer $c$.
+Since $ca\in T$ implies $a\in T$, we have
+$T\cap cA=0$.
+As $T$ is the kernel of the rationalization map
+$A\to A_\Q$, the natural map
+\begin{equation}\label{eq:rationaltorsion}
+A\hookrightarrow A_\Q\oplus A/cA
+\end{equation}
+is injective.
+
+Let $a\in A$ be the input element.
+Apply Lemmas~\ref{lem:envelopes-rational}
+and~\ref{lem:envelopes-torsion} to its two
+components in \eqref{eq:rationaltorsion},
+using the corresponding images of $K$.
+If either procedure rejects, then $a\notin K$.
+Otherwise, the resulting embeddings identify
+$a$ with an element $(a_0,a_1)\in F[1/e]\oplus B$
+and $K$ with its image in $F\oplus B$, where
+$F$ and $B$ are fixed finitely generated
+$S$-modules, $F$ is integer-torsion-free,
+and $e\geq1$ is a fixed integer.
+The procedures compute polynomial expressions
+for $e^Na_0$ and $a_1$, with $N$ polynomially
+bounded in the input length.
+
+It is important to retain the image of $K$
+in the direct sum, rather than to test membership
+in its two projections independently.
+Moreover, multiplication by $e^N$ may destroy
+information in the bounded-torsion module $B$.
+To avoid this, we lift the second coordinate
+to a free $S$-module before scaling.
+Let $\pi:U=S^q\twoheadrightarrow B$ be the
+surjection determined by the chosen generators
+of $B$, and let $u\in U$ be the lift of $a_1$
+given by its computed coefficients.
+Put $E=F\oplus U$ and let
+\[
+L=(\id_F\oplus\pi)^{-1}(K)\leq E.
+\]
+Then $E$ is a fixed finitely generated
+integer-torsion-free $S$-module.
+By Noetherianity, $L$ is also finitely generated
+over $S$.
+
+Since $a_0\in F$ whenever $a\in K$,
+injectivity of the embeddings and the definition
+of $L$ give
+\begin{equation}\label{eq:integrallift}
+a\in K
+\quad\Longleftrightarrow\quad
+x:=(a_0,u)\in L,
+\end{equation}
+where we regard $L$ as a submodule of $E[1/e]$.
+
+The coordinate extraction procedures provide
+a polynomial expression for
+\[
+g=e^Nx=(e^Na_0,e^Nu)\in E.
+\]
+Since multiplication by $e^N$ is injective
+on $E[1/e]$, we obtain
+\begin{equation}\label{eq:scaledtarget}
+a\in K
+\quad\Longleftrightarrow\quad
+g\in e^NL.
+\end{equation}
+Thus it remains to test membership in a variable
+multiple of a fixed submodule.
+
+\medskip\noindent
+\textit{Saturation and adjunction of roots.}
+Consider the ascending chain of submodules
+$(L:e^j)$ of $E$, where
+\[
+(L:e^j)=\Set{z\in E}{e^jz\in L}.
+\]
+By Noetherianity, this chain stabilizes.
+Consequently, the saturation
+\[
+L^{\rm sat}=(L:e^\infty)
+=\bigcup_{j\geq0}(L:e^j)
+\]
+satisfies $e^hL^{\rm sat}\subseteq L$ for some
+fixed $h\geq0$.
+Membership in $L^{\rm sat}$ determines whether
+some power of $e$ sends an element into $L$.
+To recover membership in the specific multiple
+$e^NL$, we construct a fixed larger module
+by adjoining formal $e^h$-th roots of the
+generators of $L$.
+Choose generators $k_1,\ldots,k_m$ of $L$ and put
+\[
+M=(E\oplus S^m)/
+\langle e^hb_j-k_j:1\leq j\leq m\rangle_S,
+\]
+where $b_1,\ldots,b_m$ is the standard basis
+of $S^m$.
+
+The natural map $E\to M$ is injective.
+Indeed, if an element of $E$ is an $S$-linear
+combination of the defining relations, then
+comparison of the $S^m$-coordinates gives
+$e^hs_j=0$ for every coefficient $s_j$.
+Since $S$ is integer-torsion-free, every
+$s_j$ is zero.
+
+Identifying $E$ with its image in $M$, the
+relations $e^hb_j=k_j$ immediately give
+\begin{equation}\label{eq:rootadjunction}
+e^{N+h}M=e^{N+h}E+e^NL.
+\end{equation}
+In particular, $e^{N+h}M\subseteq E$.
+We claim that
+\[
+e^NL=L^{\rm sat}\cap e^{N+h}M.
+\]
+The inclusion from left to right follows from
+\eqref{eq:rootadjunction} and $L\subseteq L^{\rm sat}$.
+Conversely, suppose that
+\[
+e^N\ell+e^{N+h}z\in L^{\rm sat},
+\qquad \ell\in L,\quad z\in E.
+\]
+Then $e^{N+h}z\in L^{\rm sat}$, and hence
+$z\in L^{\rm sat}$ by saturation.
+It follows that $e^hz\in L$, so
+\[
+e^N\ell+e^{N+h}z
+=e^N(\ell+e^hz)\in e^NL.
+\]
+This proves the claim.
+Consequently,
+\[
+g\in e^NL
+\quad\Longleftrightarrow\quad
+g\in L^{\rm sat}
+\ \text{and}\
+g\in e^{N+h}M.
+\]
+The first condition is a zero test in the
+fixed finitely generated $S$-module
+$E/L^{\rm sat}$.
+The second is a divisibility test in the
+fixed finitely generated $S$-module $M$.
+
+Although adjoining roots may introduce integer
+torsion into $M$, this causes no difficulty,
+since Theorem~\ref{thm:divisibility} applies
+to arbitrary finitely generated modules over
+affine $\Z$-algebras.
+
+\medskip\noindent
+\textit{Complexity.}
+Write
+\[
+e=\prod_{i=1}^t p_i^{a_i}.
+\]
+Since the prime-power factors are pairwise
+coprime, the Chinese remainder theorem gives
+\[
+g\in e^{N+h}M
+\quad\Longleftrightarrow\quad
+g\in p_i^{a_i(N+h)}M
+\quad\text{for all }i.
+\]
+For $e=1$, the conjunction is empty.
+
+The expression for $g=(e^Na_0,e^Nu)$ is
+computable in uniform $\TC$, with polynomially
+bounded degrees and coefficient bit lengths.
+The same expression represents the image of $g$
+in $E/L^{\rm sat}$ and in $M$, using the images
+of the fixed generators of $E$.
+No coordinate extraction in $L$ or $L^{\rm sat}$
+is required.
+
+All modules, saturation data, primes $p_i$,
+and integers $e,h,a_i$ are fixed.
+Since $N$ is polynomially bounded, all
+divisibility exponents $a_i(N+h)$ admit
+polynomial-size unary representations.
+By Proposition~\ref{pr:zero} and
+Theorem~\ref{thm:divisibility}, the remaining
+zero and divisibility tests are computable
+in uniform $\TC$.
+The number of tests is fixed, and closure
+under composition completes the proof.
+\qed
+
+
+
+\subsection{Proof of Theorem~\ref{thm:main}}
+
+Apply Proposition~\ref{prop:generalreduction},
+rejecting if the lattice membership test fails.
+Otherwise, apply Theorem~\ref{thm:relative} with
+\[
+A=R^r/N,\qquad
+S=\Z[L],\qquad
+K=\sum_j S(k_j+N).
+\]
+A fixed basis of $L$ identifies $S$ with a
+Laurent polynomial ring, and $R=\Z[\Z^r]$
+is an affine $S$-algebra.
+The module $A$ is finitely generated over $R$,
+and $K$ is finitely generated over $S$.
+
+The representation of the vector produced by
+Proposition~\ref{prop:generalreduction} satisfies
+the encoding requirements of
+Theorem~\ref{thm:relative}.
+Correctness follows from \eqref{eq:exactrelative},
+and closure under composition gives the claimed
+\DLOGTIME-uniform $\TC$ bound.
+\qed
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Applications to commutative algebra}
+\label{sec:commutative-applications}
+
+We now prove the corollaries stated in
+Section~\ref{subsec:commutative-applications}.
+Throughout this section, $k$ is $\Z$, $\Q$,
+or a fixed finite field.
+All algebraic data are fixed, and input elements
+are represented by polynomial expressions in
+fixed algebra and, where appropriate, module
+generators, with the coefficient encoding and
+exponent bounds specified in
+Section~\ref{subsec:commutative-applications}.
+
+
+\subsection{Proof of Corollary~\ref{cor:subalgebra}}
+
+Suppose first that $k=\Z$ or that $k$ is a finite
+field.
+Then $S$ and $R$ are affine $\Z$-algebras.
+Taking
+\[
+A=R,\qquad K=S\cdot1,
+\]
+we obtain precisely the setting of
+Theorem~\ref{thm:relative}.
+For a finite field, coefficients are converted
+to fixed integer polynomial expressions in
+$\Z$-algebra generators of $k$.
+This preserves the required encoding bounds.
+
+Now suppose that $k=\Q$.
+Fix algebra generators
+\[
+S=\Q[s_1,\ldots,s_m],
+\qquad
+R=\Q[x_1,\ldots,x_n],
+\]
+and put
+\[
+S_0=\Z[s_1,\ldots,s_m],
+\qquad
+R_0=\Z[s_1,\ldots,s_m,x_1,\ldots,x_n].
+\]
+Then $R_0$ is an affine $S_0$-algebra, and
+rationalization gives
+\[
+(S_0)_\Q\cong S,\qquad
+(R_0)_\Q\cong R.
+\]
+
+Given an input element $f\in R$, take the
+product $D$ of the denominators of its coefficients
+and compute the integer polynomial expression
+representing
+\[
+a=Df\in R_0.
+\]
+This is a uniform $\TC$ computation by iterated
+integer multiplication and exact division.
+Since $D$ is nonzero, we have
+\[
+f\in S
+\quad\Longleftrightarrow\quad
+a_\Q\in(S_0)_\Q.
+\]
+
+Apply the construction of
+Lemma~\ref{lem:envelopes-rational}
+with
+\[
+A=R_0,\qquad K=S_0\cdot1.
+\]
+By Lemma~\ref{lem:envelopes-rational},
+the procedure never rejects when $a_\Q$
+belongs to the image of $K_\Q$.
+
+If the procedure rejects, then $f\notin S$.
+Otherwise, it produces an integer $N\geq0$
+and a polynomial expression for
+\[
+g=e^N\iota'(a_\Q)\in F,
+\]
+where $F$ is a fixed finitely generated
+$S_0$-module containing
+\[
+J=\iota'(S_0).
+\]
+
+Since $\iota'$ is injective and $\Q$-linear,
+and since $e^N$ is nonzero, we have
+\[
+a_\Q\in(S_0)_\Q
+\quad\Longleftrightarrow\quad
+g\in\Q J.
+\]
+Here $\Q J$ denotes the $\Q$-linear span of $J$
+in the ambient module $E'$.
+
+For $g\in F$, membership in $\Q J$ is equivalent
+to the existence of a positive integer $d$
+such that $dg\in J$.
+Equivalently, the image of $g$ in $F/J$
+belongs to its integer torsion submodule $T$.
+Thus, putting
+\[
+U=(F/J)/T,
+\]
+we obtain
+\[
+f\in S
+\quad\Longleftrightarrow\quad
+g=0\text{ in }U.
+\]
+
+The module $U$ is a fixed finitely generated
+$S_0$-module.
+By Proposition~\ref{pr:zero}, the final zero
+test belongs to \DLOGTIME-uniform $\TC$.
+All intermediate representations have
+polynomially bounded degrees and coefficient
+bit lengths.
+Closure under composition completes the proof.
+\qed
+
+
+\subsection{Relative module membership over $k$}
+
+For the remaining applications, we need the
+analogue of Theorem~\ref{thm:relative} over $k$.
+It follows from
+Corollary~\ref{cor:subalgebra}
+by passing to square-zero extensions.
+
+\begin{lemma}\label{lem:relative-over-k}
+Let $S\subseteq R$ be fixed affine $k$-algebras,
+let $A$ be a fixed finitely generated $R$-module,
+and let $K\leq A$ be a fixed finitely generated
+$S$-submodule.
+Then membership in $K$ is decidable in
+\DLOGTIME-uniform $\TC$, with the encoding
+conventions of this section.
+\end{lemma}
+
+\begin{proof}
+The additive group $R\oplus A$ becomes a
+commutative $k$-algebra with multiplication
+\[
+(r,a)(r',a')=(rr',ra'+r'a).
+\]
+We denote this square-zero extension by
+$\widehat R=R\ltimes A$.
+Similarly, $\widehat S=S\ltimes K$ is a
+$k$-subalgebra of $\widehat R$.
+
+If $x_1,\ldots,x_n$ generate $R$ as a
+$k$-algebra and $b_1,\ldots,b_h$ generate
+$A$ as an $R$-module, then
+\[
+(x_1,0),\ldots,(x_n,0),
+(0,b_1),\ldots,(0,b_h)
+\]
+generate $\widehat R$ as a $k$-algebra.
+The analogous observation for $S$ and $K$
+shows that $\widehat S$ is also affine.
+
+For an input element
+\[
+a=\sum_{j=1}^h f_j(x_1,\ldots,x_n)b_j,
+\]
+the expression
+\[
+\sum_{j=1}^h
+f_j((x_1,0),\ldots,(x_n,0))(0,b_j)
+\]
+represents $(0,a)$ in $\widehat R$.
+This conversion preserves the encoding bounds
+and is computable in uniform $\TC$.
+
+Since
+\[
+a\in K
+\quad\Longleftrightarrow\quad
+(0,a)\in\widehat S,
+\]
+the assertion follows from
+Corollary~\ref{cor:subalgebra}.
+\end{proof}
+
+
+\subsection{Proof of Corollary~\ref{cor:ideal-powers}}
+
+We encode the variable powers of the ideals
+as homogeneous components of a fixed
+multigraded algebra.
+
+Let $t_1,\ldots,t_s$ be commuting indeterminates
+and consider the multi-Rees algebra
+\[
+S=R[I_1t_1,\ldots,I_st_s]
+\subseteq R[t_1,\ldots,t_s].
+\]
+Since $R$ is Noetherian, each $I_i$ is finitely
+generated, and hence $S$ is an affine $k$-algebra.
+
+Writing
+\[
+I^\alpha=I_1^{\alpha_1}\cdots I_s^{\alpha_s},
+\qquad
+t^\alpha=t_1^{\alpha_1}\cdots t_s^{\alpha_s},
+\]
+we have
+\[
+S=\bigoplus_{\alpha\in\NN^s}I^\alpha t^\alpha.
+\]
+
+Consider the finitely generated
+$R[t_1,\ldots,t_s]$-module
+\[
+A=M[t_1,\ldots,t_s]
+\]
+and its $S$-submodule
+\[
+K=\bigoplus_{\alpha\in\NN^s}I^\alpha M t^\alpha.
+\]
+If $b_1,\ldots,b_h$ generate $M$ over $R$,
+then the same elements generate $K$ over $S$.
+Indeed, the homogeneous component of degree
+$\alpha$ of $\sum_j Sb_j$ is precisely
+$I^\alpha M t^\alpha$.
+
+Consequently, for $\nu=(n_1,\ldots,n_s)$,
+\[
+g\in I_1^{n_1}\cdots I_s^{n_s}M
+\quad\Longleftrightarrow\quad
+gt^\nu\in K.
+\]
+
+All algebras, modules, and generating lists
+are fixed.
+Since the integers $n_i$ are given in unary,
+the expression for $gt^\nu$ has polynomially
+bounded exponents and is computable in
+uniform $\TC$.
+Lemma~\ref{lem:relative-over-k} therefore
+gives the required membership algorithm.
+\qed
+
+In particular, taking $s=1$ gives uniform
+$\TC$ testing of membership in $I^nM$.
+Given an additional unary bound $B$, performing
+these tests in parallel for $0\leq n\leq B$
+also computes the truncated $I$-adic order
+\[
+\max\Set{n\in\{0,\ldots,B\}}{g\in I^nM}
+\]
+in uniform $\TC$.
+
+
+\subsection{Proof of Corollary~\ref{cor:integral-dependence}}
+
+Suppose first that $R$ is reduced.
+Let $C$ denote the integral closure of $S$ in $R$.
+
+Since $k$ is either $\Z$ or a field, every affine
+$k$-algebra is a Nagata ring
+\cite[Proposition~10.162.16]{Stacks}.
+In particular, $S$ is Nagata.
+Moreover, $R$ is an affine $S$-algebra.
+It follows from
+\cite[Lemma~10.162.2]{Stacks}
+that $C$ is a finitely generated $S$-module.
+
+Consequently, $C$ is an affine $k$-subalgebra
+of $R$, and
+\[
+f\text{ is integral over }S
+\quad\Longleftrightarrow\quad
+f\in C.
+\]
+Since $C$ is fixed, the assertion follows
+from Corollary~\ref{cor:subalgebra}.
+
+For general $R$, put
+\[
+R_{\mathrm{red}}=R/\sqrt{0},
+\]
+and let $\overline S$ and $\overline f$ denote
+the images of $S$ and $f$ in $R_{\mathrm{red}}$.
+We claim that
+\[
+f\text{ is integral over }S
+\quad\Longleftrightarrow\quad
+\overline f\text{ is integral over }\overline S.
+\]
+
+The forward implication follows by passing
+an integral dependence equation to the quotient.
+Conversely, suppose that $\overline f$ satisfies
+a monic polynomial over $\overline S$.
+Lifting its coefficients to $S$, we obtain
+a monic polynomial $P(X)\in S[X]$ such that
+\[
+P(f)\in\sqrt{0}.
+\]
+Hence $P(f)^d=0$ for some $d\geq1$, so $f$
+satisfies the monic polynomial $P(X)^d$
+over $S$.
+
+This proves the claimed equivalence.
+The algebra $R_{\mathrm{red}}$ and its
+subalgebra $\overline S$ are fixed, and
+the input expression for $\overline f$
+is obtained simply by replacing the
+generators of $R$ by their images.
+Thus the general case reduces to the
+reduced case without changing the
+encoding bounds.
+\qed
+
+
+\subsection{Proof of Corollary~\ref{cor:integral-closures}}
+
+Consider the Rees algebra
+\[
+S=R[It]=\bigoplus_{j\geq0}I^jt^j
+\subseteq R[t].
+\]
+We use the equivalence
+\begin{equation}\label{eq:integral-rees}
+g\in\overline{I^n}
+\quad\Longleftrightarrow\quad
+gt^n\text{ is integral over }S.
+\end{equation}
+
+Indeed, if $g\in\overline{I^n}$, then $g$
+satisfies an equation
+\[
+g^d+c_1g^{d-1}+\cdots+c_d=0,
+\qquad c_j\in I^{nj}.
+\]
+Multiplying by $t^{nd}$ gives
+\[
+(gt^n)^d+
+(c_1t^n)(gt^n)^{d-1}
++\cdots+c_dt^{nd}=0.
+\]
+Since $c_jt^{nj}\in S$, this is an integral
+dependence equation for $gt^n$ over $S$.
+
+Conversely, suppose that
+\[
+(gt^n)^d+a_1(gt^n)^{d-1}
++\cdots+a_d=0,
+\qquad a_j\in S.
+\]
+Write
+\[
+a_j=\sum_{\ell\geq0}c_{j,\ell}t^\ell,
+\qquad c_{j,\ell}\in I^\ell.
+\]
+Comparing coefficients of $t^{nd}$ gives
+\[
+g^d+c_{1,n}g^{d-1}
++\cdots+c_{d,nd}=0.
+\]
+Since $c_{j,nj}\in I^{nj}$, this shows that
+$g\in\overline{I^n}$ and proves
+\eqref{eq:integral-rees}.
+
+The algebras $S$ and $R[t]$ are fixed affine
+$k$-algebras.
+Since $n$ is given in unary, the expression
+for $gt^n$ satisfies the required encoding
+bounds and is computable in uniform $\TC$.
+The assertion now follows from
+Corollary~\ref{cor:integral-dependence}.
+\qed
+
+
+\subsection{Proof of Corollary~\ref{cor:restricted-linear}}
+
+Let $h_1,\ldots,h_q\in R^m$ be the columns
+of the fixed matrix $H$ and put
+\[
+A=R^m,\qquad
+K=\sum_{j=1}^q Sh_j.
+\]
+Then $A$ is a finitely generated $R$-module
+and $K$ is a finitely generated $S$-submodule.
+
+For an input vector $b\in R^m$, we have
+\[
+\exists x\in S^q\colon Hx=b
+\quad\Longleftrightarrow\quad
+b\in K.
+\]
+The assertion follows immediately from
+Lemma~\ref{lem:relative-over-k}.
+\qed
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{The free metabelian case}
+\label{sec:free}
+
+For free metabelian groups, the relative membership
+problem admits a simpler solution.
+The group ring decomposes as a direct sum of
+modules indexed by the cosets of $L$, and a fixed
+finitely generated $S$-submodule is contained in
+a finite subsum.
+This gives a direct reduction of subgroup membership
+to the word problem, without the general relative
+membership theorem.
+
+\begin{proposition}\label{prop:free}
+For every fixed finitely generated subgroup
+$H\leq M_r$, the subgroup membership problem
+$\GWP(M_r,H)$ admits a \DLOGTIME-uniform $\TC$
+many-one reduction to the word problem of a
+fixed finitely generated metabelian group.
+The reduction produces words of length $O(n^2)$,
+where $n$ is the input word length.
+\end{proposition}
+
+\begin{proof}
+Put $L=\pi(H)$, $S=\Z[L]$, and
+$K=H\cap M_r'\subseteq R^r$, where $R=\Z[\Z^r]$.
+By Lemma~\ref{le:kernelrelative}, the module $K$
+is finitely generated over $S$.
+
+As an $S$-module, $R$ is free, with basis
+$\{t^{c_\omega}:\omega\in\Z^r/L\}$, where
+$c_\omega$ is a representative of the coset
+$\omega$.
+Indeed, every exponent in $\Z^r$ belongs to
+a unique coset of $L$, and multiplication by
+elements of $S$ preserves the corresponding
+summands.
+
+Let $\Omega$ be the finite set of cosets meeting
+the supports of the fixed generators of $K$.
+Then
+\[
+C=\bigoplus_{\omega\in\Omega}\bigoplus_{j=1}^r
+St^{c_\omega}e_j\cong S^q
+\]
+is a fixed finite-rank free $S$-module containing $K$.
+
+Apply Proposition~\ref{prop:generalreduction}
+with $G=M_r$ and $N=0$.
+Unless the lattice membership test fails, it
+produces a vector $f_w$ consisting of $O(n)$
+signed monomials with exponent magnitudes $O(n)$,
+such that
+\[
+\overline w\in H
+\quad\Longleftrightarrow\quad
+f_w\in K.
+\]
+
+Using fixed Smith normal form data for $L$,
+determine which input monomials have exponent
+vectors belonging to the selected cosets.
+For monomials outside these cosets, test that
+the sum of signs at each exponent and basis
+coordinate is zero.
+Since distinct monomials are linearly independent
+over $\Z$, this is equivalent to $f_w\in C$.
+The tests are performed in uniform $\TC$ by
+computing the coset membership conditions and
+the corresponding coefficient sums in parallel.
+If any test fails, reject.
+Otherwise, discard the monomials outside the
+selected cosets, whose total contribution is zero.
+
+Fix a basis $\ell_1,\ldots,\ell_d$ of $L$.
+Using the same Smith normal form data, express
+each remaining exponent uniquely as
+\[
+c_\omega+\sum_{i=1}^d\alpha_i\ell_i,
+\qquad \omega\in\Omega.
+\]
+Since the basis and the coset representatives
+are fixed, the coordinates $\alpha_i$ have
+magnitude $O(n)$ and are computable in
+uniform $\TC$.
+
+Writing $y_i=t^{\ell_i}$ and enumerating the
+displayed basis of $C$ as
+$\beta_1,\ldots,\beta_q$, we thus obtain
+an expression for $f_w$ as a sum of $O(n)$ terms
+of the form
+\[
+\varepsilon y^\alpha\beta_j,
+\qquad
+\varepsilon\in\{1,-1\},
+\qquad
+y^\alpha=y_1^{\alpha_1}\cdots y_d^{\alpha_d},
+\]
+with exponent magnitudes $O(n)$.
+
+Consider the fixed finitely generated metabelian
+group
+\[
+\Gamma=(C/K)\rtimes L,
+\]
+with the natural left action of $L$.
+Let $b_1,\ldots,b_q$ be the images of
+$\beta_1,\ldots,\beta_q$ in $C/K$, and let
+$s_1,\ldots,s_d$ denote the corresponding
+basis elements of $L$ in $\Gamma$.
+These elements generate $\Gamma$.
+
+Under the left-action convention of
+Section~\ref{sec:encoding}, the image of a term
+$\varepsilon y^\alpha\beta_j$ in $C/K$
+is represented in $\Gamma$ by the word
+\[
+s^\alpha b_j^\varepsilon s^{-\alpha},
+\qquad
+s^\alpha=s_1^{\alpha_1}\cdots s_d^{\alpha_d}.
+\]
+Each such word has length $O(n)$.
+Concatenating the words corresponding to all
+terms of $f_w$ gives a word of length $O(n^2)$
+representing the image of $f_w$ in $C/K$.
+It therefore represents the identity in $\Gamma$
+if and only if $f_w\in K$.
+The concatenation is constructed in uniform
+$\TC$ using blocks of length $O(n)$ with
+identity padding, as in
+Proposition~\ref{prop:generalreduction}.
+
+To handle rejection by either preliminary test,
+take $\Gamma\times\Z$ as the target group.
+If either test fails, output a fixed nontrivial
+word in the additional cyclic factor.
+Otherwise, regard the constructed word as a
+word in $\Gamma\times\Z$.
+Identity padding gives a common polynomially
+bounded output length.
+This yields the required \DLOGTIME-uniform
+$\TC$ many-one reduction.
+\end{proof}
+
+Together with Theorem~\ref{thm:wordproblem},
+Proposition~\ref{prop:free} gives a direct proof
+of Theorem~\ref{thm:main} for free metabelian groups.
+
+For general metabelian quotients, however,
+the additional $R$-submodule $N$ in
+\eqref{eq:exactrelative} may introduce relations
+between infinitely many $L$-coset summands.
+The finite-support argument above therefore
+does not extend directly to arbitrary metabelian
+groups, explaining the need for the integral
+relative membership theorem.
+
+\subsection*{Acknowledgments}
+The authors used ChatGPT to assist with preliminary brainstorming, reviewing mathematical arguments, and refining the exposition. All mathematical arguments were developed and independently verified by the authors, who take full responsibility for the contents of the manuscript.
+
+
+
+\bibliographystyle{amsplain}
+\bibliography{bibliography}
+
+\end{document}

@@ -1,0 +1,3178 @@
+\documentclass{article}
+\usepackage{microtype}
+\usepackage{graphicx,float}
+\usepackage{booktabs,tabularx}
+\usepackage{tikz}
+\usepackage{amsmath,amssymb,amsthm,bm}
+\usepackage{hyperref}
+\usepackage{bookmark}
+\usepackage{enumitem}
+\usepackage{bbm}
+\hypersetup{bookmarksnumbered=true}
+\let\papercontentsline\addcontentsline
+\newcommand{\End}{\operatorname{End}}
+\newcommand{\Ind}{\operatorname{Ind}}
+\newcommand{\im}{\operatorname{im}}
+\IfFileExists{icml2027.sty}{\usepackage{icml2027}\newcommand{\venueBst}{icml2027}}{\IfFileExists{icml2026.sty}{\usepackage{icml2026}\newcommand{\venueBst}{icml2026}}{\usepackage{icml2025}\newcommand{\venueBst}{icml2025}}}
+\urlstyle{same}
+\usepackage{titlesec}
+\titlespacing*{\paragraph}{0pt}{0pt}{1em}
+% The conference style suppresses table-of-contents entries.
+% Keep the section hierarchy available in the PDF navigation pane.
+\let\addcontentsline\papercontentsline
+\setcounter{tocdepth}{2}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{assumption}{Assumption}
+\newenvironment{restatedtheorem}[1]{\begin{trivlist}\item[\hskip\labelsep\bfseries Theorem~#1.]\itshape}{\end{trivlist}}
+\theoremstyle{definition}
+\newtheorem{example}{Example}
+\newtheorem{examplepart}{Example}[example]
+\newenvironment{examplefirst}[1][]{%
+  \stepcounter{example}\begin{examplepart}[#1]%
+}{\end{examplepart}}
+\newenvironment{examplecontinued}{%
+  \begin{examplepart}[continued]%
+  \parfillskip=0pt plus .25\linewidth\relax
+}{\end{examplepart}}
+\newtheorem*{remark}{Remark}
+\theoremstyle{plain}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\GL}{\mathrm{GL}}
+\newcommand{\Aff}{\mathrm{Aff}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\Stab}{\operatorname{Stab}}
+\newcommand{\mat}[1]{\mathbf{#1}}
+\renewcommand{\vec}[1]{\bm{#1}}
+\newcommand{\fn}[1]{\mathsf{#1}}
+\newcommand{\namedset}[1]{\mathcal{#1}}
+\newcommand{\rin}{\rho_{\mathrm{in}}}
+\newcommand{\rout}{\rho_{\mathrm{out}}}
+\newcommand{\phin}{\rho_{\mathrm{in}}^{\mathrm{aff}}}
+\newcommand{\phout}{\rho_{\mathrm{out}}^{\mathrm{aff}}}
+\newcommand{\suppM}{\namedset{M}}
+\newcommand{\Fro}{\mathrm{F}}
+% \usepackage{enumitem}
+% \setlist[itemize]{itemsep=0pt, partopsep=0pt, parsep=\parskip, topsep=\parskip}
+
+\icmltitlerunning{Equivariance and Minimum Head Counts in Looped Self-Attention}
+\setlength{\textfloatsep}{4.5pt plus 1pt minus 1.5pt}
+\setlength{\floatsep}{3.5pt plus 1pt minus 1pt}
+\setlength{\intextsep}{4.5pt plus 1pt minus 1.5pt}
+\setlength{\abovecaptionskip}{2pt}
+\setlength{\belowcaptionskip}{0pt}
+\makeatletter
+\g@addto@macro\normalsize{%
+  \setlength\abovedisplayskip{3.5pt plus 1pt minus 1.5pt}%
+  \setlength\belowdisplayskip{3.5pt plus 1pt minus 1.5pt}%
+  \setlength\abovedisplayshortskip{2pt plus 1pt minus 1pt}%
+  \setlength\belowdisplayshortskip{2pt plus 1pt minus 1pt}%
+}
+\renewcommand\paragraph{\@startsection{paragraph}{4}{\z@}{0.35ex plus 0.15ex minus 0.1ex}{-1em}{\normalsize\bf}}
+
+\makeatletter
+\renewenvironment{proof}[1][\proofname]{\par
+  \pushQED{\qed}%
+  \normalfont \topsep0pt\relax 
+  \trivlist
+  \item[\hskip\labelsep
+        \itshape
+    #1\@addpunct{.}]\ignorespaces
+}{%
+  \popQED\endtrivlist\@endpefalse
+}
+\makeatother
+
+
+\raggedbottom
+\begin{document}
+\addtocontents{toc}{\protect\setcounter{tocdepth}{-1}}
+\twocolumn[
+\icmltitle{Equivariance and Minimum Head Counts in Looped Self-Attention}
+\begin{icmlauthorlist}
+\icmlauthor{Yihang Chen}{ucla-cs}
+\icmlauthor{Jiahe Wang}{ucla-math}
+\end{icmlauthorlist}
+\icmlaffiliation{ucla-cs}{Department of Computer Science, University of California, Los Angeles}
+\icmlaffiliation{ucla-math}{Department of Mathematics, University of California, Los Angeles}
+\icmlcorrespondingauthor{Yihang Chen}{yhangchen@cs.ucla.edu}
+\icmlkeywords{self-attention, equivariance, recurrent depth, weight sharing, minimum head count, identifiability, biases}
+\vskip 0.3in
+]
+% The venue notice has no footnote mark to link back to.
+\begingroup
+\let\noticefootnotetext\footnotetext
+\renewcommand{\footnotetext}[1]{\noticefootnotetext[0]{\raggedright #1}}
+\printAffiliationsAndNotice{}
+\endgroup
+
+\begin{abstract}
+Self-attention is \emph{equivariant} under a symmetry
+group if transforming the input by any group element induces
+the corresponding transformation of the output.
+We study equivariance in \emph{looped self-attention},
+in which the same layer is applied repeatedly. We prove
+an identification theorem showing that the endpoint function uniquely determines
+the accumulated drift (the map on constant sequences) and
+the effective layer, even when the depth is unknown.
+If the drift is invertible and the layer satisfies a
+non-degenerate image condition, the endpoint also determines
+the depth and the normalized stages.
+We use this identification result to characterize looped
+equivariance.
+For finite groups, we derive a depth-dependent lower bound
+on the number of \emph{real-analytic equivariant families}
+needed to cover all realizable equivariant looped self-attention functions.
+Moreover, we investigate the notion of \emph{minimum head count}, defined as the minimum number of attention heads required to realize a given function at a fixed value width, for both general and equivariant self-attention in the single layer and looped settings.
+We use experiments to validate our theoretical predictions for equivariance and minimum head counts. Code and Lean formalizations are available at
+\url{https://github.com/yhangchen/looped-equivariance}.
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+
+Consider a sequence of $n$ tokens. Each token is a feature
+vector whose coordinates we call \emph{channels}.
+A \emph{channel action} of a symmetry group $\namedset G$
+assigns each group element a linear transformation of the
+channel space that acts in the same way on each of the
+$n$ tokens.
+A self-attention map is \emph{equivariant} if transforming
+the input by any group element induces the corresponding
+transformation of the output.
+
+For single-layer softmax self-attention,
+\citet{ong2026inherent} showed that, with at least three
+tokens, the function realized by a bias-free layer uniquely
+determines its \emph{canonical table}. This table records,
+for each query--key score matrix, the sum of the
+output--value matrices of all heads sharing that score.
+They used this identification result to characterize
+single-layer equivariance.
+More generally, \citet{shahverdi2026identifiable} studied
+the relationship between end-to-end and layerwise
+equivariance in deep neural networks under identifiability
+assumptions.
+
+In this paper, we study identifiability and characterize
+equivariance in \emph{looped self-attention}, in which the
+same softmax self-attention layer $\fn B$ is applied
+repeatedly with shared weights. After $r$ calls, we obtain
+the \emph{endpoint function} $\fn F_r=\fn B^{\circ r}$.
+Looped Transformers have attracted growing interest as a
+way to increase depth without adding parameters
+\citep{dehghani2019universal,giannou2023looped,fan2025looped,geiping2025scaling}.
+
+\emph{If $\fn F_r$ is $\namedset G$-equivariant for $r>1$,
+we ask
+what properties the shared layer $\fn B$ must satisfy. }
+
+In particular, $\fn B$ need not be $\namedset G$-equivariant.
+Consider one token representing an image patch whose four channels
+record responses to arrows pointing $(\uparrow,\rightarrow,\downarrow,\leftarrow)$.
+A clockwise $90^\circ$ rotation shifts these to
+$(\leftarrow,\uparrow,\rightarrow,\downarrow)$, and equivariance
+requires the output channels to be permuted in the same way as the
+input channels. In our vision experiments (Section~\ref{sec:exp-vision}),
+we construct an analogous two-call loop in which each call applies a
+reflection, like swapping the first and third channels here. We design the shared layer so that, on the reflected channels, a clockwise input rotation appears counterclockwise after one call and clockwise again after two. Hence, the loop is rotation-equivariant even though a single call is not.
+
+To characterize the equivariance of $\fn F_r$, we study
+how the channel action changes from one call of $\fn B$ to the next. The key is to examine constant sequences.
+If all tokens equal $\vec x$, a bias-free layer $\fn B$
+maps each to $\mat V\vec x$, where $\mat V$ is the linear
+\emph{drift}. After $t$ calls, each token equals
+$\mat V^t\vec x$.
+When $\mat V$ is invertible, $\rho_t(g)=\mat V^t\rin(g)\mat V^{-t}$
+defines the unique \emph{channel action} on the state after
+call~$t$ for which the first $t$ calls are
+$(\rin,\rho_t)$-equivariant on constant sequences.
+We call the sequence of actions
+$\rin=\rho_0\to\rho_1\to\cdots\to\rho_r$
+\emph{symmetry transport}. Under the hypotheses of
+Theorem~\ref{thm:loop}, our identification theorem shows that
+$\fn F_r$ is $(\rin,\rout)$-equivariant if and only if
+$\rho_r=\rout$ and each call respects this transport on all
+token sequences, including nonconstant ones.
+
+\paragraph{Our contributions.}
+For sequences of at least three tokens, we study looped
+softmax self-attention.
+\begin{itemize}[nosep,leftmargin=*]\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+ \item \textbf{Identification and equivariance.}
+ The endpoint determines the accumulated drift $\mat V^r$
+ and the canonical table of the effective layer
+ $\fn B_{\mathrm{eff}}=\mat V^{r-1}\fn B$ even when $r$ is unknown.
+ If $\mat V$ is invertible and Assumption~\ref{assump:image}
+ holds, it also determines the depth $r$ and the canonical
+ tables of the normalized stages in order. We then prove
+ the equivariance criterion above (Section~\ref{sec:character}).
+
+ \item \textbf{Architecture coverage.}
+ We prove a depth-dependent lower bound
+ on the number of real-analytic equivariant families
+ needed to cover all realizable equivariant looped
+ self-attention functions at fixed head count and width on finite groups.
+ For the specific action of independent coordinate sign
+ changes, we obtain the exact count for regular endpoints
+ at full width (Section~\ref{sec:architecture-cover}).
+
+ \item \textbf{Minimum head counts.}
+ The \emph{minimum head count} is the smallest number of heads
+ needed to realize a given function at a fixed value width.
+ For a fixed function with invertible drift, the ranks of the
+ aggregate output--value matrices determine the minimum head count.
+ We then let the function vary and determine the minimum head count
+ for an equivariant single layer with invertible drift and one
+ prescribed score orbit. Moreover, we show that when the
+ endpoint may vary, the orbit of a required score and hence
+ the minimum head count can grow
+ exponentially with loop depth (Section~\ref{sec:theory}).
+\end{itemize}
+
+\paragraph{Experiments.}
+We recover the normalized layer from endpoint evaluations.
+On Outex, we test symmetry transport and OV balance in frozen
+attention layers and in models trained end to end. On
+synthetic data, we test the predicted minimum head counts
+for fixed functions and the exponential growth of score
+orbits under cyclic transport (Section~\ref{sec:experiments}).
+Appendix~\ref{app:experiments} reports additional tests on
+depth invariance and architecture coverage.
+
+
+
+\section{Looped Identification and Characterization~of~Equivariance}\label{sec:character}
+For $n\geq3$, \citet{ong2026inherent} showed that two bias-free
+self-attention layers realize the same function exactly when
+their \emph{canonical tables} (defined below) agree.
+Equivariance therefore amounts to checking whether each
+group element preserves the table. In a loop, we observe
+only the endpoint. We prove an identification theorem for
+looped self-attention and use it to characterize looped equivariance.
+
+\subsection{Preliminaries}\label{sec:model}
+
+\paragraph{Single-layer bias-free self-attention.}
+Let $\namedset E=\R^{d_c}$ be the channel space and $n\geq3$ the
+sequence length. Consider a bias-free layer $\fn B$ with $H$ heads of query/key
+width $d_k$ and value width $d_v$. For each head $h$, let
+$\mat W_{\mathrm Q,h},\mat W_{\mathrm K,h}\in\R^{d_k\times d_c}$,
+$\mat W_{\mathrm V,h}\in\R^{d_v\times d_c}$, and
+$\mat W_{\mathrm O,h}\in\R^{d_c\times d_v}$ denote the query, key,
+value, and output projection matrices, respectively. We define the
+\emph{query--key (QK) matrix}, or \emph{score}, by
+$\mat M_h=\mat W_{\mathrm Q,h}^{\top}\mat W_{\mathrm K,h}$
+and the \emph{output--value (OV) matrix} by
+$\mat R_h=\mat W_{\mathrm O,h}\mat W_{\mathrm V,h}$.
+In particular, $\mat M_h,\mat R_h\in\R^{d_c\times d_c}$ satisfy
+$\rank\mat M_h\leq d_k$ and $\rank\mat R_h\leq d_v$.
+
+Write the input $\mat X=(\vec x_1,\ldots,\vec x_n)\in\namedset X=\namedset E^n$
+as a $d_c\times n$ matrix with one token per column.
+For a score matrix $\mat M$, applying softmax to the logits
+$\vec x_i^\top\mat M\vec x_\ell$ over $\ell$ gives the
+\emph{attention weights} for token $i$. The softmax attention map
+$\fn A_{\mat M}$ uses these coefficients to average the
+input tokens,
+\begin{equation}
+ \fn A_{\mat M}(\mat X)_i
+ =\sum_{\ell=1}^n
+ \frac{\exp(\vec x_i^\top\mat M\vec x_\ell)}
+ {\sum_{k=1}^n\exp(\vec x_i^\top\mat M\vec x_k)}
+ \,\vec x_\ell.
+ \label{eq:attention}
+\end{equation}
+The layer combines these averages using the OV matrices,
+giving $\fn B(\mat X)=\sum_{h=1}^H\mat R_h\fn A_{\mat M_h}(\mat X)$.\footnote{For $n=2$, negating the logits swaps the two softmax weights, so $\fn A_{\mat M}+\fn A_{-\mat M}=2\fn A_{\mat 0}$. Thus distinct canonical tables can realize the same function.}
+
+\paragraph{Canonical table.}
+Several heads may share a score matrix $\mat M$.
+The \emph{canonical table} assigns to each score $\mat M$
+the aggregate OV matrix
+$\mat R_{\mat M}:=\sum_{h:\,\mat M_h=\mat M}\mat R_h$,
+with zero for an empty sum. We say that a score $\mat M$
+is \emph{active} if $\mat R_{\mat M}\ne0$. Let $\suppM$ denote
+the set of active scores. Summing their contributions gives
+\begin{equation}
+  \fn B(\mat X)
+  =\sum_{\mat M\in\suppM}
+  \mat R_{\mat M}\fn A_{\mat M}(\mat X).
+  \label{eq:block}
+\end{equation}
+
+\paragraph{Linear drift, effective table, and normalized~table.}
+On a sequence of identical tokens, every attention map returns
+the input sequence. Equation~\eqref{eq:block} therefore gives
+\[
+  \fn B(\vec x,\ldots,\vec x)
+  =(\mat V\vec x,\ldots,\mat V\vec x),
+\]
+where $\mat V:=\sum_{h=1}^H\mat R_h
+=\sum_{\mat M\in\suppM}\mat R_{\mat M}$ is the
+\emph{linear drift} of $\fn B$.
+
+For a loop of depth $r\geq1$, define the \emph{effective layer}
+$\fn B_{\mathrm{eff}}:=\mat V^{r-1}\fn B$. Its canonical table,
+called the \emph{effective table}, is
+$\mat M\mapsto\mat D_{\mat M}:=\mat V^{r-1}\mat R_{\mat M}$.
+Thus
+\(
+  \fn B_{\mathrm{eff}}(\mat X)=\sum_{\mat M\in\suppM}
+  \mat D_{\mat M}\fn A_{\mat M}(\mat X).
+\)
+
+When $\mat V$ is invertible,
+factoring it out gives the \emph{normalized layer}
+$\fn C=\mat V^{-1}\fn B$, which fixes every constant sequence.
+Its canonical table
+\(
+  \mat M\mapsto\mat U_{\mat M}:=\mat V^{-1}\mat R_{\mat M}
+\)
+is the \emph{normalized table} of $\fn B$. Thus
+\(
+  \fn C(\mat X)=\sum_{\mat M\in\suppM}
+  \mat U_{\mat M}\fn A_{\mat M}(\mat X).
+\)
+
+\paragraph{Bias-free looped self-attention.}
+A depth-$r$ loop applies a single bias-free layer $\fn B$
+with the same weights at each of its $r\geq1$ calls.
+Its endpoint function is $\fn F_r:=\fn B^{\circ r}$.
+Since each call maps constant sequences to constant sequences,
+the \emph{accumulated drift} is $\mat W:=\mat V^r$. In particular,
+\(
+  \fn F_r(\vec x,\ldots,\vec x)
+  =(\mat W\vec x,\ldots,\mat W\vec x).
+\)
+
+When $\mat V$ is invertible, define the \emph{normalized stages}
+by $\fn C_t:=\mat V^{-t}\fn C\mat V^t$ for $0\leq t<r$. Then
+\[
+ \fn F_r=\mat W\bigl(\fn C_{r-1}\circ\cdots\circ\fn C_0\bigr).
+\]
+\paragraph{Single-layer and looped equivariance.}
+A group $\namedset G$ consists of symmetries we can compose and
+invert. A linear \emph{representation} $\rho$ on the channel
+space $\namedset E=\R^{d_c}$ assigns each $g\in\namedset G$
+an invertible matrix $\rho(g)$ such that $\rho(gh)=\rho(g)\rho(h)$.
+Thus applying $h$ and then $g$ has the same effect as applying
+$gh$.
+Let $\rin$ and $\rout$ denote the
+input and output representations of the same group $\namedset G$.
+For each $g\in\namedset G$,
+the input transformation $\mat P=\rin(g)$ acts on every token by
+$\mat P\mat X=(\mat P\vec x_1,\ldots,\mat P\vec x_n)$.
+The matrix $\mat Q=\rout(g)$ acts analogously on the output.
+The endpoint $\fn F_r$ is $(\rin,\rout)$-\emph{equivariant} if
+\[
+  \fn F_r(\rin(g)\mat X)=\rout(g)\fn F_r(\mat X)
+\]
+for every $g\in\namedset G$ and $\mat X\in\namedset X$.
+Setting $r=1$ gives the usual equivariance condition for a
+single self-attention layer $\fn B$.
+
+\paragraph{Actions on QK and OV matrices.}
+Fix $g\in\namedset G$ and write $\mat P=\rin(g)$ and $\mat Q=\rout(g)$.
+By~\eqref{eq:block},
+\[
+ \mat Q\fn B(\mat P^{-1}\mat X)
+ =\sum_{\mat M\in\suppM}
+ \mat Q\mat R_{\mat M}\mat P^{-1}
+ \fn A_{\mat P^{-\top}\mat M\mat P^{-1}}(\mat X).
+\]
+Thus applying $\mat P^{-1}$ to each input token and
+$\mat Q$ to each output token is equivalent to keeping
+$\mat X$ fixed and transforming the QK and OV matrices by
+\begin{equation}
+ \begin{aligned}
+  \mat P\cdot\mat M
+  :=\mat P^{-\top}\mat M\mat P^{-1},\quad
+  (\mat P,\mat Q)\cdot\mat R
+  :=\mat Q\mat R\mat P^{-1}.
+ \end{aligned}
+ \label{eq:score-action}
+\end{equation}
+The \emph{score orbit} of $\mat M$ under the input representation
+$\rin$ is the set \({\namedset G\cdot\mat M:=\{\rin(g)\cdot\mat M:g\in\namedset G\}}\).
+
+\subsection{Single-layer identifiability and equivariance}\label{sec:single-layer}
+\paragraph{Single-layer identification.}
+For $n\geq3$, \citet[Theorem~3]{ong2026inherent} show that
+the function realized by a bias-free layer $\fn B$ uniquely
+determines its canonical table $\mat M\mapsto\mat R_{\mat M}$.
+The same result holds if we know $\fn B$ only on the subspace
+$\namedset X_2:=\{(\vec a,\vec b,\ldots,\vec b):
+\vec a,\vec b\in\R^{d_c}\}$.
+
+\paragraph{Single-layer equivariance.}
+In our notation, the criterion of
+\citet[Theorem~1]{ong2026inherent} takes the following form
+for linear actions. For $n\geq3$, a bias-free layer $\fn B$
+is $(\rin,\rout)$-equivariant if and only if
+\begin{equation}
+ \mat R_{\rin(g)\cdot\mat M}
+ =\rout(g)\,\mat R_{\mat M}\,\rin(g)^{-1}
+ \label{eq:single}
+\end{equation}
+for every $g\in\namedset G$ and every score matrix $\mat M$.
+
+\begin{proof}[Proof sketch]
+Write $\mat P=\rin(g), \mat Q=\rout(g)$.
+Equivariance for $g$ means that
+$\fn B=\mat Q\fn B\mat P^{-1}$. By~\eqref{eq:score-action},
+the transformed layer has entry $\mat Q\mat R_{\mat M}\mat P^{-1}$
+at score $\mat P\cdot\mat M$. By single-layer identification,
+$\fn B$ and $\mat Q\fn B\mat P^{-1}$ realize the same function
+exactly when their canonical tables agree, which
+gives~\eqref{eq:single}.
+\end{proof}
+
+\subsection{Looped identifiability and equivariance}\label{sec:transport}
+Given only the endpoint function $\fn F_r=\fn B^{\circ r}$
+of a looped self-attention network, what can we recover
+about the shared layer $\fn B$ and the depth $r$?
+For example, even two calls can hide the sign of the layer:
+$(-\fn B)^{\circ 2}=\fn B^{\circ 2}$. Thus the endpoint need
+not determine $\fn B$ uniquely. However, we observe that negating $\fn B$ also negates
+its drift $\mat V$, leaving the normalized layer
+$\fn C=\mat V^{-1}\fn B$ unchanged when $\mat V$ is invertible.
+
+In general, the endpoint determines the accumulated drift
+and the effective table. If the drift is invertible, it also
+determines the normalized table. If, in addition, the following
+assumption holds, we can identify the depth $r$ and the
+normalized stages in order.
+
+\begin{assumption}[Non-degenerate image]\label{assump:image}
+For at least one of the spaces $\namedset Y=\namedset X$ or $\namedset Y=\namedset X_2$,
+the image $\fn B(\namedset Y)$ contains a nonempty subset that
+is open relative to the chosen space $\namedset Y$.
+\end{assumption}
+
+\begin{theorem}[Identification]\label{thm:loop-id}
+Let $n\geq3$, let $\fn B$ be a bias-free self-attention layer
+with drift $\mat V$, and let $\fn F_r=\fn B^{\circ r}$ for some
+unknown $r\geq1$.
+\begin{enumerate}[label=(\roman*),leftmargin=*,nosep]
+\item For arbitrary $\mat V$, the endpoint determines the
+accumulated drift $\mat W=\mat V^r$ and the canonical table
+of the effective layer $\fn B_{\mathrm{eff}}=\mat V^{r-1}\fn B$,
+given by $\mat M\mapsto\mat D_{\mat M}=\mat V^{r-1}\mat R_{\mat M}$.
+\item If $\mat V$ is invertible, the endpoint also determines
+the canonical table of the normalized layer $\fn C=\mat V^{-1}\fn B$.
+\item If, in addition, $\fn B$ satisfies Assumption~\ref{assump:image},
+the normalized endpoint $\mat W^{-1}\fn F_r$ alone determines
+the depth $r$ and the canonical tables of the normalized
+stages $\fn C_0,\ldots,\fn C_{r-1}$ in order.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+Fix an input sequence $\mat X=(\vec x_1,\ldots,\vec x_n)$ and
+a position $i$. To recover column $i$ of $\fn B_{\mathrm{eff}}(\mat X)$
+from $\fn F_r$, consider the probe
+$\mat Y_\lambda=(\lambda\vec x_i+\lambda^{-1}\vec x_\ell)_{\ell=1}^n$
+for $\lambda>0$. As $\lambda\to\infty$, the rescaled probe
+$\lambda^{-1}\mat Y_\lambda$ approaches the constant sequence
+$(\vec x_i,\ldots,\vec x_i)$. In each head, every attention
+row on $\mat Y_\lambda$ converges to row $i$ on $\mat X$.
+After the first call to $\fn B$, the output tokens agree
+up to $O(\lambda^{-3})$. Since each attention row averages
+these tokens, each subsequent call applies the linear drift
+$\mat V$ to their common part and preserves this error order.
+More precisely, for every position $k$, we have
+\begin{equation}
+ \fn F_r(\mat Y_\lambda)_k
+ =\lambda\mat V^r\vec x_i
+ +\lambda^{-1}\mat V^{r-1}\fn B(\mat X)_i
+ +O(\lambda^{-3}).
+ \label{eq:probe}
+\end{equation}
+Constant inputs determine the accumulated drift $\mat W=\mat V^r$.
+Knowing $\mat W$, we recover
+$\fn B_{\mathrm{eff}}(\mat X)_i=\mat V^{r-1}\fn B(\mat X)_i$
+from~\eqref{eq:probe}. Single-layer identification then gives
+the effective table. If $\mat V$ is invertible, we also recover
+the normalized table.
+
+Undoing the drift gives
+$\mat W^{-1}\fn F_r=\fn C_{r-1}\circ\cdots\circ\fn C_0$.
+The same probe recovers $\fn C_0$, so we know the remaining
+composition $\fn C_{r-1}\circ\cdots\circ\fn C_1$ on
+$\fn C_0(\namedset Y)$. By Assumption~\ref{assump:image},
+this image contains a nonempty relatively open subset of
+$\namedset Y$, so analyticity determines the composition on
+all of $\namedset Y$. Repeating this argument recovers the
+stages in order (Appendix~\ref{app:loop-id-proof}).
+\end{proof}
+
+
+
+\paragraph{Characterization of looped equivariance.}
+Suppose that the endpoint $\fn F_r$ is
+$(\rin,\rout)$-equivariant. Do there exist intermediate
+linear actions $\rho_1,\ldots,\rho_{r-1}$ such that call~$t$
+is $(\rho_{t-1},\rho_t)$-equivariant for $1\leq t\leq r$,
+where $\rho_0=\rin$ and $\rho_r=\rout$?
+We call the evolution of the channel action from
+$\rho_0=\rin$ through the intermediate actions
+$\rho_1,\ldots,\rho_{r-1}$ to $\rho_r=\rout$
+across the $r$ calls \emph{symmetry transport}.
+Each square in Figure~\ref{fig:transport} expresses the equivariance of one call.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[>=stealth]
+ \node (x0) at (0,0.92) {$\mat X_0$};
+ \node (x1) at (1.95,0.92) {$\mat X_1$};
+ \node (xd) at (3.65,0.92) {$\cdots$};
+ \node (xr) at (5.3,0.92) {$\mat X_r$};
+ \node (y0) at (0,0) {$\rho_0(g)\mat X_0$};
+ \node (y1) at (1.95,0) {$\rho_1(g)\mat X_1$};
+ \node (yd) at (3.65,0) {$\cdots$};
+ \node (yr) at (5.3,0) {$\rho_r(g)\mat X_r$};
+ \draw[->] (x0) -- node[above,font=\footnotesize] {$\fn{B}$} (x1);
+ \draw[->] (x1) -- node[above,font=\footnotesize] {$\fn{B}$} (xd);
+ \draw[->] (xd) -- node[above,font=\footnotesize] {$\fn{B}$} (xr);
+ \draw[->] (y0) -- node[below,font=\footnotesize] {$\fn{B}$} (y1);
+ \draw[->] (y1) -- node[below,font=\footnotesize] {$\fn{B}$} (yd);
+ \draw[->] (yd) -- node[below,font=\footnotesize] {$\fn{B}$} (yr);
+ \draw[->] (x0) -- node[left,font=\footnotesize] {$\rho_0(g)$} (y0);
+ \draw[->] (x1) -- node[left,font=\footnotesize] {$\rho_1(g)$} (y1);
+ \draw[->] (xr) -- node[right,font=\footnotesize,align=left] {$\rho_r(g)$\\$=\rout(g)$} (yr);
+\end{tikzpicture}
+\caption{With $\mat X_0=\mat X$ and $\mat X_{t+1}=\fn B(\mat X_t)$, symmetry transport means that every square commutes.}
+\label{fig:transport}
+\end{figure}
+
+If such actions exist, constant sequences determine them
+uniquely when $\mat V$ is invertible. Indeed, after $t$
+calls, each token $\vec x$ of a constant sequence becomes
+$\mat V^t\vec x$. Transforming the input first must give
+the same result as applying $\rho_t(g)$ after these calls.
+Thus
+\[
+ \mat V^t\rin(g)\vec x=\rho_t(g)\mat V^t\vec x
+ \quad\text{for every }\vec x\in\namedset E.
+\]
+As $\mat V^t\vec x$ ranges over the entire channel space
+$\namedset E=\R^{d_c}$, this identity forces the stage actions
+to be
+\[
+ \rho_t(g):=\mat V^t\rin(g)\mat V^{-t},\qquad 0\leq t\leq r.
+\]
+
+We will see that when $\mat V$ is invertible and
+Assumption~\ref{assump:image} holds, the endpoint is
+$(\rin,\rout)$-equivariant if and only if $\rho_r=\rout$
+and each call respects symmetry transport on every input
+sequence, including nonconstant ones.
+
+\begin{theorem}[Equivariance]\label{thm:loop}\looseness=-1
+Let $n\geq3, r\geq 1$. Suppose that $\mat V$ is invertible
+and Assumption~\ref{assump:image} holds. Then $\fn F_r$ is
+$(\rin,\rout)$-equivariant if and only if both conditions hold.
+\begin{enumerate}[nosep,leftmargin=*]\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+ \item (Endpoint compatibility). $\rho_r=\rout$,
+ or equivalently,
+ \begin{equation}
+  \mat V^r\rin(g)=\rout(g)\mat V^r
+  \quad\text{for all }g\in\namedset G.
+  \label{eq:end}
+ \end{equation}
+ \item (Equivariance at each stage). For $1\leq t\leq r$,
+ call~$t$ of $\fn B$ is $(\rho_{t-1},\rho_t)$-equivariant.
+ By~\eqref{eq:single}, this means that for every $g\in\namedset G$
+ and every score matrix $\mat M$,
+ \begin{equation}
+  \mat R_{\rho_{t-1}(g)\cdot\mat M}
+  =\rho_t(g)\mat R_{\mat M}\rho_{t-1}(g)^{-1}.
+  \label{eq:raw}
+ \end{equation}
+This condition is equivalent to $\namedset K_r$-equivariance
+of the normalized layer $\fn C=\mat V^{-1}\fn B$, where
+we define the \emph{stage group} by
+\begin{equation}
+ \namedset K_r:=\big\langle\rho_j(\namedset G)\mid 0\leq j<r\big\rangle .
+ \label{eq:phases}
+\end{equation}
+% Keep the number of the normalized OV identity displayed in the proof of Theorem 2.
+\begingroup
+\refstepcounter{equation}%
+\makeatletter
+\edef\@currentHref{\getrefbykeydefault{app:transport}{anchor}{\@currentHref}}%
+\label{eq:normalized}%
+\makeatother
+\endgroup
+\end{enumerate}
+The two conditions are sufficient without
+Assumption~\ref{assump:image}.
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+Sufficiency follows by composition. Conversely, suppose
+$\fn F_r$ is equivariant and fix $\mat P=\rin(g)$. Evaluating
+equivariance on constant sequences gives
+$\mat W\mat P=\rout(g)\mat W$, proving~\eqref{eq:end}.
+It remains to show that $\fn C$ is $\namedset K_r$-equivariant.
+Since $\mat W\mat P=\rout(g)\mat W$, the normalized endpoint
+$\fn T:=\mat W^{-1}\fn F_r$ satisfies $\mat P\fn T\mat P^{-1}=\fn T$.
+Thus
+\[
+ \begin{aligned}
+ \fn T&=\fn C_{r-1}\circ\cdots\circ\fn C_0\\
+ &=(\mat P\fn C_{r-1}\mat P^{-1})\circ\cdots\circ
+   (\mat P\fn C_0\mat P^{-1}).
+ \end{aligned}
+\]
+By Theorem~\ref{thm:loop-id}(iii), $\fn T$ uniquely determines
+the normalized stages in order. Hence
+$\mat P\fn C_j\mat P^{-1}=\fn C_j$ for every $0\leq j<r$.
+Substituting $\fn C_j=\mat V^{-j}\fn C\mat V^j$ shows that
+$\fn C$ commutes with every generator $\rho_j(g)$ of $\namedset K_r$.
+\end{proof}
+
+Appendix~\ref{app:transport} gives a detailed proof of
+Theorem~\ref{thm:loop}.
+
+\paragraph{Checking the non-degenerate image assumption.}
+At full value width $d_c=Hd_v$, assume that $\mat V$ is
+invertible. Proposition~\ref{prop:full-width-image} shows that $\fn B(\namedset X_2)$ contains a nonempty relatively
+open subset of $\namedset X_2$ if and only if \(\mat M_h+\mat M_h^\top\ne 0\) for every head $h$. 
+Thus, to verify Assumption~\ref{assump:image}, it suffices to check
+that no score matrix is skew-symmetric. For general head widths,
+Appendix~\ref{app:image} gives a sufficient condition based on
+the Jacobian of $\fn B$ restricted to $\namedset X_2$.
+\subsection{Extension to self-attention with biases}
+\label{sec:bias}
+
+We allow query, key, value, and output biases. The key bias
+cancels in the softmax. In head $h$, the query bias adds
+$\vec c_h^\top\vec x_\ell$ to the logit for key $\ell$, where
+$\vec c_h=\mat W_{\mathrm K,h}^\top\vec b_{\mathrm Q,h}$.
+The canonical table therefore groups heads by the pair
+$(\mat M_h,\vec c_h)$. The value and output biases combine into a shift
+$\vec b=\vec b_{\mathrm O}+\sum_h\mat W_{\mathrm O,h}\vec b_{\mathrm V,h}$.
+On constant sequences, the drift is now affine,
+$\psi(\vec x)=\mat V\vec x+\vec b$. 
+
+We study equivariance under affine group actions because
+transporting a linear action through the affine drift $\psi$
+can introduce a translation. Theorems~\ref{thm:bias-extract}
+and~\ref{thm:bias-transport} extend our identification theorem
+and characterization of looped equivariance to this setting.
+% Replace the start of Section 3 through the end of Section 3.1.
+% Leave Section 3.2 and all subsequent text in place.
+\section{Architecture Coverage for~Looped~Self-Attention}
+\label{sec:families}\label{sec:architecture-cover}
+
+Section~\ref{sec:character} characterizes equivariance in looped
+self-attention. We now ask how many real-analytic families
+are needed to cover all realizable equivariant endpoint
+functions.
+
+Fix the sequence length $n\geq3$, looped depth
+$r\geq1$, head count $H$, and head width $d=d_k=d_v$.
+Let a finite group $\namedset G$ act on the channel space
+$\namedset E$ through the same representation $\rho=\rin=\rout$
+at the input and output.
+Let $\namedset W$ be the weight space of a bias-free layer
+$\fn B_w$. An \emph{equivariant architecture} is a real-analytic
+family of weights $\fn a:\R^{d_a}\to\namedset W$ for which
+$\fn B_{\fn a(\vec\theta)}^{\circ r}$ is $\rho$-equivariant
+for every $\vec\theta\in\R^{d_a}$.
+Let $\namedset F$ be any subclass of the realizable
+$\rho$-equivariant endpoints. A collection of such families
+\emph{covers} $\namedset F$ if every function in $\namedset F$
+equals $\fn B_{\fn a(\vec\theta)}^{\circ r}$ for some family
+$\fn a$ in the collection and some $\vec\theta$. The families
+may also realize equivariant endpoints outside $\namedset F$.
+Let $A_r$ be the minimum number of families needed to cover
+all realizable equivariant endpoints, and let $A_r^{\mathrm{inv}}$
+denote the corresponding minimum for endpoints with
+invertible drift, equivalently those with invertible $\mat V^r$.
+
+\emph{Can one family cover all these equivariant endpoint functions?}
+The following example shows that two endpoints can require
+separate families.
+
+\begin{examplefirst}[Independent sign flips]
+Take a loop of depth $r=2$ with $H=2$ heads and $d_c=2$
+channels. Each head has query/key and value widths
+$d_k=d_v=d=1$. Each token $(x_i,y_i)^\top$ lies in
+$\namedset E=\R^2$, with channels $x$ and $y$.
+The group $\namedset G=\{\pm1\}^2$ acts on every token by
+$(x_i,y_i)\mapsto(\epsilon_1x_i,\epsilon_2y_i)$.
+Let
+\[
+ \mat E_x=\begin{pmatrix}1&0\\0&0\end{pmatrix},
+ \qquad
+ \mat E_y=\begin{pmatrix}0&0\\0&1\end{pmatrix}.
+\]
+Define the normalized layer by
+\[
+ \fn C(\mat X)
+ =\mat E_x\fn A_{\mat E_x}(\mat X)
+ +\mat E_y\fn A_{\mat E_y}(\mat X).
+\]
+The score and OV matrices are both $\mat E_x$ for head~1
+and both $\mat E_y$ for head~2. Thus each head applies
+scalar self-attention to its own channel.
+The layer $\fn C$ fixes constant sequences and commutes
+with both sign flips. Set $\fn B_j=\mat V_j\fn C$ for $j=1,2$,
+where
+\[
+ \mat V_1=\begin{pmatrix}1&0\\0&2\end{pmatrix},
+ \qquad
+ \mat V_2=\begin{pmatrix}0&-2\\1&0\end{pmatrix}.
+\]
+Conjugation by $\mat V_1$ preserves each sign flip, while
+conjugation by $\mat V_2$ exchanges them. After two calls
+each flip returns to itself, so both endpoints are equivariant.
+Suppose one family realized both. On constant sequences,
+equivariance forces $\mat V(\vec\theta)^2$ to commute with
+both flips and hence to be diagonal for every $\vec\theta$.
+At any parameter realizing the first endpoint, this square
+is $\mat V_1^2=\operatorname{diag}(1,4)$. Its eigenvalues
+remain distinct nearby, so $\mat V(\vec\theta)$ is diagonal
+there because it commutes with its square. Its off-diagonal
+entries are real analytic and therefore vanish throughout
+$\R^{d_a}$. But no real diagonal matrix squares to
+$\mat V_2^2=-2\mat I$, as the second endpoint requires.
+Thus $A_2\geq A_2^{\mathrm{inv}}\geq2$.
+\end{examplefirst}
+
+\subsection{A lower bound for equivariant looped functions}
+\label{sec:cover-bound}
+To bound $A_r$ from below, we construct explicit equivariant
+endpoint functions that require separate real-analytic
+families. We first vary the \emph{head
+configuration}, which records the representation types paired
+by each head. 
+Looping allows distinct \emph{drift permutations}
+for the same head configuration.
+
+Recall from Theorem~\ref{thm:loop-id}(i) that any endpoint
+$\fn F_r$ determines $\mat W=\mat V^r$ and the table
+$\mat M\mapsto\mat D_{\mat M}=\sum_{h:\mat M_h=\mat M}\mat D_h$
+of effective OVs $\mat D_h=\mat V^{r-1}\mat R_h$, even for
+singular $\mat V$. We construct endpoints with $H$ distinct
+scores and nonzero effective OVs.
+
+\paragraph{Maximal head configurations.}
+We work in an orthonormal basis for a $\namedset G$-invariant inner
+product, so the score action in~\eqref{eq:score-action} reduces to conjugation.
+We choose $\mat M_h$ and $\mat D_h$ to commute with every $\rho(g)$.
+Their images $\im\mat M_h$ and $\im\mat D_h$ are therefore
+\emph{invariant} subspaces of $\namedset E$, meaning that
+each $\rho(g)$ maps them onto themselves.
+
+Under the action of $\namedset G$, the channel space
+$\namedset E$ splits into
+\emph{irreducible} subspaces, namely nonzero invariant
+subspaces with no proper nonzero invariant subspace.
+Choose one representative $\namedset U_i$ of each equivalence
+class of irreducible summands. The sum of the $m_i$ summands
+equivalent to $\namedset U_i$ is its \emph{isotypic component}
+$\namedset E_i\simeq\namedset U_i^{\oplus m_i}$. Thus
+$\namedset E=\bigoplus_i\namedset E_i$.
+The \emph{type} $[\namedset S]_{\namedset G}:=(t_i)_i$ of an
+invariant subspace counts its copies of each $\namedset U_i$.
+Thus $[\namedset E]_{\namedset G}=(m_i)_i$. For either nonzero
+image $\im\mat M_h$ or $\im\mat D_h$, the rank bound at
+width $d$ gives
+\[
+ 0\leq t_i\leq m_i,\qquad 0<\sum_i t_i\dim\namedset U_i\leq d.
+\]
+Let $M_d$ count the types \emph{maximal at width $d$},
+those for which increasing any one coordinate would violate
+these bounds. A maximal type can have dimension less than
+$d$ if no further irreducible copy fits.
+
+\begin{examplecontinued}
+The $x$- and $y$-axes carry inequivalent representations.
+They are the two isotypic components, so $[\namedset E]_{\namedset G}=(1,1)$. At width $d=1$, the
+maximal types are $(1,0)$ and $(0,1)$, giving $M_1=2$.
+\end{examplecontinued}
+
+For each head $h$, we pair the maximal image types of its
+score matrix $\mat M_h$ and its effective OV matrix $\mat D_h$,
+\[
+ \bm t_h(\mat M):=[\im\mat M_h]_{\namedset G},\qquad
+ \bm t_h(\mat D):=[\im\mat D_h]_{\namedset G}.
+\]
+A \emph{maximal head configuration} is the multiset of $H$
+ordered pairs $(\bm t_h(\mat M),\bm t_h(\mat D))$. The $M_d^2$ choices per head give
+$L=\binom{M_d^2+H-1}{H}$ configurations.
+
+\begin{examplecontinued}
+The four possible pairs are $xx,xy,yx,yy$. The letters
+give the score and effective OV axes, respectively. For
+example, $xy$ means that $\im\mat M_h$ is the $x$-axis
+and $\im\mat D_h$ is the $y$-axis. Choosing two pairs with repetition
+and ignoring head order gives $L=\binom{5}{2}=10$
+configurations.
+\end{examplecontinued}
+
+To construct matrices $\mat M_h$ and $\mat D_h$ with the prescribed image types, fix
+a decomposition into irreducible copies. For each head and
+each $i$, take as many copies of $\namedset U_i$ as the
+corresponding entry of its score type specifies. Set $\mat M_h$
+to $h$ times the projection onto their sum. Choose copies for
+the OV type in the same way. For $\mat R_h$, sum their
+projections, dividing each by the number of heads using that
+copy for values. Then $\mat V$ projects onto the sum of all
+copies used for values and $\mat D_h=\mat R_h$.
+The group fixes each pair at the constructed endpoint.
+Since the scores are distinct, it fixes each pair near
+every realization, hence everywhere by analyticity.
+Each matrix can then attain at most one maximal type, so
+different configurations require separate families. At depth
+one, our multiset count gives $A_1\geq L\geq M_d^{2H}/H!$.
+The last term is the single-layer bound of
+\citet[Theorem~2]{ong2026inherent}.
+
+\paragraph{Drift permutations.}
+On constant inputs, endpoint equivariance forces
+$\mat V^r$ to commute with $\rho(\namedset G)$. It therefore
+preserves each isotypic component $\namedset E_i$.
+The drift $\mat V$ itself can exchange components between calls. We construct invertible drifts
+with $\mat V\namedset E_i=\namedset E_{\pi(i)}$. After $r$
+calls every component must return to itself, so $\pi^r=1$.
+
+Call a configuration a \emph{full decomposition} if
+\begin{equation}\label{eq:cover-decompositions}
+ \sum_{h=1}^H\bm t_h(\mat M)=[\namedset E]_{\namedset G},\quad
+ \sum_{h=1}^H\bm t_h(\mat D)=[\namedset E]_{\namedset G}.
+\end{equation}
+Let $B$ count configurations satisfying both equalities and
+$L_{\mathrm{inv}}$ those satisfying the second, including
+the $B$ full decompositions. The second equality lets us
+assign each irreducible copy to exactly one OV image.
+Each copy's projection then appears exactly once in the
+sum of the OV matrices, so $\mat V=\sum_h\mat R_h=\mat I$.
+Let $\Pi$ be the group of permutations $\pi$ satisfying
+$\dim\namedset U_{\pi(i)}=\dim\namedset U_i$ and
+$m_{\pi(i)}=m_i$ for every $i$, and put
+$N_r(\Pi)=|\{\pi\in\Pi:\pi^r=1\}|$.
+
+For a full decomposition, partition the irreducible copies
+among the heads separately for scores and values. Let
+$\mat P_h^{\mathrm M}$ and $\mat P_h^{\mathrm D}$ project
+onto the two subspaces assigned to head $h$. For each
+$\pi\in\Pi$ with $\pi^r=1$, choose distinct positive
+scales $s_i$. Let $\mat V$ send an orthonormal basis of
+each copy in $\namedset E_i$ to $s_i$ times the corresponding
+basis in $\namedset E_{\pi(i)}$. Set $\mat M_h=\mat P_h^{\mathrm M}$ and
+$\mat R_h=\mat V\mat P_h^{\mathrm D}$. Then $\mat V^r$ is
+scalar on each component, so $\mat D_h=\mat V^r\mat P_h^{\mathrm D}$
+has the prescribed image. The normalized stages commute
+with $\rho(\namedset G)$, giving equivariant endpoints.
+
+These layers satisfy Assumption~\ref{assump:image}.
+For $r\geq2$, the ordered stages and accumulated drift
+determine two operators acting on $\namedset E_i$ by
+$s_i^2$ and $s_{\pi(i)}^2$. Matching these eigenvalues recovers
+$\pi$. Their local separation forces
+$\mat V\namedset E_i\subseteq\namedset E_{\pi(i)}$ near each
+realization. Analyticity extends these inclusions throughout
+the family, excluding every other permutation. Thus the $B$
+full decompositions require $B(N_r(\Pi)-1)$ additional families.
+
+\begin{theorem}[Architecture coverage for finite groups]
+\label{thm:architecture-cover}
+For every $r\geq1$, the minimum number of architectures satisfies
+\begin{equation}\label{eq:architecture-cover}
+ A_r\geq L+B\bigl(N_r(\Pi)-1\bigr).
+\end{equation}
+For endpoints with invertible drift, the bound becomes
+$A_r^{\mathrm{inv}}\geq L_{\mathrm{inv}}+B(N_r(\Pi)-1)$.
+\end{theorem}
+
+Appendix~\ref{app:architecture-cover} gives the full proof.
+
+\begin{examplecontinued}
+The configurations with one effective OV on each axis are
+\[
+ \{xx,xy\},\quad\{xx,yy\},\quad\{yx,xy\},\quad\{yx,yy\}.
+\]
+Thus $L_{\mathrm{inv}}=4$. The full decompositions are
+$\{xx,yy\}$ and $\{xy,yx\}$, giving $B=2$.
+For either pairing the drift can preserve or exchange
+the axes, giving $N_2(\Pi)=2$.
+Thus $A_2\geq10+2(2-1)=12$ and
+$A_2^{\mathrm{inv}}\geq4+2(2-1)=6$.
+\end{examplecontinued}
+
+\subsection{Exact coverage for independent coordinate signs}
+\label{sec:cover-signs}
+
+Let $d_c=Hd$ and let $\namedset G$ act by independent coordinate
+sign flips. The isotypic components are the coordinate axes,
+so $\Pi=S_{d_c}$, the group of all coordinate permutations.
+
+An equivariant endpoint is \emph{regular} if it admits a
+realization in which the drift $\mat V$ and the sum of active
+scores $\mat T:=\sum_{\mat M\in\suppM}\mat M$ are invertible and
+\({\mat L_0:=\mat T^{-1}\mat V^\top\mat T\mat V}\) has distinct
+eigenvalues.
+We ask how many equivariant architectures are needed to cover
+the class of regular depth-$r$ endpoints.
+
+\begin{theorem}[Exact coverage for coordinate signs]
+\label{thm:multihead-cover}
+The minimum number of equivariant architectures covering all
+regular depth-$r$ endpoints is $K_{H,d}\,N_r(S_{d_c})$, where
+\begin{equation}\label{eq:multihead-count}
+ K_{H,d}:=
+ \begin{cases}
+ \displaystyle\frac{(d_c!)^2}{(d!)^{2H}H!}, & d\geq2,\\[6pt]
+ \displaystyle\sum_{k=0}^{\lfloor d_c/2\rfloor}
+ \frac{d_c!}{2^k k!}, & d=1.
+ \end{cases}
+\end{equation}
+Here $K_{H,d}$ counts head configurations for regular endpoints
+up to relabeling the heads. For $d=1$, the index $k$ counts
+pairs of heads exchanged by coordinate reflections.
+\end{theorem}
+
+\begin{examplecontinued}
+For $d_c=H=r=2$ and $d=1$, Theorem~\ref{thm:multihead-cover}
+gives
+\[
+ K_{2,1}N_2(S_2)
+ =\left(\frac{2!}{2^0\,0!}+\frac{2!}{2^1\,1!}\right)\cdot2
+ =(2+1)\cdot2=6.
+\]
+\end{examplecontinued}
+\section{Minimum Head Counts}\label{sec:theory}
+
+We now ask how many heads suffice to realize a given function
+at a fixed value width $d_v$. A score $\mat M$ may
+require several heads to realize its aggregate OV matrix
+$\mat R_{\mat M}$, since each head contributes a matrix of
+rank at most $d_v$. For example, an aggregate OV matrix of
+rank five requires at least three heads of value width two.
+
+Fix a value width $d_v$ and a depth $r\geq1$. The \emph{minimum
+head count} of a bias-free looped self-attention function
+$\fn F_r$ is the smallest number of heads of value width $d_v$
+in a shared layer $\fn B$ such that $\fn B^{\circ r}=\fn F_r$
+on all input sequences.
+
+Without assuming equivariance, we first compute the minimum
+head count for a fixed endpoint $\fn F_r$ with invertible drift
+and show that it is the same at every realizable depth
+(Section~\ref{sec:count}). Allowing the function to vary,
+we derive the minimum for an equivariant single layer with one
+prescribed score orbit (Section~\ref{sec:required}). In a loop,
+symmetry transport can make the orbit of a required score,
+and hence the minimum head count, grow exponentially with depth
+(Section~\ref{sec:sign-flips}).
+
+\subsection{Minimum head count for a given function}\label{sec:count}
+
+We fix the endpoint function $\fn F_r$ and the value width
+$d_v$ and seek the minimum head count at each realizable depth.
+
+\begin{theorem}[Minimum head count for a fixed function]\label{thm:budget}
+Let $n\geq3$ and let $\fn F_r=\fn B^{\circ r}$ be a bias-free
+loop of depth $r\geq1$ with invertible drift. At a fixed value
+width $d_v$, the minimum head count of $\fn F_r$ is
+\begin{equation}
+ N=\sum_{\mat M\in\suppM}
+ \left\lceil\frac{\rank\mat U_{\mat M}}{d_v}\right\rceil .
+ \label{eq:N}
+\end{equation}
+Here $\suppM$ is the set of active scores in the normalized
+table $\mat M\mapsto\mat U_{\mat M}$ determined by $\fn F_r$
+(Theorem~\ref{thm:loop-id}).
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+We have $\rank\mat R_{\mat M}=\rank\mat U_{\mat M}=:k_{\mat M}$.
+Each head contributes rank at most $d_v$, so score $\mat M$
+requires at least $\lceil k_{\mat M}/d_v\rceil$ heads.
+To attain this minimum, split $\mat R_{\mat M}$ into
+$k_{\mat M}$ rank-one terms and group them into
+$\lceil k_{\mat M}/d_v\rceil$ sets of at most $d_v$ terms.
+Each group sum has rank at most $d_v$, so one head with
+score $\mat M$ can use it as its OV matrix. The sums recover
+$\mat R_{\mat M}$ at every score, preserving $\fn B$ and
+hence $\fn F_r$ (Appendix~\ref{app:budget}).
+\end{proof}
+
+Neither equivariance nor Assumption~\ref{assump:image} enters the rank
+formula. The normalized table alone determines the minimum,
+even when the same endpoint admits more than one depth.
+
+\begin{corollary}[Depth invariance of minimum head count]\label{cor:depth-inv}
+Let $\fn F_r=\fn B^{\circ r}$ have invertible drift. Suppose
+$\widetilde{\fn B}^{\circ s}=\fn F_r$ at another depth $s\geq1$.
+Then $\widetilde{\mat V}^{s}=\mat V^r$ and
+$\widetilde{\mat V}^{-1}\widetilde{\fn B}=\mat V^{-1}\fn B$.
+Consequently, at a fixed value width $d_v$,
+the minimum head count is the same at every realizable depth.
+\end{corollary}
+
+By Theorem~\ref{thm:loop-id}, different depths are possible
+only if every realization fails Assumption~\ref{assump:image}.
+
+\begin{example}[One endpoint at depths three and four]
+Appendix~\ref{app:two-depths} constructs two bias-free layers
+$\fn B_3$ and $\fn B_4$ with invertible drifts. Both fail
+Assumption~\ref{assump:image} and realize the same endpoint
+at different depths, $\fn F_3=\fn B_3^{\circ 3}=\fn B_4^{\circ 4}=\fn F_4$.
+At value width $d_v=1$, the minimum head count is six at
+both depths.
+\end{example}
+
+\subsection{Minimum head count for a fixed score orbit}\label{sec:required}
+Fix input and output representations $\rin$ and $\rout$ of a
+finite group $\namedset G$ on $\namedset E=\R^{d_c}$ and a realizable score
+matrix $\mat M$. What is the minimum head count for a bias-free
+$(\rin,\rout)$-equivariant single layer with invertible drift
+whose active scores are exactly the orbit of $\mat M$ under
+$\rin$? The function and the OV matrices are free to vary.
+
+
+\begin{theorem}[Minimum head count on one score orbit]\label{thm:orbit-rank}
+For $n\geq3$ and a realizable $\mat M$, a single bias-free
+$(\rin,\rout)$-equivariant self-attention layer with invertible drift
+and active score set $\namedset O=\namedset G\cdot\mat M$ exists
+if and only if $\rin$ and $\rout$ are isomorphic as
+representations of $\namedset G$. In this case, the minimum
+number of heads needed for this orbit at value width $d_v$
+is $|\namedset O|\lceil\kappa(\namedset E)/d_v\rceil$, where
+$\namedset S:=\Stab_{\namedset G}(\mat M)$ is the stabilizer
+of $\mat M$ and
+\[
+ \kappa(\namedset E)=
+ \min_{\namedset U\subseteq\namedset E}
+ \left\{\dim\namedset U\,\middle|\,
+ \begin{array}{@{}l@{}}
+  \rin(s)\namedset U=\namedset U\ \ (\forall s\in\namedset S),\\
+  \sum_{g\in\namedset G}\rin(g)\namedset U=\namedset E
+ \end{array}\right\}.
+\]
+\end{theorem}
+
+\paragraph{Computing $\kappa(\namedset E)$.}
+We can find the minimum in Theorem~\ref{thm:orbit-rank} by counting
+irreducible summands.
+Let $\namedset V$ be a real representation of the stabilizer $\namedset S$.
+The induced representation $\Ind_{\namedset S}^{\namedset G}\namedset V$
+has one copy of $\namedset V$ per score.
+Appendix~\ref{app:minproof} shows that $\kappa(\namedset E)$ is the smallest
+$\dim\namedset V$ for which $\Ind_{\namedset S}^{\namedset G}\namedset V$ contains
+at least as many copies of each irreducible representation
+of $\namedset G$ as the input representation $\rin$ does.
+
+For each distinct real irreducible
+representation $\tau$ of $\namedset S$, let $\namedset V_\tau$ denote
+its representation space and $n_\tau$ its multiplicity in $\namedset V$.
+Then \(\namedset V\simeq\bigoplus_\tau\namedset V_\tau^{\oplus n_\tau}\)
+and \(\dim\namedset V=\sum_\tau n_\tau\dim\namedset V_\tau\).
+For each real irreducible representation $\pi$ of $\namedset G$,
+let $m_\pi$ count its copies in $\rin$. Write $a_{\pi\tau}$ for its multiplicity
+in the representation $\Ind_{\namedset S}^{\namedset G}\tau$ induced from $\tau$.
+Inducing $n_\tau$ copies of each $\tau$ gives $\sum_\tau a_{\pi\tau}n_\tau$
+copies of $\pi$. We need at least $m_\pi$ copies for every
+$\pi$. Minimizing the dimension of $\namedset V$ subject
+to these requirements gives
+\[
+ \begin{aligned}
+ \kappa(\namedset E)=\min_{n_\tau\in\mathbb Z_{\geq0}}\quad
+ &\sum_\tau n_\tau\dim\namedset V_\tau\\
+ \text{subject to}\quad
+ &\sum_\tau a_{\pi\tau}n_\tau\geq m_\pi
+ \quad\text{for every }\pi.
+ \end{aligned}
+\]
+
+\subsection{Exponential growth of head counts}\label{sec:sign-flips}
+
+Section~\ref{sec:count} fixes the endpoint and
+Section~\ref{sec:required} fixes a score orbit. Here we fix
+the input action and one required active score $\mat M$.
+As the number $r$ of calls varies, the endpoint and output
+action may change. With invertible drift and under
+Assumption~\ref{assump:image}, Theorem~\ref{thm:loop} requires
+at least one head per score in $\namedset K_r\cdot\mat M$
+for equivariance. We construct a stage group whose orbit
+$\namedset K_r\cdot\mat M$ grows exponentially with depth.
+
+For an integer $p>1$, let $\mat V$ fix coordinate $0$ in
+$\R^{p+1}$ and cyclically permute coordinates $1,\ldots,p$
+in that order. The input reflection flips coordinate $1$.
+At the input to call $t$, the transported reflection flips
+coordinate $1+((t-1)\bmod p)$. For $r\leq p$, each call adds
+an independent flip. For $r>p$, the same $p$ flips repeat.
+Take $\mat M$ to be the rank-one all-ones matrix. Entry $(0,i)$
+of each orbit element records whether coordinate $i$ was
+flipped, so each independent flip doubles the orbit. Thus,
+for this drift, the minimum head count is bounded below by
+\[
+ |\namedset K_r\cdot\mat M|=2^{\min\{r,p\}}.
+\]
+Appendix~\ref{app:sign} gives the proof.
+Section~\ref{sec:exp-sign-flips} tests the bound at $r=p$
+for $p=2,3$.
+
+
+\section{Experiments}\label{sec:experiments}
+We empirically test our main predictions: black-box recovery of
+the normalized layer, symmetry transport and OV balance in vision
+models, minimum head counts for fixed functions, and exponential
+orbit growth under cyclic transport. Full protocols and additional
+tests on depth invariance and architecture coverage appear
+in Appendix~\ref{app:experiments}.
+
+\subsection{Recovering the normalized layer}\label{sec:exp-recovery}
+Theorem~\ref{thm:loop-id} predicts that evaluating only the looped
+endpoint $\fn F_r$ with invertible drift, even at unknown depth,
+determines both the accumulated drift $\mat W=\mat V^r$
+and the normalized layer $\fn C=\mat V^{-1}\fn B$. We test this as
+a black box on a freely trained student from the $p=r=3$ sign-flip
+task (Section~\ref{sec:sign-flips}). Querying $\fn F_r$ on constant
+basis sequences reads off $\mat W$, and applying the scaled
+probe~\eqref{eq:probe} on unseen Gaussian sequences estimates
+$\fn C(\mat X)_1$ after undoing $\mat W$. Doubling $\lambda$
+reduces the relative Frobenius error against the student's true
+normalized layer by a factor of about four, matching the predicted
+$O(\lambda^{-2})$ rate, and the recovered outputs closely match the
+teacher's normalized layer as well (Appendix~\ref{app:probe-exp}).
+
+\subsection{Symmetry transport in vision models}\label{sec:exp-vision}
+\paragraph{Interventions on frozen layers.}
+This paragraph describes an intervention experiment on real trained vision attention layers that replaces only the drift $\mat V$ without retraining the weights, directly validating the core prediction of Theorem~\ref{thm:loop}: for a two-call loop to be equivariant, the shared normalized layer $\fn C$ must be equivariant under both the original action $\rho_0$ and the transported second-stage action $\rho_1$.
+
+We consider the dihedral group $D_4$, the group of all symmetries of a square image patch. It consists of 8 elements, including 4 rotations: $e$ ($0^\circ$), $r$ ($90^\circ$), $r^2$ ($180^\circ$), $r^3$ ($270^\circ$)
+and 4 reflections: $s$, $rs$, $r^2s$, $r^3s$ (across the horizontal, vertical, and two diagonal axes). It is generated by a $90^\circ$ rotation $r$ and a reflection $s$. We take $9$ frozen 8-head $D_4$-equivariant attention layers trained on the Outex texture dataset~\citep{ojala2002outex} ($3$ head-orbit layouts across $3$ seeds), whose channels consist of $8$ copies of the regular representation of $D_4$. Factoring each layer as $\fn B_0 = \mat V_0 \fn C$, we keep the learned normalized layer $\fn C$ fixed and replace only the drift with either the identity matrix $\mat I$ or a reflection matrix $\mat T$ acting on only half of the channel copies (Appendix~\ref{app:outex}). 
+
+In $D_4$, a reflection reverses a clockwise $90^\circ$ rotation into a counterclockwise $90^\circ$ rotation ($s r s = r^{-1}$). Therefore, after $\mat T$ is applied at Call~1, the symmetry action seen at Call~2, $\rho_1(g) = \mat T\rho_0(g)\mat T$, reverses the rotation direction on the reflected half of the channels while leaving the other half unchanged. Comparing $\rho_0$ and $\rho_1$, their mismatch generates a new transformation $\mat Z = \rho_0(r)\rho_1(r)^{-1}$: a $180^\circ$ half-turn on the reflected half of the channels that fixes the other half. For $g=r^ks^a$, the mismatch is $\rho_0(g)\rho_1(g)^{-1}=\mat Z^k$. Meanwhile, because $\mat T^2 = \mat I$, the original action $\rho_0$ is automatically restored after two calls. By Theorem~\ref{thm:loop}, two-call $D_4$-equivariance holds if and only if the normalized layer is not only $D_4$-equivariant, but also commutes with $\mat Z$.
+
+We compare two $16$-head constructions without retraining. (1) \textbf{Duplicate}: $\frac{1}{2}(\fn C + \fn C)$. Although this assembles $16$ physical heads, it repeats the original $8$ scores and does not commute with $\mat Z$ (Theorem~\ref{thm:budget} certifies that the minimum head count remains $N=8$). (2) \textbf{Partners}: $\frac{1}{2}(\fn C + \mat Z\fn C\mat Z)$. Averaging the original layer equally with its $\mat Z$-conjugated ``symmetry partner'' completes the $\mat Z$-orbit so that it naturally commutes with $\mat Z$ (all 16 scores are distinct, giving a minimum head count of $N=16$; see Appendix~\ref{app:outex}).
+
+\begin{table}[htbp]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1}
+\caption{Frozen Outex layers with 16 heads. We report the minimum head count $N$ and the maximum relative Frobenius equivariance error over eight symmetries at each call on 192 test images. Ranges are over nine checkpoints.}
+\label{tab:outex-closure}
+\setlength{\tabcolsep}{3pt}
+\footnotesize
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Drift & Second bank & $N$ & Call 1 & Call 2\\
+\midrule
+$\mat I$ & Duplicate & 8 & $<4{\times}10^{-15}$ & $<6{\times}10^{-15}$\\
+$\mat I$ & Partners & 16 & $<4{\times}10^{-15}$ & $<4{\times}10^{-15}$\\
+$\mat T$ & Duplicate & 8 & $<4{\times}10^{-15}$ & $[0.00054,0.570]$\\
+$\mat T$ & Partners & 16 & $<4{\times}10^{-15}$ & $<4{\times}10^{-15}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+All $4$ combinations (drift $\mat I$ or $\mat T$, Duplicate or Partners) strictly respect the transported equivariance at Call~1. However, under drift $\mat T$, Duplicate breaks equivariance at Call~2 under $90^\circ$ rotations and diagonal reflections for every checkpoint (errors up to $0.570$), showing that merely adding physical heads does not help; in contrast, Partners restores the Call-2 equivariance error for all eight $D_4$ group elements without any retraining (Table~\ref{tab:outex-closure}).
+
+
+\paragraph{Balancing the OV matrices.}
+Having all $16$ scores active is not enough on its own for two-call $D_4$-equivariance under drift $\mat T$: the OV weights of each head and its $\mat Z$-partner must also be exactly balanced.
+Specifically, we test the OV covariance requirement~\eqref{eq:normalized} from Theorem~\ref{thm:loop} by introducing a mixing weight $\alpha \in [0, 1]$ between the original 8-head bank and its $\mat Z$-partner bank:
+$$\fn C_\alpha = (1-\alpha)\fn C + \alpha \mat Z \fn C \mat Z, \qquad \fn B_\alpha = \mat T \fn C_\alpha.$$
+Every interior $\alpha\in(0,1)$ keeps all sixteen
+scores active, yet exact equivariance holds only at $\alpha=1/2$ since conjugating $\fn C_\alpha$ by $\mat Z$ swaps the two disjoint banks
+(Figure~\ref{fig:outex-balance}). 
+Appendix~\ref{app:outex-continuum} verifies
+Assumption~\ref{assump:image} on all of $[0,1]$, making
+$\alpha=1/2$ both necessary and sufficient. At balance, the layer
+tracks the transported action through six calls.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\columnwidth]{figures/outex-balance.pdf}
+\caption{Two-call equivariance error as a function of partner-bank weight $\alpha$. All interior weights have 16 active scores, but equal OV weights are necessary and sufficient for exact endpoint equivariance for these nine checkpoints (Appendix~\ref{app:outex-continuum}).}\label{fig:outex-balance}
+\end{figure}
+
+\paragraph{End-to-end training.}
+When trained from scratch, a single bank under identity drift stays
+equivariant through both calls, whereas under $\mat T$ both a
+single bank and two untied banks (16 heads) lose Call-2
+equivariance and can flip predictions under $90^\circ$ rotations. Tying
+the second bank via $\mat Z$ restores exact equivariance and
+eliminates rotation flips without adding trainable parameters,
+while its effect on test accuracy varies across head layouts
+(Table~\ref{tab:outex-e2e}).
+
+\subsection{Minimum head count for a fixed function}\label{sec:exp-budgets}
+Theorem~\ref{thm:budget} predicts that the minimum head count of a
+fixed endpoint is governed by its canonical normalized table rather
+than the teacher's physical width. We test this with two depth-two
+equivariant teachers that share the same drift, $d_k=d_v=1$, and
+eight physical heads, splitting some aggregate OVs across
+multiple heads. Teacher~A uses a four-score orbit, while Teacher~B
+adds a fifth score fixed by both stage reflections. Because every
+aggregate OV has rank one, Theorem~\ref{thm:budget} gives $N=4$ for
+Teacher~A and $N=5$ for Teacher~B despite both having eight
+physical heads.
+
+Students restricted to the four-score orbit fit Teacher~A cleanly
+with four heads, compressing the teacher's redundant heads to the
+canonical minimum. On Teacher~B, however, those same students
+plateau at a high error even with ten physical heads, since extra
+heads on the four-score orbit cannot supply the missing fifth
+score. Allowing the fifth score drives the median relative test MSE
+to machine precision at five heads. For unconstrained students
+fitting Teacher~B, the median error also drops sharply at five heads
+(Figure~\ref{fig:cross-budget} and Table~\ref{tab:cross-width} in
+Appendix~\ref{app:cross-exp}).
+
+\subsection{Exponential growth of the score orbit}\label{sec:exp-sign-flips}
+When the endpoint varies with depth, symmetry transport can expand
+the required score orbit exponentially. At depth $r=p$, the cyclic
+drift in Proposition~\ref{prop:sign} transports one reflection
+across $p$ coordinates, generating an orbit of $2^p$ scores with
+rank-one normalized OVs. At $d_k=d_v=1$, Theorem~\ref{thm:budget}
+gives the exact minimum $N=2^p$ for each target, even if a student
+learns a different drift. When we train freely parameterized
+students on the full teacher outputs for $p=2$ ($N=4$) and $p=3$
+($N=8$), the median relative test MSE drops sharply from $H=N-1$
+to $H=N$, and nearly all threshold-width runs recover every teacher
+score, confirming the predicted minimum head count $N=2^p$
+(Table~\ref{tab:free-budgets} in Appendix~\ref{app:flip-exp};
+protocol in Appendix~\ref{app:protocol}).
+
+The learned solutions at $p=2$ and $H=4$ illustrate two
+consequences of our theory. First, consistent with
+Theorem~\ref{thm:loop-id}, the endpoint fixes $\fn C$ and
+$\mat V^r$ rather than the single-step drift: three of the four
+successful students learn drifts that approximately commute with
+the input reflection (splitting the four scores into two two-score
+orbits), while only the fourth matches the teacher's second-stage
+flip on coordinate~$2$ (Appendix~\ref{app:flip-exp}). Second,
+avoiding cyclic transport does not reduce the minimum head count:
+Proposition~\ref{prop:sign} generates the $2^p$-score target,
+after which Theorem~\ref{thm:budget} fixes $N=2^p$ from $\fn C$
+alone, independently of the student's drift. Finally,
+Theorem~\ref{thm:budget} concerns exact realization, while
+finite-sample test errors also reflect optimization variability.
+
+\section{Conclusion}\label{sec:conclusion}
+
+In looped self-attention with at least three tokens, the
+endpoint determines the accumulated drift and the effective
+layer even when the depth is unknown. With invertible drift
+and a non-degenerate image, the loop is equivariant exactly
+when successive calls transport the input action to the
+prescribed output action. For finite groups, we use endpoint
+identification to derive a depth-dependent lower bound on
+the number of equivariant architectures needed to cover all
+realizable equivariant endpoints. For a given endpoint with
+invertible drift, the minimum head count at fixed value width
+is the same at every realizable depth. A natural next step is
+to determine whether endpoint equivariance still forces
+each call to transport the channel action when the shared
+layer includes a residual connection.
+
+\section*{Impact Statement}
+This paper analyzes the mathematical conditions under which weight-tied self-attention layers preserve prescribed symmetries. The results are theoretical and mainly inform the design and analysis of recurrent attention architectures; we do not foresee direct negative societal consequences.
+
+\section*{AI Use Statement}
+The ideas, theorems, and experimental designs are our own.
+GPT-6.2/6.3 Astra helped us in the Lean formulations and the implementation of numerical experiments.
+
+\phantomsection
+\addcontentsline{toc}{section}{References}
+\bibliography{references}
+\bibliographystyle{\venueBst}
+
+
+
+\clearpage
+\onecolumn
+\appendix
+% Restated theorems keep their original numbers. New results use the appendix letter.
+\setcounter{theorem}{0}
+\renewcommand{\thetheorem}{\thesection.\arabic{theorem}}
+\renewcommand{\theHtheorem}{appendix.\arabic{theorem}}
+\setcounter{corollary}{0}
+\renewcommand{\thecorollary}{\thesection.\arabic{corollary}}
+\renewcommand{\theHcorollary}{appendix.\arabic{corollary}}
+\addtocontents{toc}{\protect\setcounter{tocdepth}{2}}
+\phantomsection
+\pdfbookmark[0]{Appendix Contents}{appendix.contents}
+\section*{Appendix Contents}
+\makeatletter
+\@starttoc{toc}
+\makeatother
+\setcounter{tocdepth}{2}
+
+
+\section{Related Work}\label{sec:related}
+\paragraph{Looped transformers and recurrent depth.}
+Universal Transformers \citep{dehghani2019universal} and Deep Equilibrium Models \citep{bai2019deep} share parameters across depth. Subsequent work shows that looped transformers can emulate general-purpose computers \citep{giannou2023looped}, learn iterative algorithms in context \citep{yang2024looped}, improve length generalization \citep{fan2025looped}, and scale latent reasoning at inference time \citep{geiping2025scaling,saunshi2025reasoning}, while mechanistic studies trace their internal loop trajectories \citep{sesodia2026inside}. For a fixed endpoint with invertible drift, we show that the minimum head count at a fixed value width is the same at every realizable depth (Corollary~\ref{cor:depth-inv}).
+
+\paragraph{Group-equivariant architectures and self-attention.}
+Equivariant CNNs, MLPs, and attention layers build symmetry directly into every block \citep{cohen2016group,finzi2021practical,fuchs2020se3,romero2021group,hutchinson2021lietransformer}. In Vision Transformers on square images, rotations by multiples of $90^\circ$ permute patch positions (which pure attention preserves automatically) while acting linearly on feature channels \citep{nordstrom2026quick,ong2026unified}. \citet{ong2026inherent} characterize single-layer channel equivariance and show that each polynomially parameterized equivariant architecture can cover at most one irreducible component in a reduced parameter space. For looped attention, we prove a depth-dependent coverage lower bound by separating endpoints that cannot share a real-analytic architecture (Section~\ref{sec:architecture-cover}).
+
+\paragraph{Identifiability and internal symmetries.}
+Prior work studies functional identifiability in analytic MLPs
+\citep{fefferman1994reconstructing} and ReLU networks
+\citep{rolnick2020reverse}, and internal symmetries via
+intertwiner groups \citep{godfrey2022symmetries}.
+Under an identifiability assumption, \citet{shahverdi2026identifiable}
+connect end-to-end equivariance to layerwise-equivariant parameterizations.
+In transformers, a single input can leave attention weights
+undetermined \citep{brunner2020identifiability}.
+\citet{konda2026identifiability} studies generic recovery of effective
+scores and the combined value map in deep single-head attention.
+\citet{sarangi2026probes} study finite probes and hidden responses.
+For $n\geq3$ tokens, we prove that the exact endpoint of looped multi-head attention
+determines the effective table.
+With invertible drift, we also recover the normalized table.
+If the non-degenerate image assumption holds as well, we recover the depth
+and the normalized stage tables.
+
+
+\section{Proofs of Main Results and Extensions}\label{app:proofs}
+
+\subsection{Proof of Theorem~\ref{thm:loop-id}: looped identification}\label{app:loop-id-proof}\label{app:new-id}
+\begin{restatedtheorem}{\ref{thm:loop-id} (Identification)}
+Let $n\geq3$, let $\fn B$ be a bias-free self-attention layer
+with drift $\mat V$, and let $\fn F_r=\fn B^{\circ r}$ for some
+unknown $r\geq1$.
+\begin{enumerate}[label=(\roman*),leftmargin=*,nosep]
+\item For arbitrary $\mat V$, the endpoint determines the
+accumulated drift $\mat W=\mat V^r$ and the canonical table
+of the effective layer $\fn B_{\mathrm{eff}}=\mat V^{r-1}\fn B$,
+given by $\mat M\mapsto\mat D_{\mat M}=\mat V^{r-1}\mat R_{\mat M}$.
+\item If $\mat V$ is invertible, the endpoint also determines
+the canonical table of the normalized layer $\fn C=\mat V^{-1}\fn B$.
+\item If, in addition, $\fn B$ satisfies Assumption~\ref{assump:image},
+the normalized endpoint $\mat W^{-1}\fn F_r$ alone determines
+the depth $r$ and the canonical tables of the normalized
+stages $\fn C_0,\ldots,\fn C_{r-1}$ in order.
+\end{enumerate}
+\end{restatedtheorem}
+
+\begin{proof}
+\emph{(i) Accumulated drift and effective layer.}
+On a constant sequence with token $\vec x$, the endpoint returns
+the constant token $\mat V^r\vec x$, determining $\mat W=\mat V^r$.
+Fix $\mat X=(\vec x_1,\ldots,\vec x_n)$ and a position $i$.
+To recover column $i$ of the effective layer, set
+$\vec y_\ell=\lambda\vec x_i+\lambda^{-1}\vec x_\ell$ and
+$\mat Y_\lambda=(\vec y_\ell)_{\ell=1}^n$, with $\lambda\to+\infty$.
+For a score $\mat M$, the logit in row $k$ and column $\ell$ is
+\[
+ \vec y_k^\top\mat M\vec y_\ell
+ =a_k(\lambda)+\vec x_i^\top\mat M\vec x_\ell
+       +\lambda^{-2}\vec x_k^\top\mat M\vec x_\ell,
+\]
+where $a_k(\lambda)$ is independent of $\ell$ and cancels in softmax.
+By smoothness, the weights in each row differ from the weights in
+row $i$ on $\mat X$ by $O(\lambda^{-2})$. They sum to one, so
+the common term $\lambda\vec x_i$ passes through exactly.
+The error in averaging the terms $\lambda^{-1}\vec x_\ell$
+is therefore $O(\lambda^{-3})$. Summing over heads gives
+\[
+ \fn B(\mat Y_\lambda)_k
+ =\lambda\mat V\vec x_i+\lambda^{-1}\fn B(\mat X)_i+O(\lambda^{-3}).
+\]
+If each token is $\vec z_\lambda+O(\lambda^{-3})$, every attention
+row is a convex combination of these tokens and has the same form.
+A further call thus returns $\mat V\vec z_\lambda+O(\lambda^{-3})$
+at every position. Iteration proves~\eqref{eq:probe}. Thus for any $k$,
+\[
+ \fn B_{\mathrm{eff}}(\mat X)_i
+ =\lim_{\lambda\to+\infty}\lambda
+   \bigl(\fn F_r(\mat Y_\lambda)_k-\lambda\mat W\vec x_i\bigr).
+\]
+This recovers the effective layer without knowing $r$ or inverting $\mat V$.
+Single-layer identification then gives the effective table
+\citep[Theorem~3]{ong2026inherent}.
+
+\smallskip
+\noindent\emph{(ii) Normalized layer.}
+If $\mat V$ is invertible, then
+$\mat W^{-1}\fn B_{\mathrm{eff}}=\mat V^{-1}\fn B=\fn C$.
+Thus the normalized table is determined as well.
+
+\smallskip
+\noindent\emph{(iii) Depth and ordered stages.}
+Choose $\namedset Y$ as in Assumption~\ref{assump:image}.
+Writing $\fn C_t=\mat V^{-(t+1)}\fn B\mat V^t$ gives
+\[
+ \fn T:=\mat W^{-1}\fn F_r=\fn C_{r-1}\circ\cdots\circ\fn C_0 .
+\]
+Each stage has drift $\mat I$. Moreover, $\mat V^t$ maps
+$\namedset Y$ bijectively onto itself, so
+$\fn C_t(\namedset Y)=\mat V^{-(t+1)}\fn B(\namedset Y)$
+contains a nonempty relatively open subset of $\namedset Y$.
+
+Starting with $\fn G_0=\fn T$, write
+$\fn G_t=\fn G_{t+1}\circ\fn C_t$ for $t<r$, with
+$\fn G_r=\mathrm{id}$. For any nonempty remainder the argument
+in (i) applies to its first stage, since every subsequent drift
+is $\mat I$. Thus
+\[
+ \fn C_t(\mat X)_i=\lim_{\lambda\to+\infty}\lambda
+ \bigl(\fn G_t(\mat Y_\lambda)_k-\lambda\vec x_i\bigr)
+ \qquad(\mat X\in\namedset Y).
+\]
+Since $\namedset X_2\subseteq\namedset Y$, this determines the full
+table of $\fn C_t$ by Section~\ref{sec:single-layer}.
+The identity $\fn G_{t+1}(\fn C_t(\mat X))=\fn G_t(\mat X)$
+now determines $\fn G_{t+1}$ on $\fn C_t(\namedset Y)$.
+Real analyticity on the connected space $\namedset Y$ determines
+it on all of $\namedset Y$. Only the given factorization needs
+the image condition for this uniqueness argument.
+
+Finally, at zero every attention row is uniform and the value
+vectors vanish. Since each stage has identity drift, its derivative
+sends a perturbation $(\vec h_1,\ldots,\vec h_n)$ to the constant
+sequence with token $n^{-1}\sum_i\vec h_i$. This averaging map
+is idempotent, so it is the derivative of every nonempty remainder.
+It annihilates the nonzero mean-zero perturbations in
+$\namedset X_2$, whereas the identity preserves them. The first
+identity remainder therefore occurs at step $r$, determining
+the depth from $\fn T$ alone.
+\end{proof}
+
+\phantomsection
+\paragraph{One endpoint at depths three and four.}\label{app:two-depths}
+Write $\mat X=(x,y,z,w)$ by channel rows and let $\bar u$ repeat
+the mean of $u$ across tokens. For scalar attention set
+$\fn f=(\fn A_{-2}+\fn A_2)/2$. Define
+\[
+ \fn C(\mat X)=(\bar x,\fn f(y),\fn f(z),\bar w),\qquad
+ \mat V_3\mat X=-(y,z,x,w),\qquad
+ \mat V_4\mat X=(y,z,w,-x).
+\]
+Both layers $\fn B_j=\mat V_j\fn C$ have invertible drift.
+Two constant rows confine each image to a proper subspace of
+either $\namedset Y$, so both layers fail Assumption~\ref{assump:image}.
+Before averaging, $\fn f$ acts once on $y$ and twice on $z$.
+All rows are constant after three calls, so the fourth call of
+$\fn B_4$ acts by $\mat V_4$. Oddness of $\fn f$ gives
+\[
+ \fn B_3^{\circ3}(\mat X)=\fn B_4^{\circ4}(\mat X)
+ =-(\bar x,\overline{\fn f(y)},\overline{\fn f(\fn f(z))},\bar w).
+\]
+The normalized table has one rank-two OV at score zero and four
+rank-one OVs. At $d_v=1$, \eqref{eq:N} gives six heads at both
+depths. Appendix~\ref{app:depth-example} traces the calls and
+reports the numerical verification.
+
+\subsection{Proof of Theorem~\ref{thm:loop}: characterization of looped equivariance}\label{app:transport}
+\begin{restatedtheorem}{\ref{thm:loop} (Equivariance)}
+Let $n\geq3, r\geq 1$. Suppose that $\mat V$ is invertible
+and Assumption~\ref{assump:image} holds. Then $\fn F_r$ is
+$(\rin,\rout)$-equivariant if and only if both conditions hold.
+\begin{enumerate}[nosep,leftmargin=*]\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+ \item (Endpoint compatibility). $\rho_r=\rout$,
+ or equivalently,
+ \begin{equation*}
+  \mat V^r\rin(g)=\rout(g)\mat V^r
+  \quad\text{for all }g\in\namedset G.
+  \tag{\ref{eq:end}}
+ \end{equation*}
+ \item (Equivariance at each stage). For $1\leq t\leq r$,
+ call~$t$ of $\fn B$ is $(\rho_{t-1},\rho_t)$-equivariant.
+ By~\eqref{eq:single}, this means that for every $g\in\namedset G$
+ and every score matrix $\mat M$,
+ \begin{equation*}
+  \mat R_{\rho_{t-1}(g)\cdot\mat M}
+  =\rho_t(g)\mat R_{\mat M}\rho_{t-1}(g)^{-1}.
+  \tag{\ref{eq:raw}}
+ \end{equation*}
+This condition is equivalent to $\namedset K_r$-equivariance
+of the normalized layer $\fn C=\mat V^{-1}\fn B$, where
+we define the \emph{stage group} by
+\begin{equation*}
+ \namedset K_r:=\big\langle\rho_j(\namedset G)\mid 0\leq j<r\big\rangle .
+ \tag{\ref{eq:phases}}
+\end{equation*}
+\end{enumerate}
+The two conditions are sufficient without
+Assumption~\ref{assump:image}.
+\end{restatedtheorem}
+
+\begin{proof}
+Composing the $r$ stage identities yields
+$\fn F_r\rin(g)=\rho_r(g)\fn F_r$. Thus $\rho_r=\rout$
+gives sufficiency without Assumption~\ref{assump:image}.
+
+Conversely, assume endpoint equivariance and fix
+$\mat P=\rin(g)$ and $\mat Q=\rout(g)$. Evaluating on the
+constant sequence with token $\vec x$ yields
+$\mat W\mat P\vec x=\mat Q\mat W\vec x$ for every $\vec x$.
+Hence $\mat W\mat P=\mat Q\mat W$, proving~\eqref{eq:end}.
+It remains to prove $\namedset K_r$-equivariance of $\fn C$.
+For $\fn T=\mat W^{-1}\fn F_r$ we obtain
+\[
+ \fn T\mat P=\mat W^{-1}\mat Q\fn F_r=\mat P\fn T.
+\]
+The conjugate layer $\widetilde{\fn B}=\mat P\fn B\mat P^{-1}$
+is a bias-free layer by~\eqref{eq:score-action}. It has drift
+$\widetilde{\mat V}=\mat P\mat V\mat P^{-1}$ and satisfies the
+same image condition because $\mat P$ acts bijectively on
+$\namedset Y$. Its normalized endpoint and stages are
+\[
+ \widetilde{\mat V}^{-r}\widetilde{\fn B}^{\circ r}
+ =\mat P\fn T\mat P^{-1}=\fn T,\qquad
+ \widetilde{\fn C}_j=\mat P\fn C_j\mat P^{-1}.
+\]
+By Theorem~\ref{thm:loop-id}(iii), equality of normalized endpoints
+identifies the ordered stage tables. Hence
+$\mat P\fn C_j\mat P^{-1}=\fn C_j$ for each $0\leq j<r$.
+Conjugating by $\mat V^j$ shows that $\fn C$ commutes with
+$\rho_j(g)=\mat V^j\mat P\mat V^{-j}$, and therefore with
+$\namedset K_r$. By~\eqref{eq:single}, this is equivalent to
+\begin{equation*}
+ \mat U_{\mat P\cdot\mat M}=\mat P\mat U_{\mat M}\mat P^{-1}
+ \qquad(\mat P\in\namedset K_r,\ \mat M\text{ any score}).
+ \tag{\ref{eq:normalized}}
+\end{equation*}
+Finally, $\mat V\rho_{t-1}(g)=\rho_t(g)\mat V$ and $\fn B=\mat V\fn C$,
+so commutation with $\rho_{t-1}(g)$ is equivalent to
+$\fn B\rho_{t-1}(g)=\rho_t(g)\fn B$ for $1\leq t\leq r$.
+This gives~\eqref{eq:raw}.
+\end{proof}
+
+\subsection{Checking the non-degenerate image assumption}\label{app:image}
+
+\begin{proposition}[Full-width image criterion]\label{prop:full-width-image}
+Let $n\ge 3$, $d_c=Hd_v$, and suppose that the total OV matrix $\mat V$ is invertible. Then $\fn B(\namedset X_2)$ contains a nonempty relatively open subset of $\namedset X_2$ if and only if every physical head satisfies
+\[
+ \mat M_h+\mat M_h^\top\ne0.
+\]
+\end{proposition}
+
+\begin{proof}
+On $(x_1,x_2,\ldots,x_2)$, put $u=x_1-x_2$ and
+$L(s)=(1+(n-1)e^{-s})^{-1}$. Head $h$ averages the tokens as
+$x_2+L(s_{h,i})u$, where $s_{h,i}=x_i^\top\mat M_hu$
+for $i=1,2$. If $\mat M_h$ is skew-symmetric, then
+$s_{h,1}-s_{h,2}=u^\top\mat M_hu=0$. The output difference lies in
+$\sum_{j\ne h}\im\mat R_j$, of dimension at most $(H-1)d_v<d_c$,
+so the image has empty relative interior.
+
+Conversely, if no score is skew-symmetric, choose $w$ outside the zero
+sets of the finitely many nonzero forms $q_h(w)=w^\top\mat M_hw$.
+At $(x_1,x_2)=(tw,-tw)$ the gaps are $\pm2t^2q_h(w)$.
+As $t\to\infty$, $uL'(s_{h,i})\mathrm D s_{h,i}\to0$ by exponential
+decay. The limiting Jacobian applies the stacked value map
+$\mat W_{\mathrm V}$, swaps the two value blocks precisely for heads
+with $q_h(w)<0$, then applies the concatenated output map
+$\mat W_{\mathrm O}$. Both maps are square and invertible since
+$d_c=Hd_v$ and $\mat W_{\mathrm O}\mat W_{\mathrm V}=\mat V$.
+The inverse function theorem now applies for large finite $t$.
+\end{proof}
+
+\begin{proposition}[Jacobian test for arbitrary head widths]\label{prop:jacobian}
+Let $n\geq3$ and let $\fn B$ be a bias-free layer with invertible
+drift $\mat V$. Define the cubic map
+\[
+ H(v):=\sum_{\mat M\in\suppM}(v^\top\mat Mv)\mat R_{\mat M}v.
+\]
+If $\mathrm DH(w)$ is invertible for some $w\in\namedset E$, then
+$\fn B(\namedset X_2)$ contains a nonempty relatively open subset of
+$\namedset X_2$.
+\end{proposition}
+
+\begin{proof}
+Write the input as $(a,b,\ldots,b)$ with $a=b+v$, and let
+$L(s)=(1+(n-1)e^{-s})^{-1}$.
+Writing $y_a,y_b$ for the two output tokens gives
+\[
+ y_b=\mat V b+\sum_{\mat M} L(b^\top\mat M v)\mat R_{\mat M}v,\qquad
+ y_a-y_b=\sum_{\mat M}[L((b+v)^\top\mat M v)-L(b^\top\mat M v)]\mat R_{\mat M}v .
+\]
+The linear term in the Taylor expansion of $L$ contributes
+$L'(0)H(v)$ to $y_a-y_b$. All remaining terms have total degree
+at least five in $(b,v)$. At $(0,\varepsilon w)$ the derivative
+in the output coordinates $(y_b,y_a-y_b)$ is consequently
+\begin{equation}\label{eq:relative-derivative}
+ \begin{pmatrix}
+  \mat V+O(\varepsilon^2) & \mat V/n+O(\varepsilon^2)\\
+  O(\varepsilon^4) & \varepsilon^2 L'(0)\,\mathrm DH(w)+O(\varepsilon^4)
+ \end{pmatrix},\qquad L'(0)=(n-1)/n^2 .
+\end{equation}
+Dividing the lower block row by $\varepsilon^2$ gives a block
+upper triangular limit with invertible diagonal blocks $\mat V$
+and $L'(0)\mathrm DH(w)$. The Jacobian is therefore invertible
+for small $\varepsilon>0$, proving the claim by the inverse
+function theorem.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:architecture-cover}: architecture coverage for finite groups}\label{app:architecture-cover}
+\begin{restatedtheorem}{\ref{thm:architecture-cover} (Architecture coverage for finite groups)}
+For every $r\geq1$, the minimum number of architectures satisfies
+\begin{equation*}\tag{\ref{eq:architecture-cover}}
+ A_r\geq L+B\bigl(N_r(\Pi)-1\bigr).
+\end{equation*}
+For endpoints with invertible drift, the bound becomes
+$A_r^{\mathrm{inv}}\geq L_{\mathrm{inv}}+B(N_r(\Pi)-1)$.
+\end{restatedtheorem}
+
+\begin{proof}
+\textbf{1. Maximal head configurations.}
+Work in an orthonormal basis for an inner product averaged over
+$\namedset G$. This fixed change of basis preserves ranks and
+analyticity and makes the score action conjugation.
+Let $\mat P_\alpha$ project orthogonally onto the individual
+irreducible copies in Section~\ref{sec:cover-bound}.
+For a given configuration, choose sets of copies
+$\namedset I_h,\namedset J_h$ with the prescribed score and effective
+OV types of head $h$. Put $k_\alpha=\#\{h:\alpha\in\namedset J_h\}$
+and take
+\[
+ \mat M_h=h\sum_{\alpha\in\namedset I_h}\mat P_\alpha,\qquad
+ \mat R_h=\sum_{\alpha\in\namedset J_h}k_\alpha^{-1}\mat P_\alpha.
+\]
+Both matrices have rank at most $d$ and commute with the group,
+so the layer and its endpoint are equivariant. The drift
+$\mat V=\sum_{\alpha:k_\alpha>0}\mat P_\alpha$ is a projection,
+and $\mat D_h=\mat V^{r-1}\mat R_h=\mat R_h$. For a configuration
+counted by $L_{\mathrm{inv}}$, choose the $\namedset J_h$ to
+partition the copies, giving $\mat V=\mat I$.
+
+The $H$ scores are distinct and all effective OVs are nonzero.
+Thus Theorem~\ref{thm:loop-id}(i) determines the $H$ pairs
+$(\mat M_h,\mat D_h)$ up to permutation in any $H$-head realization.
+Suppose an equivariant analytic family realizes this endpoint at
+$\vec\theta_*$. Distinctness and activity persist nearby.
+Conjugating by any $\rho(g)$ preserves the endpoint and hence
+permutes the pairs. The permutation is locally constant by
+distinctness and is the identity at $\vec\theta_*$. Analyticity
+on the connected parameter space $\R^{d_a}$ therefore forces
+each $\mat M_h$ and $\mat D_h$ to commute with every $\rho(g)$
+throughout the family.
+
+For $\mat A=\mat M_h$ or $\mat D_h$, the multiplicity of $\namedset U_i$
+in its image is $\rank(\mat A|_{\namedset E_i})/\dim\namedset U_i$.
+Each restriction attains its maximum rank on an open dense set,
+by nonvanishing of a maximal minor. Hence the maxima occur
+simultaneously. The resulting type satisfies the width bound
+and dominates every attained type componentwise, so at most one
+maximal type can occur for each matrix. This fixes the pairing
+of maximal types for each head and separates all $L$ configurations.
+
+\paragraph{2. Drift permutations.}
+For each full decomposition, take both lists of sets to be
+partitions, with respective projectors $\mat P_h^{\mathrm M}$
+and $\mat P_h^{\mathrm D}$. For each $\pi\in\Pi$ with $\pi^r=1$,
+choose nonzero scales $s_i$ of distinct absolute values.
+In orthonormal bases indexed by copy $a$ and coordinate $k$,
+set
+\[
+ \mat V e_{i,a,k}=s_i e_{\pi(i),a,k},\qquad
+ \mat M_h=\mat P_h^{\mathrm M},\qquad
+ \mat R_h=\mat V\mat P_h^{\mathrm D}.
+\]
+The dimensions and multiplicities match by definition of $\Pi$.
+The OVs sum to $\mat V$, and the accumulated drift $\mat W=\mat V^r$
+is scalar on each $\namedset E_i$. Thus $\mat D_h=\mat W\mat P_h^{\mathrm D}$
+has the prescribed image. At stage $t$, the scores and normalized OVs
+are
+\[
+ (\mat V^t)^\top\mat P_h^{\mathrm M}\mat V^t,\qquad
+ \mat V^{-t}\mat P_h^{\mathrm D}\mat V^t.
+\]
+Both are scalar on each irreducible copy. Hence every stage
+commutes with the group, as does $\mat W$, proving endpoint
+equivariance. Step~1 separates these representatives by configuration.
+
+For generic $w$, all $w^\top\mat M_hw$ are positive since the scores
+are nonzero orthogonal projectors. At $(tw,-tw)$ each head thus
+preserves both values in the limit, as in the proof of
+Proposition~\ref{prop:full-width-image}. Since $\sum_h\mat P_h^{\mathrm D}=\mat I$,
+the Jacobian of $\fn C|_{\namedset X_2}$ tends to the identity.
+By Theorem~\ref{thm:loop-id}(ii), every realization has the same
+$\fn C$. At a fixed large $t$ the Jacobian remains invertible near
+any realizing parameter, so the ordered stage tables are locally
+identifiable by Theorem~\ref{thm:loop-id}(iii).
+
+For $r\geq2$, let $\mat S_t$ be the sum of the symmetric parts of the active
+scores at stage $t$. Thus $\mat S_t=(\mat V^t)^\top\mat S_0\mat V^t$,
+where for $r=2$ we set $\mat S_2=\mat W^\top\mat S_0\mat W$.
+Conjugating by $\rho(g)$ preserves the endpoint, hence its ordered
+stage tables and $\mat W$. Thus $\mat S_0,\mat S_1,\mat S_2$ commute
+with the group. Since $\mat S_0=\mat I$ at the representative, we
+may define locally
+\[
+ \mat L_0=\mat S_0^{-1}\mat S_1,\qquad
+ \mat L_1=\mat S_1^{-1}\mat S_2=\mat V^{-1}\mat L_0\mat V.
+\]
+Both operators preserve each $\namedset E_i$.
+At the representative their restrictions to $\namedset E_i$
+are $s_i^2\mat I$ and $s_{\pi(i)}^2\mat I$, respectively.
+For the block $\mat V_{ji}:\namedset E_i\to\namedset E_j$ we have
+\[
+ (\mat L_0|_{\namedset E_j})\mat V_{ji}
+ =\mat V_{ji}(\mat L_1|_{\namedset E_i}).
+\]
+If $j\ne\pi(i)$, the two spectra remain disjoint nearby.
+Applying the characteristic polynomial of the left operator
+annihilates it and gives an invertible operator on the right.
+Hence $\mat V_{ji}$ vanishes locally and, by analyticity, globally.
+A representative for a different permutation would force another
+block in some column to vanish, contradicting drift invertibility.
+
+Each of the $B$ full decompositions thus requires at least $N_r(\Pi)$
+families and each other configuration requires at least one. This gives
+$L-B+B N_r(\Pi)$, or $L_{\mathrm{inv}}-B+B N_r(\Pi)$ for
+endpoints with invertible drift. For $r=1$, step~1 suffices
+since $N_1(\Pi)=1$.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:multihead-cover}: exact coverage for coordinate signs}\label{app:multihead-cover}
+\begin{restatedtheorem}{\ref{thm:multihead-cover} (Exact coverage for coordinate signs)}
+The minimum number of equivariant architectures covering all
+regular depth-$r$ endpoints is $K_{H,d}\,N_r(S_{d_c})$.
+Here $d_c=Hd$,
+$N_r(S_{d_c})=|\{\pi\in S_{d_c}:\pi^r=1\}|$, and $K_{H,d}$ is given in~\eqref{eq:multihead-count}.
+\end{restatedtheorem}
+
+\begin{proof}
+Fix a regular realization. Equality holds throughout
+$d_c=\rank\mat T\leq\sum_{\mat M\in\suppM}\rank\mat M\leq Hd=d_c$.
+Thus all $H$ heads have distinct rank-$d$
+matrix scores, and both their column spaces and their row spaces form
+direct sums. Likewise $\sum_h\mat U_h=\mat I$ forces
+the normalized OVs to be rank-$d$ projections onto complementary images.
+Equivariance on constants forces $\mat W=\mat V^r$ to be diagonal.
+Conjugation by a sign matrix $g$ preserves the endpoint. By
+Theorem~\ref{thm:loop-id}(ii), it permutes the pairs
+$(\mat M_h,\mat U_h)\mapsto(g\mat M_hg,g\mat U_hg)$.
+
+For $d\geq2$, a coordinate reflection $g$ cannot exchange two score
+images, since $\mat I-g$ would be injective on a $d$-dimensional space
+despite having rank one. Thus all scores and normalized OVs are diagonal.
+Their supports give two ordered partitions into $d$-element blocks,
+up to simultaneous relabeling, hence $(d_c!)^2/((d!)^{2H}H!)$ choices.
+
+For $d=1$, a score image supported on $s$ coordinates has $2^{s-1}$
+distinct sign translates. These lines are independent, so $2^{s-1}\leq s$
+and $s\leq2$.
+Exchanged pairs span coordinate planes on disjoint pairs of axes.
+On axes $i,j$, the stabilizer of each line is $\{g:g_{ii}=g_{jj}\}$.
+This identifies the plane uniquely, so the corresponding row and OV
+image lines, permuted in the same way, span that plane as well.
+On that plane the score factors and complementary projections have the form
+\[
+ \mat M_\pm=(a e_i\pm a'e_j)(f e_i\pm f'e_j)^\top,\qquad
+ \mat U_\pm=\tfrac12(e_i\pm t e_j)(e_i\pm t^{-1}e_j)^\top,
+ \qquad aa'ff't\ne0.
+\]
+There are $d_c!/(2^kk!(d_c-2k)!)$ ways to choose $k$ disjoint pairs
+and $(d_c-2k)!$ bijections between the remaining score and OV axes.
+Summing over $k$ gives~\eqref{eq:multihead-count}.
+
+No nonzero diagonal or rank-one matrix is skew-symmetric. Thus
+Proposition~\ref{prop:full-width-image} gives Assumption~\ref{assump:image}.
+By Theorem~\ref{thm:loop-id}(iii), each stage table is invariant under
+sign conjugation. Hence the score sums
+$\mat T_j=(\mat V^j)^\top\mat T\mat V^j$ are diagonal for $0\le j<r$,
+as is $\mat T_r=\mat W^\top\mat T\mat W$. For $r=1$, $\mat V$ is
+already diagonal. For $r\ge2$, the endpoint determines the diagonal matrices
+$\mat L_0=\mat T^{-1}\mat T_1$ and
+$\mat L_1=\mat T_1^{-1}\mat T_2=\mat V^{-1}\mat L_0\mat V$.
+By simple spectrum, $\mat L_0\mat V=\mat V\mat L_1$ matches each column
+to a unique row. Hence $\mat V=\mat P_\pi\operatorname{diag}(v_i)$
+where $\mat P_\pi$ is a permutation matrix and $\pi^r=1$ by diagonality of $\mat W$. 
+
+For each configuration and permutation, set
+$\mat R_h=\mat V\mat U_h$. On fixed blocks the diagonal scores and
+coordinate projections factor through their $d$ coordinates.
+On each exchanged plane put $v_i=t z_i$, $v_j=z_j$ and use
+$\mat R_\pm=\tfrac12\mat P_\pi(z_i e_i\pm z_j e_j)(t e_i\pm e_j)^\top$.
+These polynomial factors realize all the preceding tables and drifts.
+Monomial drifts normalize the sign group, so Theorem~\ref{thm:loop}
+gives equivariance for nonzero scales and $t$, and continuity extends it
+to all parameters. This gives one family per choice.
+
+Conversely, take orthogonal score and normalized OV projections on the prescribed
+blocks and on the lines spanned by $e_i\pm e_j$, with distinct positive
+$v_i$. Then $\mat T=\mat I$ and $\mat L_0=\operatorname{diag}(v_i^2)$.
+At any realization of this endpoint, identification fixes the normalized
+table and the matching permutation. Regularity persists locally, so the
+permutation and the sign action on distinct heads are locally constant.
+The off-permutation entries of $\mat V$ therefore vanish identically
+by analyticity. The sign permutation relations for $\mat M_h$ and
+$\mat D_h=\mat W\mat U_h$ also extend throughout the family, since
+$\mat D_h=\mat V^{r-1}\mat R_h$ remains analytic even at singular drifts.
+These relations fix the exchanged planes. For each fixed head, the $d$
+nonzero diagonal entries of $\mat M_h$ and of $\mat D_h$ persist locally,
+so all other entries vanish identically by the rank bound and analyticity.
+Since $\mat W$ is invertible and diagonal at each representative,
+this fixes the score and normalized OV supports. One family can therefore
+cover at most one representative, giving the matching lower bound.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:budget}: minimum head count for a fixed function}\label{app:budget}
+\begin{restatedtheorem}{\ref{thm:budget} (Minimum head count for a fixed function)}
+Let $n\geq3$ and let $\fn F_r=\fn B^{\circ r}$ be a bias-free
+loop of depth $r\geq1$ with invertible drift. At a fixed value
+width $d_v$, the minimum head count of $\fn F_r$ is
+\begin{equation*}
+ N=\sum_{\mat M\in\suppM}
+ \left\lceil\frac{\rank\mat U_{\mat M}}{d_v}\right\rceil .
+ \tag{\ref{eq:N}}
+\end{equation*}
+Here $\suppM$ is the set of active scores in the normalized
+table $\mat M\mapsto\mat U_{\mat M}$ determined by $\fn F_r$
+(Theorem~\ref{thm:loop-id}).
+\end{restatedtheorem}
+
+\begin{proof}
+Every realization has invertible drift, since its $r$th power
+is the invertible map induced by $\fn F_r$ on constant sequences.
+By Theorem~\ref{thm:loop-id}, all realizations have the same
+normalized table. Thus at each active score $\mat M$,
+\[
+ k_{\mat M}:=\rank\mat U_{\mat M}
+ =\rank(\mat V\mat U_{\mat M})=\rank\mat R_{\mat M}.
+\]
+If $h_{\mat M}$ heads share this score, rank subadditivity gives
+$k_{\mat M}\leq h_{\mat M}d_v$. Summing the resulting bounds
+on $h_{\mat M}$ gives the lower bound in~\eqref{eq:N}.
+
+To attain it, decompose each $\mat R_{\mat M}$ into $k_{\mat M}$
+rank-one terms and partition them into $\lceil k_{\mat M}/d_v\rceil$
+groups of at most $d_v$ terms. Each group sum has rank at most
+$d_v$, so it factors as $\mat W_{\mathrm O,h}\mat W_{\mathrm V,h}$
+for one head of value width $d_v$. Give all these heads the
+same score $\mat M$ by copying its query and key projections
+from the original layer. Their OV matrices sum to $\mat R_{\mat M}$.
+This preserves the canonical table of $\fn B$ and hence both
+$\fn B$ and $\fn F_r$.
+\end{proof}
+
+\begin{trivlist}\item[\hskip\labelsep\bfseries Corollary~\ref{cor:depth-inv} (Depth invariance of minimum head count).]\itshape
+Let $\fn F_r=\fn B^{\circ r}$ have invertible drift. Suppose
+$\widetilde{\fn B}^{\circ s}=\fn F_r$ at another depth $s\geq1$.
+Then $\widetilde{\mat V}^{s}=\mat V^r$ and
+$\widetilde{\mat V}^{-1}\widetilde{\fn B}=\mat V^{-1}\fn B$.
+Consequently, at a fixed value width $d_v$,
+the minimum head count is the same at every realizable depth.
+\end{trivlist}
+
+\begin{proof}
+On constant sequences, $\fn B^{\circ r}=\widetilde{\fn B}^{\circ s}$
+gives $\mat V^r=\widetilde{\mat V}^{s}$, so both drifts are
+invertible. Theorem~\ref{thm:loop-id} recovers the same normalized
+table at either depth. Thus the normalized layers agree, and
+Theorem~\ref{thm:budget} gives the same minimum at both depths.
+\end{proof}
+
+For an equivariant normalized layer, conjugation preserves the
+OV rank $k_{\namedset O}$ on each active score orbit $\namedset O$
+by~\eqref{eq:single}. Hence~\eqref{eq:N} also gives
+$N=\sum_{\namedset O}|\namedset O|\lceil k_{\namedset O}/d_v\rceil$.
+
+\subsection{Proof of Theorem~\ref{thm:orbit-rank}: minimum head count on one score orbit}\label{app:minproof}
+As in Section~\ref{sec:required}, fix representations $\rin,\rout$
+of a finite group $\namedset G$ on $\namedset E$.
+For a score $\mat M$, write $g\cdot\mat M=\rin(g)\cdot\mat M$ and
+$\namedset S=\Stab_{\namedset G}(\mat M)$. The cosets
+$g\namedset S\in\namedset G/\namedset S$ index the distinct scores
+$g\cdot\mat M$ in $\namedset O=\namedset G\cdot\mat M$.
+
+\begin{restatedtheorem}{\ref{thm:orbit-rank} (Minimum head count on one score orbit)}
+For $n\geq3$ and a realizable $\mat M$, a single bias-free
+$(\rin,\rout)$-equivariant self-attention layer with invertible drift
+and active score set $\namedset O=\namedset G\cdot\mat M$ exists
+if and only if $\rin$ and $\rout$ are isomorphic as
+representations of $\namedset G$. In this case, the minimum
+number of heads needed for this orbit at value width $d_v$
+is $|\namedset O|\lceil\kappa(\namedset E)/d_v\rceil$, where
+$\namedset S:=\Stab_{\namedset G}(\mat M)$ is the stabilizer
+of $\mat M$ and
+\[
+ \kappa(\namedset E)=
+ \min_{\namedset U\subseteq\namedset E}
+ \left\{\dim\namedset U\,\middle|\,
+ \begin{array}{@{}l@{}}
+  \rin(s)\namedset U=\namedset U\ \ (\forall s\in\namedset S),\\
+  \sum_{g\in\namedset G}\rin(g)\namedset U=\namedset E
+ \end{array}\right\}.
+\]
+\end{restatedtheorem}
+
+\begin{proof}
+On constant sequences, equivariance gives
+$\mat V\rin(g)=\rout(g)\mat V$. Thus the invertible drift
+$\mat V$ is an isomorphism of representations. For any such
+$\mat V$, write $\mat R_{\mat N}=\mat V\mat U_{\mat N}$ on
+$\namedset O$ and set all other OVs to zero. By~\eqref{eq:single},
+equivariance with drift $\mat V$ is equivalent to
+\[
+ \mat U_{g\cdot\mat M}=\rin(g)\mat U_{\mat M}\rin(g)^{-1},
+ \qquad \sum_{\mat N\in\namedset O}\mat U_{\mat N}=\mat I.
+\]
+The first identity makes $\namedset U=\im\mat U_{\mat M}$
+$\namedset S$-invariant and identifies its translates with
+the images of the other normalized OVs. The second implies
+that these translates span $\namedset E$. Each OV therefore
+has rank $\dim\namedset U\geq\kappa(\namedset E)$, giving the
+claimed lower bound by Theorem~\ref{thm:budget}.
+
+Conversely, suppose the representations are isomorphic. Choose
+an isomorphism $\mat V$ and a minimizing subspace $\namedset U$.
+Average an inner product over $\namedset G$. In this invariant
+inner product, let $\mat P_{g\cdot\mat M}$ be the orthogonal
+projection onto $\rin(g)\namedset U$. This is well defined
+because $\namedset S$ preserves $\namedset U$. The group permutes
+these projections by conjugation, so
+$\mat T=\sum_{\mat N\in\namedset O}\mat P_{\mat N}$ commutes
+with $\rin(\namedset G)$. The translates span $\namedset E$,
+so for every nonzero $\vec x$,
+\[
+ \langle\vec x,\mat T\vec x\rangle
+ =\sum_{\mat N\in\namedset O}\|\mat P_{\mat N}\vec x\|^2>0.
+\]
+Hence $\mat T$ is invertible. Taking
+$\mat U_{\mat N}=\mat P_{\mat N}\mat T^{-1}$ satisfies both
+identities above and gives rank $\kappa(\namedset E)$ at every
+score. Every score in the orbit has the same rank as $\mat M$
+and is therefore realizable. The rank decomposition in the proof
+of Theorem~\ref{thm:budget} attains the stated head count.
+\end{proof}
+
+\paragraph{Computing $\kappa(\namedset E)$.}
+The minimum equals the least dimension of a real
+$\namedset S$-representation $\namedset V$ for which
+$\Ind_{\namedset S}^{\namedset G}\namedset V$ contains $\rin$
+as a direct summand.
+
+\begin{proof}
+The induced representation has one copy $g\otimes\namedset V$
+for each coset $g\namedset S$, with
+$gs\otimes\vec v=g\otimes(s\cdot\vec v)$ for $s\in\namedset S$.
+The group acts by left multiplication on the first factor.
+For every feasible $\namedset U$ in Theorem~\ref{thm:orbit-rank},
+the map
+\[
+ \Ind_{\namedset S}^{\namedset G}\namedset U\longrightarrow\namedset E,
+ \qquad g\otimes\vec u\longmapsto\rin(g)\vec u
+\]
+is well defined and equivariant. Its image is the span of the
+translates of $\namedset U$, hence all of $\namedset E$.
+By complete reducibility, $\rin$ occurs as a direct summand.
+
+Conversely, if $\rin$ is a direct summand, let
+$\fn P\colon\Ind_{\namedset S}^{\namedset G}\namedset V\to\namedset E$
+be the corresponding equivariant projection onto $\namedset E$.
+The image $\namedset U=\fn P(e\otimes\namedset V)$ of the identity
+coset is $\namedset S$-invariant and has dimension at most
+$\dim\namedset V$. Since $\fn P(g\otimes\namedset V)=\rin(g)\namedset U$,
+surjectivity implies that the translates span $\namedset E$.
+This proves equality of the two minima.
+
+Induction preserves direct sums. If $\tau$ occurs $n_\tau$ times
+in $\namedset V$ and $\pi$ occurs $a_{\pi\tau}$ times in
+$\Ind_{\namedset S}^{\namedset G}\tau$, then the induced representation
+contains all $m_\pi$ copies of each irreducible $\pi$ in $\rin$
+exactly when
+\begin{equation}\label{eq:required-kappa}
+ \sum_\tau a_{\pi\tau}n_\tau\geq m_\pi
+ \qquad\text{for every }\pi .
+\end{equation}
+Minimizing $\dim\namedset V=\sum_\tau n_\tau\dim\namedset V_\tau$
+over nonnegative integers $n_\tau$ satisfying~\eqref{eq:required-kappa}
+gives the criterion in Section~\ref{sec:required}.
+\end{proof}
+
+\subsection{Exponential growth of score orbits under looped transport}\label{app:sign}
+Let $p\geq1$ and let $\vec e_0,\ldots,\vec e_p$ be the standard
+basis of $\R^{p+1}$. Write $\mat S_i$ for the reflection that
+negates coordinate $i$ and fixes all others. Let $g$ generate
+$\mathbb Z_2$ and set $\rin(g)=\mat S_1$. Fix the drift
+$\mat V\vec e_0=\vec e_0$ and
+$\mat V\vec e_i=\vec e_{1+(i\bmod p)}$ for $1\le i\le p$.
+Define
+\begin{equation}\label{eq:cube}
+ \vec u_{\vec\sigma}=\vec e_0+\sum_{i=1}^p\sigma_i\vec e_i,
+ \qquad \mat M_{\vec\sigma}=\vec u_{\vec\sigma}\vec u_{\vec\sigma}^\top,
+ \qquad \vec\sigma\in\{-1,+1\}^p.
+\end{equation}
+Write $\mat M_+$ for the score with every sign equal to $+1$.
+
+\begin{proposition}[Exponential head amplification]\label{prop:sign}
+Let $n\geq3$ and $r\geq1$. Every equivariant bias-free depth-$r$
+loop with the prescribed drift, output action
+$\rho_r=\mat V^r\rin\mat V^{-r}$ and active score $\mat M_+$
+that satisfies Assumption~\ref{assump:image} requires
+\[
+ H\geq|\namedset K_r\cdot\mat M_+|=2^{\min\{r,p\}}.
+\]
+If the input and output actions must coincide, such a realization
+exists precisely when $p\mid r$ and $H\geq2^p$. This minimum is
+attained with rank-one QK and OV matrices.
+\end{proposition}
+
+\begin{proof}
+At the input to call $t$, $1\leq t\leq r$, the generator acts by
+$\rho_{t-1}(g)=\mat S_{1+((t-1)\bmod p)}$. Thus $\namedset K_r$
+flips $\min\{r,p\}$ coordinates independently. Since
+$(\mat M_{\vec\sigma})_{0i}=\sigma_i$ for $1\leq i\leq p$,
+each choice of flips gives a distinct score. By
+Theorem~\ref{thm:loop} and~\eqref{eq:single}, every score in the
+orbit is active and requires at least one head. If
+$\rho_r=\rin$, the cycle must return coordinate $1$ to itself,
+so $p\mid r$ and the orbit has size $2^p$.
+
+For $p\mid r$, assign one head to each $\mat M_{\vec\sigma}$ with
+$\mat U_{\mat M_{\vec\sigma}}=2^{-p}\mat M_{\vec\sigma}$ and
+$\mat R_{\mat M_{\vec\sigma}}=\mat V\mat U_{\mat M_{\vec\sigma}}$.
+Averaging over signs gives $2^{-p}\sum_{\vec\sigma}\mat M_{\vec\sigma}
+=\mat I$, so the drift is $\mat V$. Each transported reflection
+permutes the scores and normalized OVs in the same way, and
+$\rho_r=\rin$. The loop is therefore equivariant. Each QK and OV
+matrix has rank one. Extra heads may have zero OV.
+
+For this construction, the cubic in~\eqref{eq:relative-derivative} is
+\[
+ H(v)=2^{-p}\mat V\sum_{\vec\sigma}
+              (\vec u_{\vec\sigma}^\top v)^3\vec u_{\vec\sigma}.
+\]
+Since $\vec u_{\vec\sigma}^\top\vec e_0=1$ for every sign vector,
+$\mathrm DH(\vec e_0)=3\mat V\,2^{-p}\sum_{\vec\sigma}
+\mat M_{\vec\sigma}=3\mat V$ is invertible. The Jacobian test
+on $\namedset X_2$ gives Assumption~\ref{assump:image}.
+\end{proof}
+
+\subsection{Extension to self-attention with biases}\label{app:bias}
+
+We allow query, key, value, and output biases
+$\vec b_{\mathrm Q,h}$, $\vec b_{\mathrm K,h}$,
+$\vec b_{\mathrm V,h}$, and $\vec b_{\mathrm O}$.
+The key bias cancels in softmax. The query bias contributes
+$\vec c_h=\mat W_{\mathrm K,h}^{\top}\vec b_{\mathrm Q,h}$,
+so head $h$ has score pair $\overline{\mat M}_h=(\mat M_h,\vec c_h)$.
+For $\overline{\mat M}=(\mat M,\vec c)$, the attention map
+$\fn A_{\overline{\mat M}}$ uses logits
+$\vec x_i^\top\mat M\vec x_\ell+\vec c^\top\vec x_\ell$.
+The value and output biases contribute the same shift
+$\vec b=\vec b_{\mathrm O}+\sum_h\mat W_{\mathrm O,h}\vec b_{\mathrm V,h}$
+to every token. Grouping heads by score pair gives
+\begin{equation}\label{eq:biased-block}
+ \fn B(\mat X)=\sum_{\overline{\mat M}}\mat R_{\overline{\mat M}}
+ \fn A_{\overline{\mat M}}(\mat X)+\vec b,\qquad
+ \mat R_{\overline{\mat M}}:=
+ \sum_{h:\,\overline{\mat M}_h=\overline{\mat M}}\mat R_h.
+\end{equation}
+All translations act tokenwise. We set missing entries to zero and write
+$\suppM^{\mathrm{aff}}=\{\overline{\mat M}:\mat R_{\overline{\mat M}}\ne0\}$.
+On constant sequences, each token undergoes the affine drift
+$\psi(\vec x)=\mat V\vec x+\vec b$, where
+$\mat V=\sum_{\overline{\mat M}}\mat R_{\overline{\mat M}}$.
+Thus $\psi^{\circ t}(\vec x)=\mat V^t\vec x+\vec b_{[t]}$ with
+$\vec b_{[t]}=\sum_{j=0}^{t-1}\mat V^j\vec b$.
+For invertible $\mat V$, write $\psi^{-\circ t}=(\psi^{\circ t})^{-1}$.
+The normalized layer $\fn C=\psi^{-1}\circ\fn B$ has zero net bias
+and table $\mat U_{\overline{\mat M}}=\mat V^{-1}\mat R_{\overline{\mat M}}$
+summing to $\mat I$.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{}lll@{}}
+\toprule
+ & Bias-free self-attention & Self-attention with biases\\
+\midrule
+Score index & $\mat M$ & $(\mat M,\vec c)$\\
+Drift on each token & $\mat V\vec x$ & $\psi(\vec x)=\mat V\vec x+\vec b$\\
+Accumulated drift & $\mat V^r\vec x$ & $\mat V^r\vec x+\vec b_{[r]}$\\
+Channel action & $\mat P\vec x$ & $\mat P\vec x+\vec a$\\
+Normalized layer & $\mat V^{-1}\fn B$ & $\psi^{-1}\circ\fn B$\\
+Normalized stage $t$ & $\mat V^{-t}\fn C\mat V^t$ &
+$\psi^{-\circ t}\circ\fn C\circ\psi^{\circ t}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Write $\xi=(\mat P,\vec a)$ for the invertible affine map
+$\vec x\mapsto\mat P\vec x+\vec a$. Let
+$\phin(g)=(\rin(g),\vec a_{\mathrm{in}}(g))$ and
+$\phout(g)=(\rout(g),\vec a_{\mathrm{out}}(g))$
+be the input and output actions of $\namedset G$.
+For invertible $\mat V$, define the stage actions and the stage group by
+\begin{equation}\label{eq:aff-stages}
+ \rho_t^{\mathrm{aff}}(g):=\psi^{\circ t}\circ\phin(g)\circ\psi^{-\circ t}
+ \quad(0\le t\le r),\qquad
+ \namedset K_r^{\mathrm{aff}}:=
+ \langle\rho_t^{\mathrm{aff}}(g):g\in\namedset G,\ 0\le t<r\rangle.
+\end{equation}
+The linear part of $\rho_t^{\mathrm{aff}}(g)$ is
+$\rho_t(g)=\mat V^t\rin(g)\mat V^{-t}$ and its translation part is
+$\mat V^t\vec a_{\mathrm{in}}(g)+(\mat I-\rho_t(g))\vec b_{[t]}$.
+The induced action on score pairs is
+\begin{equation}\label{eq:aff-action}
+ \xi\cdot(\mat M,\vec c)
+ =(\mat P^{-\top}\mat M\mat P^{-1},\,
+ \mat P^{-\top}(\vec c-\mat M^\top\mat P^{-1}\vec a)).
+\end{equation}
+Substitution in the logits gives
+$\fn A_{\overline{\mat M}}(\xi\mat X)=
+\mat P\fn A_{\xi^{-1}\cdot\overline{\mat M}}(\mat X)+\vec a$.
+Reindexing the sum in~\eqref{eq:biased-block} yields
+\begin{equation}\label{eq:bias-reindex}
+ \fn B(\xi\mat X)=
+ \sum_{\overline{\mat M}\in\xi^{-1}\cdot\suppM^{\mathrm{aff}}}
+ \mat R_{\xi\cdot\overline{\mat M}}\mat P
+ \fn A_{\overline{\mat M}}(\mat X)+\mat V\vec a+\vec b.
+\end{equation}
+
+Proposition~\ref{prop:full-width-image} remains valid with biases.
+The query bias adds $\vec c_h^\top u$ to both gaps $s_{h,i}$,
+leaving their difference unchanged. At $(tw,-tw)$ this term is
+only $O(t)$, so the limiting Jacobian is unchanged. The shift
+$\vec b$ cancels in output differences and has zero derivative.
+\subsubsection{Looped identification and characterization of equivariance}
+
+On the input used in~\eqref{eq:probe}, the query bias adds
+$\lambda^{-1}\vec c^\top\vec x_\ell$ to the logit for key $\ell$
+after the common offset cancels. The limiting weights therefore
+agree for all pairs with the same $\mat M$. We use higher powers
+of $\lambda^{-1}$ to distinguish their contributions.
+
+\begin{theorem}[Identification with biases]\label{thm:bias-extract}
+Let $n\geq3$ and let $\fn F_r=\fn B^{\circ r}$ for some unknown
+$r\geq1$, where $\fn B$ is a self-attention layer with affine drift $\psi$.
+\begin{enumerate}[label=(\roman*),leftmargin=*,nosep]
+\item For arbitrary $\mat V$, the endpoint determines the accumulated
+drift $\psi^{\circ r}=(\mat V^r,\vec b_{[r]})$ and the canonical table
+of the effective layer $\fn B_{\mathrm{eff}}=\psi^{\circ(r-1)}\circ\fn B$,
+given by $\overline{\mat M}\mapsto\mat D_{\overline{\mat M}}
+=\mat V^{r-1}\mat R_{\overline{\mat M}}$.
+\item If $\mat V$ is invertible, the endpoint also determines the
+canonical table of the normalized layer $\fn C=\psi^{-1}\circ\fn B$.
+\item If, in addition, $\fn B$ satisfies Assumption~\ref{assump:image},
+the normalized endpoint $\psi^{-\circ r}\circ\fn F_r$ alone determines
+the depth $r$ and the canonical tables of the normalized stages
+$\fn C_t=\psi^{-\circ t}\circ\fn C\circ\psi^{\circ t}$ in order
+for $0\leq t<r$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{(i) Accumulated drift and effective layer.}
+On a constant sequence with token $\vec x$, the endpoint returns
+the constant token $\psi^{\circ r}(\vec x)$, determining both
+$\mat V^r$ and $\vec b_{[r]}$. For use in (iii), let $\fn G$ be $\fn B$
+followed by any finite sequence of biased layers. Write $\Phi$
+for the drift of $\fn G$ on constants and $\mat P$ for the
+linear part of the drift of the subsequent layers alone, with
+$\mat P=\mat I$ if there are none. We show that $\fn G$ on
+$\namedset X_2$ determines $\mat P\mat R_{(\mat M,\vec c)}$
+for every score pair.
+
+Consider two compositions that agree on $\namedset X_2$ and take
+the union of their first-layer score pairs, setting missing entries
+to zero. Choose $\vec u,\vec v\in\namedset E$ so that distinct
+nonzero matrices $\mat M$ give distinct nonzero values
+$\gamma_{\mat M}=\vec u^\top\mat M\vec v$, and distinct nonzero
+vectors $\vec c$ give distinct nonzero values
+$\beta_{\vec c}=\vec c^\top\vec v$. The admissible choices form a dense
+open set since each of the finitely many excluded equalities
+is the zero set of a nonzero polynomial in $(\vec u,\vec v)$.
+
+For real $z$ and $\varepsilon=\lambda^{-1}>0$, set
+$\vec y=z\vec u/\varepsilon$ and
+$\mat Y=(\vec y+\varepsilon\vec v,\vec y,\ldots,\vec y)$.
+Write $L(a)=(1+(n-1)e^{-a})^{-1}$ for the weight of the
+first key when the logit gap between that key and each of
+the others is $a$. Then
+\[
+ \fn A_{(\mat M,\vec c)}(\mat Y)_k
+ =\vec y+\varepsilon L\bigl(\gamma_{\mat M}z+
+ \varepsilon\beta_{\vec c}+
+ \mathbf 1_{\{k=1\}}\varepsilon^2\vec v^\top\mat M\vec v\bigr)\vec v .
+\]
+Take $\vec w=\fn B(\mat Y)_2$ and write
+$\fn B(\mat Y)_k=\vec w+\vec\eta_k$. Expanding the common
+term in $\varepsilon$ gives
+$\vec w=\psi(\vec y)+\sum_{j\geq1}\varepsilon^j\vec a_j(z)$ with
+\[
+ \vec a_j(z)=\sum_{(\mat M,\vec c)}
+ \frac{\beta_{\vec c}^{\,j-1}}{(j-1)!}
+ L^{(j-1)}(\gamma_{\mat M}z)\mat R_{(\mat M,\vec c)}\vec v .
+\]
+
+For $\mat M\ne\mat 0$, we separate the terms in this sum by
+their poles in $z$. The poles of $L$ are simple, with residue
+one, at $\log(n-1)+(2m+1)\pi\mathrm i$ for $m\in\mathbb Z$.
+Since $n\geq3$, the real part $\log(n-1)/\gamma_{\mat M}$
+of a pole of $L(\gamma_{\mat M}z)$ identifies $\mat M$.
+At each such pole, $\vec a_j$ has pole order
+at most $j$. The error $\vec\eta_k$ starts at order
+$\varepsilon^3$, and its coefficient of $\varepsilon^j$ has
+pole order at most $j-1$. Indeed, a term using the quadratic
+shift $q\geq1$ times has derivative $L^{(j-1-q)}$, of pole
+order $j-q$.
+
+We show that each subsequent layer preserves these bounds.
+Write its input tokens as $\vec w+\vec\eta_k$, where $\vec w$
+is now the common term from the first layer transformed by the
+intervening affine drifts. These drifts preserve the pole
+bound on each $\vec a_j$.
+For a score pair $(\mat N,\vec d)$, the logits after removing
+the common offset in row $k$ are
+$((\vec w+\vec\eta_k)^\top\mat N+\vec d^\top)\vec\eta_\ell$.
+They start at order $\varepsilon^2$. The coefficient of
+$\varepsilon^m$ has pole order at most $m$. In particular,
+the $\varepsilon^{-1}$ term of $\vec w$ has no pole in $z$
+and multiplies the degree-$(m+1)$ coefficient of $\vec\eta_\ell$,
+whose pole order is at most $m$. Taylor expansion of softmax at
+zero preserves this bound since the degrees in each product
+add to $m$. The weights sum to one, so the layer applies its
+affine drift to $\vec w$. The weighted sums of $\vec\eta_\ell$
+still start at order $\varepsilon^3$ and have pole order at
+most $j-1$ in degree $j$.
+
+Thus the coefficient of $\varepsilon^j$ in
+$\fn G(\mat Y)_k-\Phi(\vec y)$ equals $\mat P\vec a_j(z)$
+up to terms of pole order at most $j-1$. For real $z$,
+subtracting $\Phi(\vec y)$ leaves a function analytic in
+$\varepsilon$ at zero. The two compositions therefore give the
+same coefficients for real $z$. Each coefficient is meromorphic
+in $z$, so its Laurent coefficients also agree at every pole.
+In particular, at
+$z_{\mat M}=(\log(n-1)+\pi\mathrm i)/\gamma_{\mat M}$ the
+coefficient of $(z-z_{\mat M})^{-j}$ is
+\[
+ \frac{(-1)^{j-1}}{\gamma_{\mat M}^{\,j}}
+ \sum_{\vec c}\beta_{\vec c}^{\,j-1}
+ \mat P\mat R_{(\mat M,\vec c)}\vec v .
+\]
+For $j=1$ this gives only the sum over $\vec c$. If $q$
+distinct vectors $\vec c$ occur with $\mat M$, the equations
+for $j=1,\ldots,q$ form a Vandermonde system with distinct
+nodes $\beta_{\vec c}$. Its invertibility gives equality of
+each $\mat P\mat R_{(\mat M,\vec c)}\vec v$, even when the sum
+vanishes.
+
+It remains to recover the pairs with $\mat M=\mat 0$. Fix $s>0$
+and take $\mat X_t=(t\vec u+s\vec v,t\vec u,\ldots,t\vec u)$.
+As $t\to+\infty$, the first key receives weight tending to one
+if $\gamma_{\mat M}>0$ and to zero if $\gamma_{\mat M}<0$.
+For $\mat M=\mat 0$ its weight is exactly $L(s\beta_{\vec c})$.
+The first layer thus returns the same token at every position
+up to $o(1)$. As in Appendix~\ref{app:loop-id-proof}, convex
+averaging preserves this error while each subsequent layer
+applies its affine drift to the common term. Hence
+\[
+ \lim_{t\to+\infty}\frac{\fn G(\mat X_t)_k-\Phi(t\vec u)}{s}
+ =\sum_{(\mat M,\vec c):\,\gamma_{\mat M}>0}
+ \mat P\mat R_{(\mat M,\vec c)}\vec v
+ +\sum_{\vec c}L(s\beta_{\vec c})\mat P\mat R_{(\mat 0,\vec c)}\vec v .
+\]
+The first sum is known. In the second, distinct nonzero
+$\beta_{\vec c}$ give disjoint poles in $s$, so the residues
+determine each coefficient. The remaining pair $(\mat 0,\vec 0)$
+has weight $L(0)=1/n$. Varying $\vec v$ over a dense set now
+determines every matrix $\mat P\mat R_{(\mat M,\vec c)}$.
+For a loop, $\mat P=\mat V^{r-1}$, so these are precisely
+the entries of $\fn B_{\mathrm{eff}}$, whose shift is
+$\vec b_{[r]}$.
+
+\smallskip
+\noindent\emph{(ii) Normalized layer.}
+For invertible $\mat V$, multiplying each recovered entry on the
+left by $(\mat V^r)^{-1}$ gives
+$\mat U_{\overline{\mat M}}=(\mat V^r)^{-1}\mat D_{\overline{\mat M}}
+=\mat V^{-1}\mat R_{\overline{\mat M}}$. This determines
+$\fn C=\psi^{-1}\circ\fn B$ since its net bias is zero.
+
+\smallskip
+\noindent\emph{(iii) Depth and ordered stages.}
+Choose $\namedset Y$ as in Assumption~\ref{assump:image}.
+Writing $\fn C_t=\psi^{-\circ(t+1)}\circ\fn B\circ\psi^{\circ t}$
+gives $\fn T:=\psi^{-\circ r}\circ\fn F_r
+=\fn C_{r-1}\circ\cdots\circ\fn C_0$. By~\eqref{eq:bias-reindex},
+each stage is a biased layer with identity drift. Since
+$\psi^{\circ t}$ maps $\namedset Y$ bijectively onto itself,
+$\fn C_t(\namedset Y)=\psi^{-\circ(t+1)}(\fn B(\namedset Y))$
+contains a nonempty relatively open subset of $\namedset Y$.
+
+Starting with $\fn G_0=\fn T$, write
+$\fn G_t=\fn G_{t+1}\circ\fn C_t$ for $t<r$, with
+$\fn G_r=\mathrm{id}$. Since $\namedset X_2\subseteq\namedset Y$
+and every subsequent drift is the identity, (i) recovers the
+table of $\fn C_t$ from $\fn G_t$ on $\namedset Y$. The identity
+$\fn G_{t+1}(\fn C_t(\mat X))=\fn G_t(\mat X)$ now gives
+$\fn G_{t+1}$ on $\fn C_t(\namedset Y)$. Real analyticity on
+the connected space $\namedset Y$ determines the remainder
+on all of $\namedset Y$.
+
+At zero the weights are uniform and the tokens being averaged
+in~\eqref{eq:biased-block} vanish. Each stage fixes zero and has
+identity drift, so its derivative averages tokens. As in
+Appendix~\ref{app:loop-id-proof}, this averaging map is idempotent
+and differs from the identity on $\namedset X_2$. The first
+identity remainder therefore occurs at step $r$, determining
+the depth from $\fn T$ alone.
+\end{proof}
+
+\begin{theorem}[Affine symmetry transport]\label{thm:bias-transport}
+Let $n\geq3$ and $r\geq1$. Suppose that $\mat V$ is invertible and
+Assumption~\ref{assump:image} holds. Then $\fn F_r=\fn B^{\circ r}$
+is $(\phin,\phout)$-equivariant if and only if both conditions hold.
+\begin{enumerate}[nosep,leftmargin=*]
+\item \emph{Endpoint compatibility.}
+For every $g\in\namedset G$, $\rho_r^{\mathrm{aff}}(g)=\phout(g)$.
+Equivalently,
+\[
+ \mat V^r\rin(g)=\rout(g)\mat V^r,\qquad
+ \mat V^r\vec a_{\mathrm{in}}(g)+(\mat I-\rout(g))\vec b_{[r]}
+ =\vec a_{\mathrm{out}}(g).
+\]
+\item \emph{Equivariance at each stage.}
+For $1\leq t\leq r$, call~$t$ of $\fn B$ is
+$(\rho_{t-1}^{\mathrm{aff}},\rho_t^{\mathrm{aff}})$-equivariant.
+Equivalently, $\fn C$ is $\namedset K_r^{\mathrm{aff}}$-equivariant,
+which means that for every $(\mat P,\vec a)\in\namedset K_r^{\mathrm{aff}}$
+and every score pair $\overline{\mat M}$,
+\begin{equation}\label{eq:bias-norm}
+ \mat U_{(\mat P,\vec a)\cdot\overline{\mat M}}
+ =\mat P\mat U_{\overline{\mat M}}\mat P^{-1}.
+\end{equation}
+\end{enumerate}
+The two conditions are sufficient without Assumption~\ref{assump:image}.
+\end{theorem}
+
+\begin{proof}
+Composing the stage identities gives
+$\fn F_r\circ\phin(g)=\rho_r^{\mathrm{aff}}(g)\circ\fn F_r$.
+Thus $\rho_r^{\mathrm{aff}}=\phout$ suffices without
+Assumption~\ref{assump:image}.
+
+Conversely, assume endpoint equivariance and fix
+$\xi=\phin(g)$ and $\zeta=\phout(g)$. On constant sequences we
+obtain $\psi^{\circ r}\circ\xi=\zeta\circ\psi^{\circ r}$, which
+gives $\rho_r^{\mathrm{aff}}(g)=\zeta$ by~\eqref{eq:aff-stages}.
+It follows that $\fn T=\psi^{-\circ r}\circ\fn F_r$ commutes
+with $\xi$. By~\eqref{eq:bias-reindex}, the conjugate layer
+$\widetilde{\fn B}=\xi\circ\fn B\circ\xi^{-1}$ has affine drift
+$\widetilde\psi=\xi\circ\psi\circ\xi^{-1}$. It satisfies the
+same image condition since $\xi$ acts bijectively on $\namedset Y$.
+Its normalized endpoint and stages are
+\[
+ \widetilde\psi^{-\circ r}\circ\widetilde{\fn B}^{\circ r}
+ =\xi\circ\fn T\circ\xi^{-1}=\fn T,\qquad
+ \widetilde{\fn C}_t=\xi\circ\fn C_t\circ\xi^{-1}.
+\]
+Theorem~\ref{thm:bias-extract}(iii) identifies the ordered stage
+tables, so $\xi\circ\fn C_t\circ\xi^{-1}=\fn C_t$ for $0\leq t<r$.
+Conjugating by $\psi^{\circ t}$ shows that $\fn C$ commutes with
+each $\rho_t^{\mathrm{aff}}(g)$ and hence with $\namedset K_r^{\mathrm{aff}}$.
+Since $\fn B=\psi\circ\fn C$ and
+$\psi\circ\rho_t^{\mathrm{aff}}(g)=\rho_{t+1}^{\mathrm{aff}}(g)\circ\psi$,
+commutation with $\rho_t^{\mathrm{aff}}(g)$ is equivalent to
+the stage identity for call $t+1$.
+
+Finally, let $\eta=(\mat P,\vec a)\in\namedset K_r^{\mathrm{aff}}$.
+By~\eqref{eq:bias-reindex}, $\fn C\circ\eta$ and $\eta\circ\fn C$
+have the same shift $\vec a$. Their entries at $\overline{\mat M}$
+are $\mat U_{\eta\cdot\overline{\mat M}}\mat P$ and
+$\mat P\mat U_{\overline{\mat M}}$, respectively.
+Theorem~\ref{thm:bias-extract}(i) at depth one therefore gives
+$\fn C\circ\eta=\eta\circ\fn C$ if and only if~\eqref{eq:bias-norm}
+holds for every score pair.
+\end{proof}
+
+\subsubsection{Architecture coverage}\label{app:biased-cover}
+
+Both bounds in Theorem~\ref{thm:architecture-cover} hold when the
+target layers and the families allow query, key, value, and output
+biases. Use the same representatives as in
+Appendix~\ref{app:architecture-cover} with zero biases.
+Theorem~\ref{thm:bias-extract}(i) identifies the effective table
+indexed by $(\mat M_h,\vec c_h)$ even for singular drift.
+Distinct matrix parts therefore suffice in step~1.
+In step~2, Theorem~\ref{thm:bias-extract}(ii)--(iii) identifies the
+normalized layer and, under Assumption~\ref{assump:image}, its ordered
+stages. Substituting $\psi^{\circ t}(\vec x)=\mat V^t\vec x+\vec b_{[t]}$
+in the logits gives the stage labels
+\begin{equation}\label{eq:cover-stage-pair}
+ \big((\mat V^t)^\top\mat M_h\mat V^t,\;
+      (\mat V^t)^\top(\vec c_h+\mat M_h^\top\vec b_{[t]})\big).
+\end{equation}
+The matrix parts transform as before, so the same spectral argument separates the drift permutations.
+
+For independent coordinate signs, the exact count in
+Theorem~\ref{thm:multihead-cover} also holds with full biases.
+Define $\mat T$ by summing the matrix parts of the active pairs,
+once per pair. As in Appendix~\ref{app:multihead-cover}, regularity
+forces the matrix scores to be distinct. By
+Theorem~\ref{thm:bias-extract}(ii), conjugation by $-\mat I$
+preserves the normalized table. It fixes each matrix score and
+negates $\vec c_h$, so every $\vec c_h=0$. The same classification
+of heads and image criterion give Assumption~\ref{assump:image}.
+For $r\geq2$, applying $-\mat I$ at stage $t=1$ in
+Theorem~\ref{thm:bias-extract}(iii) and~\eqref{eq:cover-stage-pair}
+gives $\mat V^\top\mat M_h^\top\vec b=0$ for every $h$.
+Summing and using invertibility of $\mat T$ and $\mat V$ gives
+$\vec b=0$. For $r=1$ this follows from equivariance on constants.
+Thus the same constructions and analytic separation argument apply.
+
+For a finite common affine action, translating the origin to the
+fixed point $\vec x_*=|\namedset G|^{-1}\sum_{g\in\namedset G}g(\vec 0)$
+linearizes the action. Adding each input projection of $\vec x_*$
+to its bias and subtracting $\vec x_*$ from the output bias implements
+this translation by an invertible analytic change of weights
+that preserves widths and drift invertibility.
+
+\subsubsection{Minimum head counts with biases}
+
+\begin{theorem}[Minimum head count with biases]\label{thm:bias-budget}
+Let $n\geq3$ and let $\fn F_r=\fn B^{\circ r}$ be a biased loop
+of depth $r\geq1$ with invertible $\mat V$. Fix the value width
+$d_v$ and allow the query/key width to vary. The minimum head count is
+\begin{equation}
+ N=\sum_{\overline{\mat M}\in\suppM^{\mathrm{aff}}}
+ \left\lceil\frac{\rank\mat U_{\overline{\mat M}}}{d_v}\right\rceil .
+ \label{eq:N-bias}
+\end{equation}
+This minimum is the same at every depth at which the same
+endpoint $\fn F_r$ can be realized. If~\eqref{eq:bias-norm} holds,
+conjugation preserves rank, so $k_{\namedset O}:=\rank\mat U_{\overline{\mat M}}$
+is constant as $\overline{\mat M}$ ranges over a
+$\namedset K_r^{\mathrm{aff}}$-orbit $\namedset O$ of active pairs.
+Grouping these pairs by orbit gives
+$N=\sum_{\namedset O}|\namedset O|\lceil k_{\namedset O}/d_v\rceil$.
+
+For a single layer, prescribe an invertible $\mat V$, a net bias
+$\vec b$, and a finitely supported normalized table summing to $\mat I$.
+A realization with $H$ heads of fixed widths $(d_k,d_v)$ exists
+if and only if $H\geq N$ and
+$\rank\bigl[\begin{smallmatrix}\mat M\\ \vec c^\top\end{smallmatrix}\bigr]\leq d_k$
+for each active pair $(\mat M,\vec c)$. The net bias requires no
+additional heads, even when $\vec b_{\mathrm O}=\vec 0$.
+\end{theorem}
+
+\begin{proof}
+Every realization has invertible drift, since the linear part of
+its accumulated drift is invertible. By
+Theorem~\ref{thm:bias-extract}(ii), all realizations have the same
+normalized table, even at different depths. At each active pair
+$\overline{\mat M}$, the aggregate OV
+$\mat R_{\overline{\mat M}}=\mat V\mat U_{\overline{\mat M}}$
+has rank $k=\rank\mat U_{\overline{\mat M}}$. If $h$ heads share this pair,
+then $k\leq h d_v$ by rank subadditivity. We need at least
+$\lceil k/d_v\rceil$ heads at this pair. Summing over the
+active pairs gives the lower bound in~\eqref{eq:N-bias}.
+
+As in Appendix~\ref{app:budget}, split a rank-one decomposition of
+$\mat R_{\overline{\mat M}}$ into $\lceil k/d_v\rceil$ groups
+of at most $d_v$ terms. Each group sum factors as
+$\mat W_{\mathrm O,h}\mat W_{\mathrm V,h}$ for one head.
+To give these heads the pair $(\mat M,\vec c)$, we need exactly
+the factorization
+$\bigl[\begin{smallmatrix}\mat M\\ \vec c^\top\end{smallmatrix}\bigr]
+=\bigl[\begin{smallmatrix}\mat W_{\mathrm Q,h}^\top\\
+\vec b_{\mathrm Q,h}^\top\end{smallmatrix}\bigr]\mat W_{\mathrm K,h}$.
+It exists at width $d_k$ if and only if the augmented matrix
+has rank at most $d_k$. We may set every key bias to zero.
+
+To realize the shift without an output bias, set
+$\vec b_{\mathrm V,h}=\mat W_{\mathrm V,h}\mat V^{-1}\vec b$.
+Then $\sum_h\mat W_{\mathrm O,h}\vec b_{\mathrm V,h}
+=\sum_h\mat R_h\mat V^{-1}\vec b=\vec b$.
+At each realizable depth,
+this construction preserves the chosen layer with exactly $N$
+heads. For $H>N$, set the extra output projections to zero.
+Under~\eqref{eq:bias-norm}, conjugation preserves rank on each
+orbit, giving the stated orbit sum.
+\end{proof}
+
+\subsection{Scope and limitations}\label{app:limitations}\label{sec:discussion}
+We study pure self-attention on continuous inputs, without residuals,
+normalization layers or MLPs. Exact head bounds apply to fixed functions
+or prescribed active scores, not arbitrary task-level learning (e.g.,
+the unpooled Outex map versus classification). Singular drift can destroy
+identifiability. The unbounded
+probe~\eqref{eq:probe} and analytic continuation do not resolve
+identification on lower-dimensional bounded manifolds or quantitative
+stability under approximation and noise.
+
+\begingroup
+\setlist[itemize,enumerate]{nosep,leftmargin=*,itemsep=2pt}
+\section{Experimental Details}\label{app:experiments}
+This appendix documents the protocols behind Section~\ref{sec:experiments} and presents additional experiments on biased self-attention, depth-invariant minimum head counts, and architecture coverage. In the synthetic regression experiments, we train each student on the outputs of a fixed teacher and measure its error on held-out sequences. This error depends in part on optimization. The theoretical bounds on head counts and architecture coverage concern exact equality of functions on the full input domain.
+
+\paragraph{Roadmap of Appendix~\ref{app:experiments}.}
+\begin{itemize}
+\item Appendix~\ref{app:protocol}: Shared three-token endpoint-regression, metric, and canonical-table matching protocol used across synthetic suites.
+\item Appendix~\ref{app:probe-exp}: Black-box recovery of $\mat W=\mat V^r$ and $\fn C=\mat V^{-1}\fn B$ from endpoint queries alone (Theorem~\ref{thm:loop-id}).
+\item Appendix~\ref{app:outex}: Frozen drift interventions, exact head-count certification, OV-balance continuum verification, multi-depth readouts, and end-to-end training in $D_4$-equivariant vision transformers (Theorems~\ref{thm:loop} and~\ref{thm:budget}, Corollary~\ref{cor:depth-inv}).
+\item Appendix~\ref{app:cross-exp}: Canonical minimum head count vs.\ physical teacher width at fixed depth (Theorem~\ref{thm:budget}).
+\item Appendix~\ref{app:flip-exp}: Exponential sign-flip orbit growth ($N=2^p$), learned stage actions, and drift non-uniqueness (Proposition~\ref{prop:sign}, Theorems~\ref{thm:loop-id} and~\ref{thm:budget}).
+\item Appendix~\ref{app:new-exp}: Full-bias regression testing augmented QK rank and orbits of the key-linear term (Theorems~\ref{thm:bias-transport} and~\ref{thm:bias-budget}).
+\item Appendix~\ref{app:matched-depths}: Depth-invariant minimum head count ($N=6$) for a non-idempotent endpoint realized at both depths $3$ and $4$ (Theorem~\ref{thm:budget}, Corollary~\ref{cor:depth-inv}).
+\item Appendix~\ref{app:coverage-exp}: Pairwise separation and recovery of regular family representatives under coordinate sign flips (Theorems~\ref{thm:multihead-cover} and~\ref{thm:loop-id}).
+\end{itemize}
+
+\subsection{Three-token endpoint regression and head-matching protocol}\label{app:protocol}
+The two-teacher, sign-flip, and full-bias regression experiments in Appendices~\ref{app:cross-exp}--\ref{app:new-exp} share a three-token training and evaluation protocol. The endpoint probes in Appendix~\ref{app:probe-exp} use one of the trained sign-flip students.
+
+\paragraph{Data generation and precision.}
+\begin{itemize}
+\item Inputs and targets: Each input sequence consists of $n=3$ tokens drawn i.i.d.\ from $\mathcal N(\vec 0,\mat I_{d_c})$, and the regression target is the full endpoint output $\mat Y=\fn F_r(\mat X)\in\R^{d_c\times 3}$.
+\item Attention logits: Following~\eqref{eq:attention}, all synthetic regression models use unscaled dot-product logits (no $1/\sqrt{d_k}$ factor).
+\item Seeds and matched batches: We train each student configuration with five random seeds ($2026\text{--}2030$). For each seed, fresh minibatches of size $64$ are drawn at every update from a dedicated generator seeded at $\text{seed}+50000$, so students with different head counts see the same batches in the same order.
+\item Held-out evaluation: For each input dimension, we evaluate all students on the same $4{,}096$ held-out triples (seed $843145$). We train in float32 and compute the sign-flip structural diagnostics in float64. The probes in Appendix~\ref{app:probe-exp} use $256$ separate triples (seed $843146$).
+\end{itemize}
+
+\paragraph{Initialization and optimization.}
+\begin{itemize}
+\item Parameter initialization: Freely parameterized students draw $\mat W_{\mathrm Q,h},\mat W_{\mathrm K,h},\mat W_{\mathrm V,h}$ i.i.d.\ from $\mathcal N(0,1/d_c)$ and $\mat W_{\mathrm O,h}$ i.i.d.\ from $\mathcal N(0,1/(Hd_v))$. When biases are enabled, $\vec b_{\mathrm K,h},\vec b_{\mathrm V,h},\vec b_{\mathrm O}$ start at zero, while query biases $\vec b_{\mathrm Q,h}$ are initialized randomly as specified in Appendix~\ref{app:new-exp}.
+\item Optimizer and schedule: Students minimize MSE with Adam ($\beta_1=0.9$, $\beta_2=0.999$, $\epsilon=10^{-8}$). In the sign-flip and two-teacher suites, we train for $4{,}000$ updates and then for another $8{,}000$. Within each phase of length $T$, the learning rate at update $t$ is
+\[
+ \eta_t = 10^{-4} + \frac{9.9\times 10^{-3}}{2}\bigl(1+\cos(\pi t/(T-1))\bigr),\qquad 0\le t<T.
+\]
+At the start of the second phase, we reset $t$ to zero and retain the learned weights, Adam moments, and minibatch generator state. The analytic controls use closed-form factors. Appendix~\ref{app:new-exp} specifies the single-phase schedules for the full-bias suites.
+\end{itemize}
+
+\paragraph{Evaluation metrics.}
+Writing $\widehat{\mat Y}$ for the student output and $\mat Y$ for the teacher output across the $4{,}096$ held-out test sequences, we evaluate two quantities:
+\begin{itemize}
+\item Relative test MSE:
+\[
+ \text{RelMSE} = \frac{\sum \|\widehat{\mat Y}-\mat Y\|_{\mathrm F}^2}{\sum \|\mat Y\|_{\mathrm F}^2}.
+\]
+\item Functional equivariance error: for each group element $g$,
+\[
+ \epsilon_r(g) = \sqrt{\frac{\sum \|\fn F_r(\rin(g)\mat X)-\rout(g)\fn F_r(\mat X)\|_{\mathrm F}^2}{\sum \|\rout(g)\fn F_r(\mat X)\|_{\mathrm F}^2}},
+\]
+where the sums run over the test sequences. We report $\epsilon_r$ for the input reflection $\mat S_1$ in the synthetic experiments that test equivariance. Appendix~\ref{app:outex} specifies which elements of $D_4$ enter each maximum for the vision experiments.
+\end{itemize}
+
+\paragraph{Canonical-table recovery and score matching.}
+In Appendix~\ref{app:flip-exp}, several student heads can learn nearly identical scores. We approximate the canonical table by clustering these heads. We use tolerance $\delta=0.10$ unless specified and repeat the procedure at $\delta=0.05$ and $0.20$ to check sensitivity.
+\begin{enumerate}
+\item Cluster physical QK matrices: Group student QKs using complete-linkage hierarchical clustering under the normalized Frobenius distance
+\[
+ d(\mat A,\mat B) = \frac{\|\mat A-\mat B\|_{\mathrm F}}{\max(\|\mat A\|_{\mathrm F},\|\mat B\|_{\mathrm F})}
+\]
+(defined as $0$ when both matrices vanish). Use $\delta$ as the clustering threshold and summarize each cluster by its mean QK matrix and the sum of its member OV matrices.
+\item Match against teacher scores: Solve a minimum-cost one-to-one assignment (the Hungarian algorithm) between cluster means and teacher QKs, counting pairs with distance at most $\delta$ as recovered teacher scores.
+\item Verify learned stage actions: Discard near-inactive clusters whose squared aggregate OV norm is at most $10^{-12}$ times that of the largest cluster. At each stage, match transported QKs to the remaining student QKs by minimum-cost assignment. Accept a pair if both the QK distance and the aggregate OV distance under~\eqref{eq:raw} are at most $\delta$.
+\end{enumerate}
+
+\subsection{Endpoint-only normalized-layer recovery}\label{app:probe-exp}
+For a layer with invertible drift, we can probe the endpoint $\fn F_r=\fn B^{\circ r}$ without knowing the depth $r$. By Theorem~\ref{thm:loop-id}, the endpoint determines both the accumulated drift $\mat W=\mat V^r$ and the normalized layer $\fn C=\mat V^{-1}\fn B$. The probe in~\eqref{eq:probe} has truncation error $O(\lambda^{-2})$ as $\lambda\to\infty$.
+
+We query only the trained student's endpoint and evaluate the resulting estimate against two reference layers.
+\begin{enumerate}
+\item Each doubling of $\lambda$ from $16$ to $32$ to $64$ reduces the \hyperref[exp:probe-student]{relative error against the student's normalized layer} by a factor of about four, consistent with the predicted $O(\lambda^{-2})$ rate.
+\item At $\lambda=64$, the same estimate matches the \hyperref[exp:probe-teacher]{teacher's normalized layer} to a relative error of $9.41\times10^{-5}$ on $256$ input triples.
+\end{enumerate}
+These measurements describe the accuracy of the probe at finite $\lambda$ on one trained network. Appendix~\ref{app:loop-id-proof} proves exact identifiability on the full input domain.
+
+\paragraph{Setup.}
+We take the $p=r=3$ sign-flip teacher and the freely initialized seed-$2026$ student from Appendix~\ref{app:flip-exp} ($d_c=4$, $d_k=d_v=1$, $H=8$, trained for $12{,}000$ updates on endpoint outputs alone). The recovery routine queries only $\fn F_r$ as a black box; the student and teacher weights are accessed solely to compute ground-truth reference values of $\fn C(\mat X)_1$.
+
+\paragraph{Two-step black-box probe procedure.}
+\begin{enumerate}
+\item Read off the accumulated drift $\mat W=\mat V^r$: Query $\fn F_r$ on the four constant basis sequences $(\vec e_j,\vec e_j,\vec e_j)$ ($j=0,\dots,3$); each output directly yields column $j$ of $\mat W$.
+\item Estimate the normalized layer $\fn C$: On $256$ fresh standard Gaussian triples $\mat X=(\vec x_1,\vec x_2,\vec x_3)$, form the scaled probes $\mat Y_\lambda=(\lambda\vec x_1+\lambda^{-1}\vec x_\ell)_{\ell=1}^3$ and evaluate the first-token estimator from~\eqref{eq:probe} (with $i=k=1$):
+\[
+ \widehat{\vec c}_\lambda(\mat X)
+ = \lambda\mat W^{-1}\bigl(\fn F_r(\mat Y_\lambda)_1-\lambda\mat W\vec x_1\bigr)
+ = \fn C(\mat X)_1+O(\lambda^{-2}).
+\]
+Stacking the $256$ estimates $\widehat{\vec c}_\lambda(\mat X^{(m)})$ and reference outputs $\fn C(\mat X^{(m)})_1$ ($m=1,\dots,256$) as columns of $\widehat{\mat C}_\lambda,\mat C_{\mathrm{ref}}\in\R^{4\times 256}$, we measure the relative Frobenius error $\|\widehat{\mat C}_\lambda-\mat C_{\mathrm{ref}}\|_{\mathrm F}/\|\mat C_{\mathrm{ref}}\|_{\mathrm F}$.
+\end{enumerate}
+
+\paragraph{Results.}
+\begin{itemize}
+\item \phantomsection\label{exp:probe-student}Convergence against the student: Relative Frobenius errors against the student's true normalized layer are $1.51\times10^{-3}$ at $\lambda=16$, $3.77\times10^{-4}$ at $\lambda=32$, and $9.42\times10^{-5}$ at $\lambda=64$. Doubling $\lambda$ reduces the error by factors of $4.01$ and $4.00$, consistent with the predicted $O(\lambda^{-2})$ rate.
+\item \phantomsection\label{exp:probe-teacher}Agreement with the teacher's normalized layer: Comparing the same $\lambda=64$ black-box estimate against the \emph{teacher's} normalized layer gives a relative error of $9.41\times10^{-5}$. This comparison includes both finite-$\lambda$ probe error and any discrepancy between the two normalized layers on these triples.
+\end{itemize}
+
+\subsection{Looped attention in \texorpdfstring{$D_4$}{D4}-equivariant vision transformers}\label{app:outex}
+Theorem~\ref{thm:loop} predicts that a two-call loop $\fn B^{\circ 2}=(\mat V\fn C)^{\circ 2}$ with invertible drift $\mat V$ and non-degenerate image is $D_4$-equivariant if and only if $\mat V^2$ commutes with $D_4$ and the shared normalized layer $\fn C$ commutes with the entire stage group $\namedset K_2(\mat V)=\langle G(D_4),\,\mat V G(D_4)\mat V^{-1}\rangle$. When $\mat V=\mat T$ is a reflection acting on only half the channels, $\mat T^2=\mat I$ automatically restores the input action after two calls, but the mismatch between Call~1 and Call~2 generates a new symmetry $\mat Z\notin G(D_4)$ that $\fn C$ must also commute with.
+
+We test these predictions on Outex (Section~\ref{sec:exp-vision}). Experiments~1--3 use nine frozen $D_4$-equivariant checkpoints. Experiment~4 trains $36$ models from scratch.
+\begin{enumerate}
+\item In \hyperref[exp:outex-frozen]{Experiment~1}, replacing the identity drift with $\mat T$ breaks two-call equivariance for the duplicated bank. Adding $\mat Z$-partners restores it without retraining and raises the exact minimum head count from $8$ to $16$.
+\item In \hyperref[exp:outex-balance]{Experiment~2}, two-call equivariance holds exactly at equal OV weights ($\alpha=1/2$). The measured defects across the weight sweep agree with~\eqref{eq:outex-defect}.
+\item In \hyperref[exp:outex-readouts]{Experiment~3}, the balanced layer follows the transported action through six calls and recovers the original action at depths $2$, $4$, and $6$.
+\item In \hyperref[exp:outex-training]{Experiment~4}, doubling the number of untied heads under drift $\mat T$ leaves measurable Call-2 errors. Tying $\mat Z$-partners restores equivariance to numerical precision and eliminates prediction flips under $90^\circ$ rotations (Table~\ref{tab:outex-e2e}).
+\end{enumerate}
+Appendix~\ref{app:outex-continuum} establishes the necessity of equal weights in Experiment~2 by certifying Assumption~\ref{assump:image} algebraically across the entire interval $\alpha\in[0,1]$.
+
+\paragraph{Base models: dataset, architecture, and training.}
+\begin{itemize}
+\item Dataset: We use the regenerated Outex TC\_00010-r texture classification benchmark \citep{ojala2002outex}, containing $24$ classes of $128\times128$ grayscale images: $20$ training images per class at $0^\circ$ ($480$ total) and $160$ test images per class across eight rotation angles from $5^\circ$ to $90^\circ$ ($3{,}840$ total). Pixels are standardized using the training-set mean and population standard deviation.
+\item Equivariant patch embedding: Eight learned $16\times16$ base filters are rotated and reflected by all eight elements of $D_4$ and applied over an $8\times8$ non-overlapping patch grid, producing $n=64$ tokens of dimension $d_c=64$ (eight copies of the eight-dimensional regular representation of $D_4$). Learned $D_4$-equivariant $8\times8$ positional features are added once at the input $\mat X_0$.
+\item Looped attention and head-orbit layouts: A single bias-free, eight-head softmax attention layer $\mat X_{t+1}=\fn B(\mat X_t)$ is applied for $r=2$ calls with head widths $d_k=d_v=8$. Unlike the unscaled synthetic suites, these vision models use standard scaled dot-product attention with logit factor $1/\sqrt{d_k}=1/\sqrt{8}$. After the final call, token features are averaged over all $64$ patches and all eight orientations and passed to a linear classifier. Within the attention layer, $\mat W_{\mathrm Q},\mat W_{\mathrm K},\mat W_{\mathrm V},\mat W_{\mathrm O}$ are built from $D_4$-equivariant group-linear intertwiners acting on the eight regular-representation copies. Assigning heads to left cosets of the trivial stabilizer $\{e\}$, a reflection stabilizer $\{e,s\}$, or the full group $D_4$ yields three head-orbit layouts: one orbit of eight ($1\times8$), two orbits of four ($2\times4$), and eight invariant singletons ($8\times1$).
+\item Frozen checkpoints: For each layout, we train three models with seeds $2026\text{--}2028$ (nine checkpoints total) using matched initialization and minibatch order (shuffled with seed $\text{seed}+4000$). At initialization, $\mat W_{\mathrm Q}$ and $\mat W_{\mathrm K}$ share the same uniform weights on $[-1/\sqrt{64},1/\sqrt{64}]$ and update independently thereafter, while $\mat W_{\mathrm V}$ and $\mat W_{\mathrm O}$ start at the identity. Each model has $4{,}824$ trainable parameters and trains for $100$ epochs with cross-entropy loss and AdamW (learning rate $10^{-3}$, weight decay $0.01$, batch size $32$, no augmentation or dropout) using bfloat16 autocast on an RTX A6000 and float32 evaluation, achieving mean test accuracies of $55.89\%$ ($1\times8$), $59.63\%$ ($2\times4$), and $51.31\%$ ($8\times1$).
+\end{itemize}
+
+\paragraph{Constructing the reflection drift $\mat T$ and mismatch generator $\mat Z$.}
+Given any trained checkpoint with attention layer $\fn B_0$ and total OV $\mat V_0$, let $\fn C=\mat V_0^{-1}\fn B_0$ be its normalized layer. Index the $d_c=64$ channels of each token as $(h,c)\in D_4\times\{0,\dots,7\}$, corresponding to eight copies of the eight-dimensional left regular representation of $D_4=\{e,r,r^2,r^3,s,rs,r^2s,r^3s\}$ (with $r^4=s^2=e$ and $srs=r^{-1}$). For each $g\in D_4$, let $L_g\in\{0,1\}^{8\times 8}$ denote the left regular permutation matrix acting on $\R^8$ by $(L_g\vec v)_h=v_{g^{-1}h}$. For the block matrices below, we list the channels with $c<4$ first and those with $c\ge4$ second, ordering each block by $h$ and then by $c$. The channel action $G(g)\in\{0,1\}^{64\times 64}$ takes the block-diagonal Kronecker form
+\[
+ G(g)=\operatorname{diag}(L_g\otimes\mat I_4,\;L_g\otimes\mat I_4),
+ \qquad (G(g)\vec x)_{h,c}=x_{g^{-1}h,\,c}.
+\]
+Define the reflection drift $\mat T\in\{0,1\}^{64\times 64}$ and mismatch generator $\mat Z\in\{0,1\}^{64\times 64}$ as channel permutations acting only on the first four copies ($c\in\{0,1,2,3\}$) while fixing the remaining four copies ($c\in\{4,5,6,7\}$) and leaving spatial patch positions untouched:
+\[
+ \mat T=\operatorname{diag}(L_s\otimes\mat I_4,\;\mat I_8\otimes\mat I_4),
+ \qquad
+ \mat Z=\operatorname{diag}(L_{r^2}\otimes\mat I_4,\;\mat I_8\otimes\mat I_4).
+\]
+Since $s^{-1}=s$ and $(r^2)^{-1}=r^2$, their coordinate-wise actions on $\vec x\in\R^{64}$ are
+\[
+ (\mat T\vec x)_{h,c}=
+ \begin{cases}
+  x_{sh,\,c}, & c\in\{0,1,2,3\},\\
+  x_{h,\,c}, & c\in\{4,5,6,7\},
+ \end{cases}
+ \qquad
+ (\mat Z\vec x)_{h,c}=
+ \begin{cases}
+  x_{r^2h,\,c}, & c\in\{0,1,2,3\},\\
+  x_{h,\,c}, & c\in\{4,5,6,7\}.
+ \end{cases}
+\]
+On each reflected copy $c\in\{0,1,2,3\}$, $L_s$ swaps $(e\leftrightarrow s)$, $(r\leftrightarrow r^3s)$, $(r^2\leftrightarrow r^2s)$, and $(r^3\leftrightarrow rs)$, whereas $L_{r^2}$ swaps $(e\leftrightarrow r^2)$, $(r\leftrightarrow r^3)$, $(s\leftrightarrow r^2s)$, and $(rs\leftrightarrow r^3s)$. Both $\mat T$ and $\mat Z$ are symmetric orthogonal involutions ($\mat T^\top=\mat T$, $\mat Z^\top=\mat Z$, $\mat T^2=\mat Z^2=\mat I_{64}$). Because $sr^ks^as=r^{-k}s^a=r^{2k}r^ks^a$ in $D_4$, conjugating $G(g)$ for $g=r^ks^a$ ($0\le k<4$, $a\in\{0,1\}$) by $\mat T$ reverses rotations on the reflected half of the channels while leaving the other half unchanged:
+\[
+ \mat T G(g)\mat T=\mat Z^k G(g),\qquad
+ \namedset K_2(\mat T)=\langle G(D_4),\mat Z\rangle\cong D_4\times\mathbb Z_2 .
+\]
+Because $r^2$ lies in the center of $D_4$, $\mat Z$ commutes with all of $G(D_4)$ yet lies outside it. Both calls still permute spatial patches identically, while their channel actions disagree on precisely the four group elements with odd $k$ (the quarter-turns $r,r^3$ and the diagonal reflections $rs,r^3s$).
+
+\paragraph{Experiment 1: Frozen interventions and exact head-count certification.}\phantomsection\label{exp:outex-frozen}
+We construct the four $16$-head frozen interventions of Table~\ref{tab:outex-closure} by replacing $\fn B_0$ with $\fn B=\mat A\fn C_j$, choosing drift $\mat A\in\{\mat I,\mat T\}$ and normalized layer
+\[
+ \fn C_{\mathrm{dup}}=\tfrac12(\fn C+\fn C),\qquad
+ \fn C_{\mathrm{orb}}=\tfrac12(\fn C+\mat Z\fn C\mat Z).
+\]
+Both terms are fused into a single $16$-head pure self-attention layer (verified against two-branch evaluation to $10^{-10}$), where each eight-head bank carries half the output weight and $\mat A$ is folded directly into the joint output projection. Thus all four variants have $16$ physical heads, total OV $\mat A$, and two calls to the same layer without any refitting. We use the first official test image in each of the $24\times8$ texture-class and acquisition-angle combinations ($192$ images). We apply each $g\in D_4$ to the pixels and write $\mat G_g$ for the resulting patch permutation and channel action $G(g)$ on the embedded tokens. We compare Call~1 with $\mat A\mat G_g\mat A$ and Call~2 with $\mat G_g$, measuring the batch-relative Frobenius error in float64 over all $64$ unpooled tokens.
+
+We verify three properties across all nine checkpoints:
+\begin{itemize}
+\item Call-1 transport always holds: Because both $\fn C_{\mathrm{dup}}$ and $\fn C_{\mathrm{orb}}$ commute with $G(D_4)$, the first call intertwines $G(g)$ and $\mat A G(g)\mat A$. The maximum measured error is below $4\times10^{-15}$ (Table~\ref{tab:outex-closure}).
+\item Odd-$k$ errors at Call~2: Under drift $\mat T$ with $\fn C_{\mathrm{dup}}$, the errors for all four even-$k$ elements stay below $5\times10^{-15}$, whereas every odd-$k$ element breaks equivariance at every checkpoint, with relative errors spanning $5.40\times10^{-4}$ to $0.570$ across layouts (Figure~\ref{fig:outex-actions} and Table~\ref{tab:outex-layout}). Averaging with $\mat Z\fn C\mat Z$ ensures $\fn C_{\mathrm{orb}}$ commutes with $\mat Z$, restoring Call-2 equivariance below $4\times10^{-15}$ for all eight symmetries by the sufficiency direction of Theorem~\ref{thm:loop}.
+\item Exact head-count certification ($N=8$ vs.\ $N=16$): To certify the minimum head counts in Table~\ref{tab:outex-closure} without floating-point ambiguity, we interpret each stored float32 weight as an exact dyadic rational, omit the common $1/\sqrt{8}$ scaling factor, verify the score permutations exactly on integer numerators, and reduce modulo the prime $65537$. Nonzero residues certify across all nine checkpoints that $\det\mat V_0\ne0$, all eight learned scores carry nonzero OVs, and all sixteen scores (the eight originals and their $\mat Z$-conjugates) are pairwise distinct. Because multiplying by $\mat V_0^{-1}$ and $\mat A$ preserves OV ranks and $d_v=8$, every active score has OV rank $1\le k\le 8$, so Theorem~\ref{thm:budget} assigns $\lceil k/d_v\rceil=1$ head per active score. Duplicating the bank leaves the eight aggregate OVs unchanged, whereas adding $\mat Z$-partners doubles the orbit sizes under $\namedset K_2(\mat T)$ to $1\times16$, $2\times8$, and $8\times2$. Since $\mat I^2=\mat T^2=\mat I$, Corollary~\ref{cor:depth-inv} guarantees that $N=8$ (duplicated) and $N=16$ (partners) are the exact minimum head counts of the full endpoint maps on all token sequences, even without invoking Assumption~\ref{assump:image}.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.45\textwidth]{figures/outex-symmetries.pdf}
+\caption{Median second-call equivariance error for the eight $D_4$ image symmetries over all nine Outex checkpoints, with a display floor of $10^{-14}$. The duplicated bank under drift $\mat T$ breaks equivariance under the two quarter-turns and two diagonal reflections. The partner bank restores it.}\label{fig:outex-actions}
+\end{figure}
+
+\begin{table}[htbp]
+\centering\footnotesize
+\caption{Per-layout breakdown of Call-2 max relative Frobenius error over $D_4$ on 192 Outex test images under total OV $\mat T$ (float64). Non-trivial head orbits ($1{\times}8$, $2{\times}4$) exhibit large defects under the duplicated bank, while individually $D_4$-invariant singletons ($8{\times}1$) still show strictly nonzero defects ($>5\times10^{-4}$) that vanish to machine precision with orbit partners.}
+\label{tab:outex-layout}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l rrr rrr@{}}
+\toprule
+& \multicolumn{3}{c}{Duplicated bank ($N=8$)} & \multicolumn{3}{c}{Orbit partners ($N=16$)}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Head layout & Seed 2026 & Seed 2027 & Seed 2028 & Seed 2026 & Seed 2027 & Seed 2028\\
+\midrule
+One orbit of eight ($1{\times}8$) & $0.293$ & $0.570$ & $0.470$ & $3.37{\times}10^{-15}$ & $3.06{\times}10^{-15}$ & $3.14{\times}10^{-15}$\\
+Two orbits of four ($2{\times}4$) & $0.150$ & $0.280$ & $0.197$ & $2.25{\times}10^{-15}$ & $2.17{\times}10^{-15}$ & $2.34{\times}10^{-15}$\\
+Eight singletons ($8{\times}1$) & $8.93{\times}10^{-4}$ & $5.40{\times}10^{-4}$ & $6.16{\times}10^{-4}$ & $1.99{\times}10^{-15}$ & $1.60{\times}10^{-15}$ & $2.04{\times}10^{-15}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Experiment 2: OV balance sweep at fixed score support.}\phantomsection\label{exp:outex-balance}
+Having all sixteen scores present is not enough on its own: Theorem~\ref{thm:loop} also requires the OV covariance relation~\eqref{eq:normalized}. To isolate this condition at fixed score support, we sweep the output weight $\alpha\in[0,1]$ placed on the $\mat Z$-partner bank:
+\begin{equation}
+ \fn C_\alpha=(1-\alpha)\fn C+\alpha\mat Z\fn C\mat Z,\qquad
+ \fn B_\alpha=\mat T\fn C_\alpha ,
+ \label{eq:outex-balance}
+\end{equation}
+with two-call endpoint $\fn F_\alpha=\fn B_\alpha^{\circ2}$. Whenever $0<\alpha<1$, all sixteen scores remain active ($N=16$), dropping to $N=8$ only at $\alpha\in\{0,1\}$. Since conjugation by $\mat Z$ swaps the two disjoint banks and their OVs are nonzero,~\eqref{eq:normalized} holds if and only if $1-\alpha=\alpha$, i.e., $\alpha=1/2$. Combined with the continuum verification of Assumption~\ref{assump:image} in Appendix~\ref{app:outex-continuum}, Theorem~\ref{thm:loop} applies in both directions:
+
+\begin{corollary}[OV balance for two-call $D_4$ equivariance]\label{cor:outex-balance}
+For each of the nine checkpoints and every $\alpha\in[0,1]$, $\fn B_\alpha^{\circ2}$ is $D_4$-equivariant on all patch sequences if and only if $\alpha=1/2$.
+\end{corollary}
+
+Let $z=\fn B_\alpha(\mat X)$ denote the first-call state. For $g=r^ks^a$, the first call maps $\mat G_g\mat X$ to $\mat T\mat G_g\mat T z=\mat Z^k\mat G_g z$. Since $\fn C_\alpha$ commutes with $\mat G_g$, applying $\fn B_\alpha=\mat T\fn C_\alpha$ a second time gives the endpoint equivariance defect
+\[
+ D_g=\fn F_\alpha(\mat G_g\mat X)-\mat G_g\fn F_\alpha(\mat X)
+ =\mat T\mat G_g\bigl[\fn C_\alpha(\mat Z^k z)-\mat Z^k\fn C_\alpha(z)\bigr].
+\]
+For even $k$, $\mat Z^k=\mat I$ and $D_g=0$. For odd $k$, conjugation by $\mat Z^k=\mat Z$ exchanges the two banks in $\fn C_\alpha$, so the defect simplifies to
+\begin{equation}
+ D_g=(1-2\alpha)\mat T\mat G_g
+       \bigl[\fn C(\mat Z z)-\mat Z\fn C(z)\bigr].
+ \label{eq:outex-defect}
+\end{equation}
+Since $\mat T\mat G_g$ is orthogonal, the four odd-$k$ defects have identical norms for each image and each $\alpha$. The bracket in~\eqref{eq:outex-defect} also depends on $\alpha$ through $z=\fn B_\alpha(\mat X)$. Thus the defect is $O(|1-2\alpha|)$ near balance, with a nonzero linear term whenever the bracket is nonzero at $\alpha=1/2$.
+
+\begin{table}[htbp]
+\centering\footnotesize
+\caption{The partner bank receives OV weight $\alpha$ at fixed scores. The minimum head count is $N$. Entries summarize nine checkpoints' maximum relative endpoint errors over the four odd-$k$ symmetries on 192 Outex test images.}
+\label{tab:outex-balance}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}ccrrr@{}}
+\toprule
+Partner weight $\alpha$ & $N$ & Min. & Median & Max.\\
+\midrule
+$0$ & 8 & $5.40{\times}10^{-4}$ & $0.197$ & $0.57$\\
+$1/4$ & 16 & $2.54{\times}10^{-4}$ & $0.0804$ & $0.252$\\
+$3/8$ & 16 & $1.31{\times}10^{-4}$ & $0.0367$ & $0.115$\\
+$7/16$ & 16 & $6.65{\times}10^{-5}$ & $0.0177$ & $0.055$\\
+$1/2$ & 16 & $1.55{\times}10^{-15}$ & $2.25{\times}10^{-15}$ & $3.35{\times}10^{-15}$\\
+$9/16$ & 16 & $6.73{\times}10^{-5}$ & $0.0162$ & $0.0496$\\
+$5/8$ & 16 & $1.33{\times}10^{-4}$ & $0.0337$ & $0.0942$\\
+$3/4$ & 16 & $2.53{\times}10^{-4}$ & $0.084$ & $0.173$\\
+$1$ & 8 & $4.60{\times}10^{-4}$ & $0.192$ & $0.369$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+We vary the weight without refitting (Table~\ref{tab:outex-balance}). At $\alpha=0$ and $\alpha=1/2$, the errors agree with those for the duplicate and balanced banks, respectively, in Table~\ref{tab:outex-closure}.
+\begin{itemize}
+\item Sharp minimum at $\alpha=1/2$: Shifting just $1/16$ of the OV weight away from $\alpha=1/2$ raises the median error from $2.25\times10^{-15}$ to $0.0177$ ($\alpha=7/16$) or $0.0162$ ($\alpha=9/16$), even though all sixteen scores remain active.
+\item Agreement with the analytical defect: At each checkpoint and weight, the four odd-$k$ batch-relative errors agree to within $9.0\times10^{-16}$. We independently evaluate~\eqref{eq:outex-defect} using the original eight-head $\fn C$ on $z$ and $\mat Z z$. On every image, the residual between the measured and predicted defect vectors is below $3.6\times10^{-14}$ times the endpoint norm.
+\end{itemize}
+
+\paragraph{Experiment 3: Readouts beyond two calls.}\phantomsection\label{exp:outex-readouts}
+We embed each transformed image once and record the state after each of six calls to the balanced layer $\fn B_{1/2}$. Theorem~\ref{thm:loop} gives the transported action $\mat T^j\mat G_g\mat T^{-j}$ at depth $j$. Across $j=1,\dots,6$, all eight symmetries and all nine checkpoints, the maximum batch-relative error is $4.60\times10^{-14}$. Since $\mat T^2=\mat I$, the original action returns at depths $2$, $4$ and $6$, by Theorem~\ref{thm:loop}.
+
+\paragraph{Experiment 4: End-to-end training under non-commuting drift.}\phantomsection\label{exp:outex-training}
+We test whether training from scratch can compensate for a non-commuting drift $\mat T$ without partner tying. We train $36$ two-call vision transformers across all three head layouts, seeds $2026\text{--}2028$, and four architectural arms. On every forward pass, each model computes the differentiable normalization $\fn C_0=\mat V_0^{-1}\fn B_0$ of its learned $D_4$-equivariant eight-head layer ($\mat V_0=\mat W_{\mathrm O}\mat W_{\mathrm V}$):
+\begin{itemize}
+\item \textnormal{identity\_8h} ($4{,}824$ params): single eight-head bank $\fn C_0$ with identity drift $\mat I$.
+\item \textnormal{drift\_8h} ($4{,}824$ params): single eight-head bank $\mat T\fn C_0$ with reflection drift $\mat T$.
+\item \textnormal{drift\_free\_16h} ($6{,}872$ params): two independently parameterized $D_4$-equivariant eight-head banks $\mat T(\fn C_1+\fn C_2)/2$ (16 physical heads, untied).
+\item \textnormal{drift\_closed\_16h} ($4{,}824$ params): symmetry-closed tied-partner layer $\mat T(\fn C_0+\mat Z\fn C_0\mat Z)/2$ (16 physical heads, no extra trainable parameters).
+\end{itemize}
+All $36$ runs train for $100$ epochs in float32 on CPU with AdamW (learning rate $10^{-3}$, weight decay $0.01$, batch size $32$, no augmentation). Table~\ref{tab:outex-e2e} reports the results for each layout.
+\begin{itemize}
+\item Untied training breaks Call-2 equivariance: Both \textnormal{drift\_8h} and \textnormal{drift\_free\_16h} lose second-call equivariance under odd-$k$ symmetries in all three layouts, even with $6{,}872$ trainable parameters in the untied $16$-head model.
+\item Downstream rotation flips: Under exact $90^\circ$ pixel rotations, both untied drift arms exhibit prediction flips in the $1\times8$ ($15.49\%$ and $12.99\%$) and $2\times4$ ($7.52\%$ and $1.79\%$) layouts; in $8\times1$, we observe no flips with eight heads and one flip ($0.01\%$) with sixteen untied heads across the three seeds.
+\item Tied partners: \textnormal{drift\_closed\_16h} keeps the maximum odd-$k$ Call-2 error below $9\times10^{-15}$ and eliminates rotation flips ($0.00\%$) across all layouts and seeds while keeping the same $4{,}824$ parameter count as the eight-head models.
+\end{itemize}
+
+\begin{table}[htbp]
+\centering\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\caption{End-to-end training on Outex. We average accuracy and prediction flip rates over three seeds. Test accuracy and flips under $90^\circ$ pixel rotation use all 3,840 images. The $90^\circ$ accuracy uses images acquired at that angle. We measure unpooled equivariance errors in float64 on the 192 images from Table~\ref{tab:outex-closure}. Call-1 max is the maximum over all eight symmetries and three seeds. Call-2 odd range gives the range across seeds of the maximum over the four odd-$k$ symmetries.}
+\label{tab:outex-e2e}
+\resizebox{\textwidth}{!}{\begin{tabular}{@{}l l r r r r r r@{}}
+\toprule
+Layout & Arm (total OV) & Params & Test Acc & $90^\circ$ Acc & $90^\circ$ Flip & Call-1 max & Call-2 odd range\\
+\midrule
+$1{\times}8$ & \textnormal{identity\_8h} ($\mat I$) & 4,824 & $56.70\%$ & $69.65\%$ & $0.00\%$ & $6.77{\times}10^{-15}$ & $[7.96{\times}10^{-15},\,1.11{\times}10^{-14}]$\\
+$1{\times}8$ & \textnormal{drift\_8h} ($\mat T$) & 4,824 & $57.98\%$ & $68.33\%$ & $15.49\%$ & $5.23{\times}10^{-15}$ & $[0.212,\,0.289]$\\
+$1{\times}8$ & \textnormal{drift\_free\_16h} ($\mat T$) & 6,872 & $54.47\%$ & $70.56\%$ & $12.99\%$ & $4.19{\times}10^{-15}$ & $[0.130,\,0.244]$\\
+$1{\times}8$ & \textnormal{drift\_closed\_16h} ($\mat T$) & 4,824 & $48.86\%$ & $66.39\%$ & $0.00\%$ & $6.37{\times}10^{-15}$ & $[6.58{\times}10^{-15},\,8.95{\times}10^{-15}]$\\
+\midrule
+$2{\times}4$ & \textnormal{identity\_8h} ($\mat I$) & 4,824 & $55.24\%$ & $61.74\%$ & $0.00\%$ & $8.28{\times}10^{-15}$ & $[5.24{\times}10^{-15},\,6.34{\times}10^{-15}]$\\
+$2{\times}4$ & \textnormal{drift\_8h} ($\mat T$) & 4,824 & $58.40\%$ & $67.99\%$ & $7.52\%$ & $4.88{\times}10^{-15}$ & $[0.121,\,0.233]$\\
+$2{\times}4$ & \textnormal{drift\_free\_16h} ($\mat T$) & 6,872 & $58.26\%$ & $66.88\%$ & $1.79\%$ & $4.72{\times}10^{-15}$ & $[0.0775,\,0.0809]$\\
+$2{\times}4$ & \textnormal{drift\_closed\_16h} ($\mat T$) & 4,824 & $55.91\%$ & $62.22\%$ & $0.00\%$ & $3.72{\times}10^{-15}$ & $[3.61{\times}10^{-15},\,7.49{\times}10^{-15}]$\\
+\midrule
+$8{\times}1$ & \textnormal{identity\_8h} ($\mat I$) & 4,824 & $49.40\%$ & $52.57\%$ & $0.00\%$ & $2.10{\times}10^{-15}$ & $[2.74{\times}10^{-15},\,4.35{\times}10^{-15}]$\\
+$8{\times}1$ & \textnormal{drift\_8h} ($\mat T$) & 4,824 & $49.47\%$ & $51.53\%$ & $0.00\%$ & $2.08{\times}10^{-15}$ & $[3.28{\times}10^{-5},\,3.19{\times}10^{-4}]$\\
+$8{\times}1$ & \textnormal{drift\_free\_16h} ($\mat T$) & 6,872 & $55.40\%$ & $56.74\%$ & $0.01\%$ & $2.85{\times}10^{-15}$ & $[3.73{\times}10^{-5},\,1.31{\times}10^{-4}]$\\
+$8{\times}1$ & \textnormal{drift\_closed\_16h} ($\mat T$) & 4,824 & $55.00\%$ & $59.65\%$ & $0.00\%$ & $2.20{\times}10^{-15}$ & $[2.33{\times}10^{-15},\,2.94{\times}10^{-15}]$\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsubsection{Certifying equivariance across the weight interval}\label{app:outex-continuum}
+To establish the ``only if'' direction of Corollary~\ref{cor:outex-balance}, we must certify that every layer $\fn B_\alpha$ in~\eqref{eq:outex-balance} satisfies Assumption~\ref{assump:image} on the $128$-dimensional subspace $\namedset X_2$ for all $\alpha\in[0,1]$, across all nine frozen checkpoints. Since spatial patch permutations commute with pure self-attention and left composition with the invertible matrix $\mat T$ preserves relative openness on $\namedset X_2$, it suffices to apply the Jacobian test~\eqref{eq:relative-derivative} directly to $\fn C_\alpha$, whose OV matrices sum to $\mat I$ for every $\alpha$.
+
+\paragraph{Three-step exact algebraic certification.}
+\begin{enumerate}
+\item Form a determinant polynomial to test Assumption~\ref{assump:image}: For a checkpoint's original normalized layer $\fn C$, define the cubic map $H(v)=\sum_h(v^\top\mat M_h v)\mat U_h v$ and its Jacobian $J(w)=\mathrm DH(w)$. The partner bank $\mat Z\fn C\mat Z$ has cubic $\mat Z H(\mat Z v)$, so taking the Jacobian determinant of the combined cubic of $\fn C_\alpha$ at any test direction $w\in\R^{64}$ yields a univariate polynomial of degree at most $64$:
+\[
+ p_w(\alpha)=\det\!\left((1-\alpha)J(w)+\alpha\mat Z J(\mat Z w)\mat Z\right),\qquad \deg p_w\le64.
+\]
+By~\eqref{eq:relative-derivative}, if $p_{w_1}(\alpha)$ and $p_{w_2}(\alpha)$ never vanish simultaneously for two directions $w_1,w_2$, then at every $\alpha\in[0,1]$ at least one of $(0,\varepsilon w_1)$ or $(0,\varepsilon w_2)$ has an invertible restricted Jacobian for small $\varepsilon>0$, certifying Assumption~\ref{assump:image}.
+\item Reconstruct $p_{w_1},p_{w_2}$ exactly modulo $65537$: We fix two integer directions $w_1,w_2\in\{-9,\dots,9\}^{64}$ (drawn once with NumPy \textnormal{default\_rng(723)} and shared across all nine checkpoints) and omit the common $1/\sqrt{8}$ attention scale, which multiplies each determinant by the same nonzero constant. Because the stored float32 weights are dyadic rationals and $\det\mat V_0\not\equiv 0\pmod{65537}$ for every checkpoint, all coefficients of $p_{w_1}$ and $p_{w_2}$ are rational numbers with denominators invertible modulo $65537$. Evaluating $p_w(\alpha)\bmod 65537$ at the $65$ points $\alpha=0,1,\dots,64$ reconstructs both polynomials exactly in the Newton basis; both have full degree $64$ at every checkpoint.
+\item Check the Sylvester resultant: Computing the Sylvester resultant of $(p_{w_1},p_{w_2})$ modulo $65537$ gives nonzero residues for all nine checkpoints:
+\end{enumerate}
+\begin{center}
+\small
+\begin{tabular}{lrrr}
+\toprule
+Head orbits & Seed 2026 & Seed 2027 & Seed 2028\\
+\midrule
+One orbit of eight & 43589 & 47832 & 30153\\
+Two orbits of four & 61060 & 54687 & 38059\\
+Eight singletons & 10624 & 62379 & 62891\\
+\bottomrule
+\end{tabular}
+\end{center}
+Because every residue is nonzero modulo $65537$, the corresponding rational Sylvester resultants are nonzero as well, so $p_{w_1}$ and $p_{w_2}$ share no common root over $\mathbb C$. This certifies Assumption~\ref{assump:image} for every $\alpha\in[0,1]$. Since $\mat T^2=\mat I$ gives endpoint compatibility and each $\fn C_\alpha$ already commutes with $G(D_4)$, Theorem~\ref{thm:loop} makes commutation with $\mat Z$ both necessary and sufficient for two-call $D_4$-equivariance. As the two disjoint score banks carry nonzero OVs, this holds precisely at $\alpha=1/2$, proving Corollary~\ref{cor:outex-balance}. We record $w_1,w_2$, checkpoint hashes, leading coefficients, and resultants for reproducibility.
+
+\subsection{Holding the teacher's physical width fixed}\label{app:cross-exp}
+Theorem~\ref{thm:budget} predicts that the minimum head count of a fixed endpoint is determined solely by its canonical normalized table, regardless of the teacher's physical head count. To isolate this prediction at fixed depth $r=2$, we build two equivariant teachers that both use $H_{\mathrm T}=8$ physical heads and the same drift $\mat V$ from Proposition~\ref{prop:sign} ($p=r=2$, $d_c=3$, $d_k=d_v=1$), yet have different canonical minimum head counts ($N=4$ vs.\ $N=5$).
+\begin{enumerate}
+\item Four-head students fit the eight-head Teacher~A with median relative test MSE below $10^{-13}$ both with and without the orbit constraint (Table~\ref{tab:cross-width}).
+\item On Teacher~B, students restricted to four scores retain a median relative test MSE of $0.0683$ even with ten heads. Students that allow the fifth score and unconstrained students both reach median errors below $10^{-13}$ with five heads (Table~\ref{tab:cross-width}).
+\end{enumerate}
+Appendix~\ref{app:matched-depths} separately tests depth invariance of $N$ (Corollary~\ref{cor:depth-inv}).
+
+\paragraph{Teacher construction.}
+Both teachers have rank-one aggregate OVs at every active score, so at $d_v=1$ Theorem~\ref{thm:budget} sets $N$ equal to the number of active scores:
+\begin{itemize}
+\item Teacher~A ($N=4$): Uses the four scores $\mat M_{\vec\sigma}$ from~\eqref{eq:cube} with normalized OVs $\mat U_{\mat M_{\vec\sigma}}=\mat M_{\vec\sigma}/4$.
+\item Teacher~B ($N=5$): Sets $\boldsymbol\Pi_0=\vec e_0\vec e_0^\top$ and $c=0.6$; scales the $\vec e_0$-component of the four orbit OVs to $(\mat I-c\boldsymbol\Pi_0)\mat M_{\vec\sigma}/4$ (summing to $\mat I-c\boldsymbol\Pi_0$), and adds a fifth score $-1.5\boldsymbol\Pi_0$ with normalized OV $c\boldsymbol\Pi_0$ so that the total normalized OV remains $\mat I$. Because both transported reflections commute with $\boldsymbol\Pi_0$ and fix $-1.5\boldsymbol\Pi_0$, Teacher~B remains equivariant.
+\item Realizing both teachers with $H_{\mathrm T}=8$ distinct physical heads: Without changing either function, we assign physical heads $h\in\{0,\dots,7\}$ to the active scores in reversed cyclic order, split each score's aggregate OV using unequal positive weights proportional to $1+h/8$ within each score group, and apply reciprocal gauge rescalings $g_h$ linearly spaced over $[0.7,1.4]$ ($\mat W_{\mathrm Q,h}\leftarrow g_h\mat W_{\mathrm Q,h}$, $\mat W_{\mathrm K,h}\leftarrow \mat W_{\mathrm K,h}/g_h$, $\mat W_{\mathrm V,h}\leftarrow \mat W_{\mathrm V,h}/g_h$, $\mat W_{\mathrm O,h}\leftarrow g_h s_h\mat W_{\mathrm O,h}$, where $s_h$ is head $h$'s normalized OV share). Every physical head is therefore nonzero and distinct in parameter space, even though the canonical tables have only four and five active scores.
+\end{itemize}
+
+\paragraph{Student families and matching.}
+We compare three student parameterizations trained for $4{,}000+8{,}000=12{,}000$ updates using the two-phase cosine schedule of Appendix~\ref{app:protocol} (teacher labels computed in float64 and cast to float32):
+\begin{itemize}
+\item Orbit (up to $4$ active scores, $c=0$): Enforces the stage identities by construction while allowing OV splitting across heads. For each sign pair $\vec\sigma$, let $\mat D_{\vec\sigma}=\operatorname{diag}(1,\sigma_1,\sigma_2)$. With learned $\vec a,\vec b,\vec z\in\R^3$ ($\vec z>0$ entrywise) and $\vec w=(1-c,1,1)^\top$, the four-score orbit heads use score $(\mat D_{\vec\sigma}\vec a)(\mat D_{\vec\sigma}\vec b)^\top$ and normalized OV $(\mat D_{\vec\sigma}(\vec w/\vec z))(\mat D_{\vec\sigma}\vec z)^\top/4$ (elementwise division), with $c$ fixed to $0$.
+\item Orbit + fixed (up to $5$ active scores): Uses the same four-score orbit while also learning $c$ and a fifth score $\beta\boldsymbol\Pi_0$ carrying normalized OV $c\boldsymbol\Pi_0$. Structured parameters initialize with $\vec a,\vec b\sim\mathrm{Unif}[0.5,1.5]^3$, $\log\vec z\sim\mathcal N(\vec 0,0.4^2\mat I_3)$, $c=0.15$, and $\beta\sim\mathcal N(0,1)$.
+\item Free: Learns all four projection matrices independently per head as in Appendix~\ref{app:protocol}.
+\end{itemize}
+For Figure~\ref{fig:cross-budget}, we match distinct teacher QKs to individual student heads without clustering. We use minimum-cost one-to-one assignment under the normalized Frobenius distance of Appendix~\ref{app:protocol}. We count a match only if the distance is below $0.10$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.92\textwidth]{figures/cross_budget.pdf}
+\caption{Two endpoint functions, each supplied by an eight-head teacher (dotted line). Points show individual seeds and bars show medians after 12,000 updates. For teacher B, a four-score-only student remains equivariant but misses the fixed QK whether it has four, five, eight or ten physical heads. All five free ten-head students find its five QKs.}\label{fig:cross-budget}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{Endpoint regression at depth two with two eight-head teachers. We report median relative MSE over five seeds after 12,000 updates. Orbit students use four scores, and Orbit + fixed also allows a score fixed by both flips.}\label{tab:cross-width}
+\begin{tabular}{r l r r @{\qquad} r l r r}
+\toprule
+$H$ & Score family & Teacher A & Teacher B & $H$ & Score family & Teacher A & Teacher B\\
+\midrule
+4 & Orbit & $1.85\times10^{-14}$ & 0.0683
+ & 4 & Free & $5.62\times10^{-14}$ & 0.0300\\
+5 & Orbit & $1.80\times10^{-14}$ & 0.0683
+ & 5 & Free & 0.0716 & $1.73\times10^{-14}$\\
+5 & Orbit + fixed & $1.95\times10^{-14}$ & $1.83\times10^{-14}$
+ & 8 & Free & $7.34\times10^{-9}$ & $8.44\times10^{-9}$\\
+8 & Orbit & $1.44\times10^{-14}$ & 0.0683
+ & 10 & Free & $7.09\times10^{-9}$ & $2.28\times10^{-9}$\\
+8 & Orbit + fixed & $1.71\times10^{-14}$ & $1.80\times10^{-14}$ &&&&\\
+10 & Orbit & $1.54\times10^{-14}$ & 0.0683 &&&&\\
+10 & Orbit + fixed & $1.90\times10^{-14}$ & $1.35\times10^{-14}$ &&&&\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Results.}
+Table~\ref{tab:cross-width} and Figure~\ref{fig:cross-budget} compare the three student families on each teacher.
+\begin{itemize}
+\item Compression on Teacher~A ($N=4$): Both the four-head Orbit student ($1.85\times10^{-14}$) and the four-head Free student ($5.62\times10^{-14}$) fit Teacher~A to near machine precision despite the teacher having eight physical heads. The Orbit + fixed family also fits Teacher~A, with $|c|<1.4\times10^{-7}$ across all seeds and head budgets.
+\item Plateau without the fifth score on Teacher~B ($N=5$): The Orbit family plateaus at $0.0683$ relative MSE even at $H=8$ or $H=10$ heads (while staying equivariant, with median $\epsilon_2=1.83\times10^{-7}$ at $H=8$), because extra physical heads on the four-score orbit cannot supply the missing fixed score.
+\item Sharp threshold at $H=5$: Allowing the fixed score drops median error to $1.83\times10^{-14}$ at $H=5$ and $1.35\times10^{-14}$ at $H=10$ (worst seed $0.066$). Freely parameterized students likewise drop sharply at $H=5$ ($1.73\times10^{-14}$; at $H=10$, the five seeds span $1.8\times10^{-14}$ to $3.2\times10^{-9}$ and all five locate all five teacher QKs).
+\end{itemize}
+
+\subsection{Exponential sign-flip budgets and stage actions}\label{app:flip-exp}
+Fix the cyclic drift that transports the input reflection across $p$ coordinates in $r=p$ calls. Under Assumption~\ref{assump:image}, Proposition~\ref{prop:sign} forces an equivariant loop with the all-plus score active to have all $2^p$ scores in its orbit active. Our teacher attains this bound with rank-one normalized OVs. At $d_k=d_v=1$, Theorem~\ref{thm:budget} gives an exact minimum of $N=2^p$ heads for its endpoint, even when the drift is free to vary. Theorem~\ref{thm:loop-id} identifies $\fn C$ and $\mat V^r$ from the endpoint, while $\mat V$ itself can vary across realizations.
+
+We test both predictions with freely parameterized students trained from endpoint outputs alone.
+\begin{enumerate}
+\item In \hyperref[exp:flip-threshold]{Experiment~1}, median relative test MSE drops sharply from $H=N-1$ to $H=N$ for both $p=2$ and $p=3$. At $H=N$, students recover all $N$ scores in four of five runs for $p=2$ and all five for $p=3$ (Table~\ref{tab:free-budgets}).
+\item In \hyperref[exp:flip-drift]{Experiment~2}, successful four-head students at $p=2$ learn two distinct patterns of stage actions. Replacing the teacher's cyclic drift with $\mat I$ preserves its endpoint and minimum head count $N=2^p$.
+\end{enumerate}
+The two cases, $p=2$ ($d_c=3$) and $p=3$ ($d_c=4$), differ in both dimension and target endpoint. The comparison therefore measures orbit growth across problems, with a different target at each depth.
+
+\paragraph{Experiment 1: Threshold-width regression at $p=2$ and $p=3$.}\phantomsection\label{exp:flip-threshold}
+We train freely parameterized bias-free students at depth $r=p$ and widths $H\in\{N-1,N,N+1\}$ under the five-seed protocol of Appendix~\ref{app:protocol}. We measure held-out relative MSE after $4{,}000$ and $12{,}000$ updates. At the threshold width ($H=N$), we count how many runs recover all $N$ teacher scores using the clustering and Hungarian matching in Appendix~\ref{app:protocol}.
+
+\begin{table}[H]
+\centering\small
+\caption{Free sign-flip students. $N=2^p$ is the exact teacher minimum. Entries are median held-out relative MSE over five initializations. The final column counts threshold-width runs recovering all $N$ teacher QKs after 12,000 updates.}\label{tab:free-budgets}
+\begin{tabular}{c c rrr rrr c}
+\toprule
+& &\multicolumn{3}{c}{4,000 updates}&\multicolumn{3}{c}{12,000 updates}&All QKs\\
+$p$&$N$&$N-1$&$N$&$N+1$&$N-1$&$N$&$N+1$&at $N$\\
+\midrule
+2&4 &0.130&$7.36\times10^{-9}$&0.0718&0.130&$2.77\times10^{-14}$&0.0716&4/5\\
+3&8 &0.0163&0.0168&$1.98\times10^{-7}$&0.0163&$3.04\times10^{-11}$&$5.38\times10^{-10}$&5/5\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:free-budgets} shows how the test error changes around the exact minimum $N=2^p$:
+\begin{itemize}
+\item Sharp drop at $H=N$: After $12{,}000$ updates, median relative MSE drops from $0.130$ ($H=3$) to $2.77\times10^{-14}$ ($H=4$) at $p=2$, and from $0.0163$ ($H=7$) to $3.04\times10^{-11}$ ($H=8$) at $p=3$.
+\item Full score recovery: At threshold width $H=N$, $4/5$ seeds at $p=2$ and $5/5$ seeds at $p=3$ recover all $N$ teacher scores (at $p=3$, all $5/5$ nine-head runs also recover all eight teacher scores). At $p=2, H=N+1$, the median error of $0.0716$ reflects variability in fitting with Adam. A five-head student can represent any four-head solution by setting the fifth OV to zero.
+\end{itemize}
+
+\paragraph{Experiment 2: Learned drifts, stage actions, and identity-drift equivalence.}\phantomsection\label{exp:flip-drift}
+After $4{,}000$ updates at $p=2$ and $H=4$, the four successful runs recover all four teacher scores with matched normalized-OV relative Frobenius error between $1.9\times10^{-5}$ and $3.9\times10^{-4}$. All three tolerances give the same two stage-orbit patterns for these four runs (Figure~\ref{fig:learned-stages}):
+\begin{itemize}
+\item Commuting-drift pattern (seeds $2026\text{--}2028$): The learned drift $\widetilde{\mat V}$ approximately commutes with the input reflection ($\widetilde{\mat V}\mat S_1\widetilde{\mat V}^{-1}\approx\mat S_1$), so both calls induce the same permutation of the four scores, splitting them into two orbits of size two.
+\item Cyclic-transport pattern (seed $2029$): Even though $\widetilde{\mat V}$ differs from the teacher's coordinate swap, $\widetilde{\mat V}\mat S_1\widetilde{\mat V}^{-1}\approx\mat S_2$. As in the teacher, the two calls flip different signs in $\vec\sigma$, linking all four scores into one orbit.
+\item Exact identity-drift equivalence: Because the cyclic shift $\mat V$ permutes the teacher's sign table, it commutes with $\fn C$, and $\mat V^p=\mat I$ gives $(\mat V\fn C)^{\circ p}=\mat V^p\fn C^{\circ p}=\fn C^{\circ p}$. Replacing $\mat V\fn C$ by $\fn C$ (identity drift) therefore preserves both the endpoint and the minimum head count $N=2^p$ while keeping the input reflection fixed at every stage. Checked in float64 on $64$ Gaussian triples, the two realizations agree to $1.43\times10^{-16}$ ($p=2$) and $2.47\times10^{-16}$ ($p=3$).
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/flip_stage_matches.pdf}
+\caption{Learned stage actions at $p=2$, $H=4$, after 4,000 updates. Rows identify source QKs in teacher coordinates and columns identify candidate destination QKs. Circles mark the assigned pairs. Seeds 2026--2028 give two orbits of size two (left pair), while seed 2029 gives one orbit of size four (right pair). Seed 2030 has relative MSE $0.0915$ and matches $0$, $1$, and $1$ teacher scores at tolerances $0.05$, $0.10$, and $0.20$, respectively.}\label{fig:learned-stages}
+\end{figure}
+
+\subsection{Full-bias regression}\label{app:new-exp}
+Theorems~\ref{thm:bias-extract}, \ref{thm:bias-transport}, and~\ref{thm:bias-budget} extend our identification, symmetry-transport, and minimum-head-count results to layers with query, key, value, and output biases. In this setting, each head's effective score is the pair $\overline{\mat M}_h=(\mat M_h,\vec c_h)$ with $\vec c_h=\mat W_{\mathrm K,h}^\top\vec b_{\mathrm Q,h}$, and realizing a score pair at query/key width $d_k$ requires the augmented matrix $[\mat M;\vec c^\top]$ to have rank at most $d_k$.
+
+Two regression experiments test the effects of biases on score rank and head count.
+\begin{enumerate}
+\item In \hyperref[exp:bias-rank]{Experiment~1}, the matrix score has rank one and the augmented score has rank two. None of the five runs recovers the score pair at $d_k=1$, and all five recover it at $d_k=2$.
+\item In \hyperref[exp:bias-orbit]{Experiment~2}, four distinct key-linear terms force $N=4$ even though all heads share one matrix score. Students recover all four pairs in $0/5$, $3/5$, and $4/5$ runs at $H=3,4,5$, respectively (Table~\ref{tab:new-summary}).
+\end{enumerate}
+
+\paragraph{Shared biased-regression protocol.}
+Both suites follow the three-token protocol of Appendix~\ref{app:protocol} with five seeds ($2026\text{--}2030$) and batch size $64$. We train with Adam and a single cosine learning-rate decay from $10^{-2}$ to $10^{-4}$ over the full run. We use float32 for evaluation on $4{,}096$ test triples and float64 for complete-linkage clustering of the score pairs $\overline{\mat M}_h=(\mat M_h,\vec c_h)$ at tolerance $0.10$ (filtering clusters whose aggregate OV norm is at most $10^{-6}$ of the largest). We count a full recovery when a minimum-cost assignment matches every teacher pair to an active cluster mean within tolerance $0.10$. Full-bias students learn all four projections and all four bias vectors, initializing $\vec b_{\mathrm Q,h}\sim\mathcal N(\vec 0,0.5^2\mat I_{d_k})$ to break symmetry at step~$0$. Both teachers use depth $r=2$ and zero net bias.
+
+\paragraph{Experiment 1: Augmented QK rank ($d_k=1$ vs.\ $d_k=2$).}\phantomsection\label{exp:bias-rank}
+We set $d_c=2$, $H=1$, and $d_v=2$, training students for $4{,}000$ steps. The teacher has $\mat M=\vec e_1\vec e_1^\top$, $\vec c=\vec e_2$, and $\mat R=\mat V=\mat I_2$. Although $\rank\mat M=1$, stacking $\vec c^\top$ yields $\rank[\mat M;\vec c^\top]=2$, so Theorem~\ref{thm:bias-budget} requires $d_k\ge 2$. As shown in Figure~\ref{fig:bias-exp} and Table~\ref{tab:new-summary}, students with $d_k=1$ achieve a median relative MSE of $0.157$ ($0/5$ full recoveries), whereas increasing to $d_k=2$ drops median relative MSE to $1.90\times10^{-14}$ with $5/5$ full recoveries.
+
+\paragraph{Experiment 2: Query-bias orbit ($H=3,4,5$).}\phantomsection\label{exp:bias-orbit}
+We set $d_c=3$, $d_k=2$, and $d_v=1$, training students for $8{,}000$ steps. The drift $\mat V$ fixes $\vec e_0$ and swaps $\vec e_1,\vec e_2$, and all four teacher heads share $\mat M_{\vec\sigma}=\vec e_0\vec e_0^\top$ and $\vec b_{\mathrm Q,\vec\sigma}=(0,1)^\top$. Their key projections give distinct key-linear terms $\vec c_{\vec\sigma}=(0,2\sigma_1,2\sigma_2)^\top$. The heads have OVs $\mat R_{\vec\sigma}=\mat V\vec u_{\vec\sigma}\vec u_{\vec\sigma}^\top/4$ ($\vec\sigma\in\{-1,1\}^2$, $\vec u_{\vec\sigma}$ from~\eqref{eq:cube}). We use $\mat S_1$ as both the input and output action. The stage actions on the scores are $\mat S_1$ and $\mat V\mat S_1\mat V^{-1}=\mat S_2$, flipping $\sigma_1$ and $\sigma_2$, respectively. The four score pairs form one orbit, each with a rank-one OV, so~\eqref{eq:N-bias} gives $N=4$. In Figure~\ref{fig:bias-exp} and Table~\ref{tab:new-summary}, students at $H=3$ fail with median relative MSE $0.0487$ and equivariance error $0.229$ ($0/5$ recoveries), whereas reaching $H=4$ drops median MSE to $2.14\times10^{-13}$ (equivariance error $3.3\times10^{-7}$, $3/5$ full recoveries) and $H=5$ reaches $3.61\times10^{-14}$ ($4/5$ full recoveries).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.45\textwidth]{figures/bias-regression.pdf}
+\caption{Full-bias endpoint regression over five seeds. Bars show medians.
+The augmented QK rank test uses $\mat M=\vec e_1\vec e_1^\top$
+and $\vec c_h=\vec e_2$, requiring $d_k\geq2$. The query-bias orbit at
+$p=2$ has four heads sharing $\mat M=\vec e_0\vec e_0^\top$ with
+$\vec c_{\vec\sigma}=(0,2\sigma_1,2\sigma_2)^\top$.}\label{fig:bias-exp}
+\end{figure}
+
+\subsubsection{Five-seed summary of biased regression suites}\label{app:practical-exp}
+Table~\ref{tab:new-summary} summarizes median and minimum relative test MSE, median equivariance error, and score-pair recovery across the five seeds for both biased regression suites.
+
+\begin{table}[H]
+\centering\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Five-seed results for augmented-rank and query-bias orbit regression.}
+\label{tab:new-summary}
+\resizebox{\textwidth}{!}{\begin{tabular}{@{}l c c c c c c@{}}
+\toprule
+Suite & Setting & Budget & Med.\ MSE & Min.\ MSE & Med.\ $\epsilon_r$ & Full rec.\\
+\midrule
+Aug.\ rank & $\rank[\mat{M};\vec c_h^\top]=2$ & $d_k=1,2$ & $0.157\,/\,1.90\text{e-}14$ & $0.126\,/\,1.73\text{e-}14$ & --- & $0/5,\;5/5$\\
+Query bias & $p=2$ ($N=4$) & $H=3,4,5$ & $0.0487\,/\,2.14\text{e-}13\,/\,3.61\text{e-}14$ & $0.027\,/\,2.43\text{e-}14\,/\,3.5\text{e-}14$ & $0.229\,/\,3.3\text{e-}7\,/\,2.4\text{e-}7$ & $0/5,\;3/5,\;4/5$\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Minimum head counts across depths}\label{app:matched-depths}
+Theorem~\ref{thm:budget} and Corollary~\ref{cor:depth-inv} establish that when a fixed endpoint with invertible drift admits realizations at multiple depths, every realization shares the same normalized layer $\fn C$ and therefore the same minimum head count $N$ at fixed head widths $(d_k,d_v)$. By Theorem~\ref{thm:loop-id}, multiple depths can occur only when every realization violates Assumption~\ref{assump:image}.
+
+We use the non-idempotent endpoint from Section~\ref{sec:count}.
+\begin{enumerate}
+\item The \hyperref[app:depth-example]{channel-by-channel calculation} shows that loops with different drifts at depths three and four realize the same non-idempotent endpoint as the lifted teacher on every input.
+\item Both loops violate Assumption~\ref{assump:image} because \hyperref[exp:depth-image]{two channels become constant across tokens} after one call. After three calls all four channels are constant, so the extra normalized stage leaves the state unchanged.
+\item At $d_k=d_v=1$, the aggregate OV ranks give a minimum of six heads at both depths. Both \hyperref[exp:depth-six]{six-head realizations} match the teacher to relative error below $1.4\times10^{-16}$ on $4{,}096$ triples.
+\end{enumerate}
+
+\paragraph{Lifted eight-dimensional ground-truth teacher.}
+We generate labels independently of both four-dimensional students using a frozen eight-dimensional, five-head teacher $\fn B_{\mathrm T}$ at higher widths $(d_k,d_v)=(2,4)$. Each eight-dimensional token splits into four two-dimensional channels $(\vec a,\vec b,\vec c,\vec e)$. Writing $\fn G=(\fn A_{-\mat I_2}+\fn A_{\mat I_2})/2$ for two-dimensional self-attention on a single channel and a bar for token averaging broadcast across positions, the teacher's normalized layer maps $(\vec a,\vec b,\vec c,\vec e)$ to $(\bar{\vec a},\fn G(\vec b),\fn G(\vec c),\bar{\vec e})$, followed by a signed permutation sending $(\vec a,\vec b,\vec c,\vec e)\mapsto -(\vec b,\vec c,\vec a,\vec e)$. Here the zero score carries a rank-four OV (averaging $\vec a$ and $\vec e$) and the four nonzero scores $\pm\mat I_2$ on $\vec b$ and $\vec c$ each carry a rank-two OV. To connect this lifted teacher to four-dimensional inputs $\vec u_i=(x_i,y_i,z_i,w_i)^\top$, let $\mat J\in\R^{8\times 4}$ duplicate each coordinate into a two-dimensional pair and let $\mat L=\mat J^\top/2$ average each pair back down; the ground-truth endpoint labels are $\mat L\fn B_{\mathrm T}^{\circ 3}(\mat J\mat X)$.
+
+\phantomsection
+\paragraph{Tracing one endpoint through depths three and four.}\label{app:depth-example}
+Write $\mat X=[\vec x,\vec y,\vec z,\vec w]^\top\in\R^{4\times n}$ with one row per channel and one column per token. Because $\fn B_{\mathrm T}$ preserves equal-coordinate pairs, the logits on any duplicated pair simplify to $\binom{u}{u}^{\!\top}(\pm\mat I_2)\binom{v}{v}=\pm 2uv$, reducing $\fn G$ to the scalar attention map $\fn f=(\fn A_{-2}+\fn A_2)/2$ and inducing the three-call drift $\mat V_3$ below. We pair $\mat V_3$ with a four-call drift $\mat V_4$ chosen so that both accumulated drifts equal $-\mat I$:
+\[
+ \mat V_3\mat X=-[\vec y,\vec z,\vec x,\vec w]^\top,\qquad
+ \mat V_4\mat X=[\vec y,\vec z,\vec w,-\vec x]^\top,\qquad
+ \mat V_3^3=\mat V_4^4=-\mat I.
+\]
+Let $\bar{\vec u}$ denote the constant sequence whose entries all equal $n^{-1}\sum_{i=1}^n u_i$. Both shared layers $\fn B_3=\mat V_3\fn C$ and $\fn B_4=\mat V_4\fn C$ apply the same normalized layer $\fn C$ before permuting channels:
+\[
+ \begin{aligned}
+ \fn C(\mat X)&=[\bar{\vec x},\fn f(\vec y),\fn f(\vec z),\bar{\vec w}]^\top,\\
+ \fn B_3(\mat X)&=-[\fn f(\vec y),\fn f(\vec z),\bar{\vec x},\bar{\vec w}]^\top,\\
+ \fn B_4(\mat X)&=[\fn f(\vec y),\fn f(\vec z),\bar{\vec w},-\bar{\vec x}]^\top .
+ \end{aligned}
+\]
+Both $\fn f$ and token averaging are odd functions that fix constant sequences. In both loops, channel $\vec y$ passes through $\fn f$ once and then moves into position $1$, where the next call averages it; channel $\vec z$ passes through position $2$ first and therefore receives two applications of $\fn f$ before averaging. Setting
+\[
+ \vec a=\bar{\vec x},\qquad \vec b=\overline{\fn f(\vec y)},\qquad
+ \vec c=\overline{\fn f(\fn f(\vec z))},\qquad \vec d=\bar{\vec w},
+ \qquad \vec q=\fn f(\fn f(\vec z)),
+\]
+we trace the states across calls:
+\[
+ \begin{aligned}
+ \fn B_3^{\circ2}(\mat X)&=[\vec q,\vec a,\vec b,\vec d]^\top,
+ &\fn B_4^{\circ2}(\mat X)&=[\vec q,\vec d,-\vec a,-\vec b]^\top,\\
+ \fn B_3^{\circ3}(\mat X)&=-[\vec a,\vec b,\vec c,\vec d]^\top,
+ &\fn B_4^{\circ3}(\mat X)&=[\vec d,-\vec a,-\vec b,-\vec c]^\top .
+ \end{aligned}
+\]
+After three calls, every row of $\fn B_4^{\circ 3}(\mat X)$ is already constant across tokens, so the fourth call of $\fn B_4$ leaves $\fn C$ acting as the identity and applies only $\mat V_4$, shifting $\vec d$ to the last row with a minus sign. Both loops therefore realize the same endpoint as the lifted teacher on every input:
+\[
+ \mat L\fn B_{\mathrm T}^{\circ3}(\mat J\mat X)
+ =\fn B_3^{\circ3}(\mat X)
+ =\fn B_4^{\circ4}(\mat X)=-[\vec a,\vec b,\vec c,\vec d]^\top .
+\]
+On any nonzero constant sequence $\mat X$, the common endpoint $\fn F$ satisfies $\fn F(\mat X)=-\mat X$ and hence $\fn F(\fn F(\mat X))=\mat X\ne\fn F(\mat X)$. Thus $\fn F$ is non-idempotent even though its output tokens agree.
+
+\paragraph{Why depth identification fails.}\phantomsection\label{exp:depth-image}
+After the first call of $\fn C$, rows $1$ and $4$ are constant across tokens, confining $\fn C(\namedset Y)$ to a proper linear subspace of $\namedset Y$ for both $\namedset Y=\namedset X$ and $\namedset Y=\namedset X_2$. Since both invertible drifts map that subspace to another proper subspace, neither realization satisfies Assumption~\ref{assump:image}. Undoing the drift after three calls yields the same constant state in both loops,
+\[
+ \mat V_3^{-3}\fn B_3^{\circ3}(\mat X)
+ =\mat V_4^{-3}\fn B_4^{\circ3}(\mat X)
+ =[\vec a,\vec b,\vec c,\vec d]^\top.
+\]
+The extra normalized stage $\mat V_4^{-3}\fn C\mat V_4^3$ fixes every reachable constant state, even though its derivative at zero is token averaging rather than the identity on $\namedset X_2$. Thus agreement on reachable states no longer rules out an extra call, while Theorem~\ref{thm:loop-id} and Theorem~\ref{thm:budget} still uniquely pin down $\fn C$ and its minimum head count.
+
+\paragraph{Explicit six-head realization and numerical verification.}\phantomsection\label{exp:depth-six}
+We construct minimal width-one ($d_k=d_v=1$) realizations at both depths $s\in\{3,4\}$ and verify them numerically:
+\begin{itemize}
+\item Six-head construction: Index six heads by $h=(i,a)\in\{(1,0),(4,0),(2,\pm2),(3,\pm2)\}$, setting $\mat W_{\mathrm Q,h}=\mat W_{\mathrm V,h}=\vec e_i^\top$ and $\mat W_{\mathrm K,h}=a\vec e_i^\top$. The two zero-score heads average channels $1$ and $4$, while the two pairs with scores $\pm2\vec e_i\vec e_i^\top$ implement $\fn f$ on channels $2$ and $3$. Taking $\alpha_0=1$ and $\alpha_{\pm 2}=1/2$ gives per-head normalized OVs $\mat U_h=\alpha_a\vec e_i\vec e_i^\top$. Switching between depth $s=3$ and depth $s=4$ changes only the output projections to $\mat W_{\mathrm O,h}=\alpha_a\mat V_s\vec e_i$, giving $\mat R_h=\mat V_s\mat U_h$ and $\sum_h\mat R_h=\mat V_s$.
+\item Minimality ($N=6$): The aggregate OV has rank $2$ at score $\mat 0$ and rank $1$ at each of the four nonzero scores, so Theorem~\ref{thm:budget} certifies that $2+4=6$ heads is minimal at both depths.
+\item Numerical verification: On $4{,}096$ standard Gaussian test triples in float64 (seed $843145$), both six-head students match the lifted eight-dimensional teacher to relative error below $1.4\times10^{-16}$; after three calls all tokens agree, and the fourth call of $\fn B_4$ acts purely by $\mat V_4$.
+\end{itemize}
+
+\subsection{Fixed-depth architecture coverage verification}\label{app:coverage-exp}
+By Theorem~\ref{thm:multihead-cover}, the minimum number of architectures
+covering all regular depth-$r$ endpoints equivariant under independent
+coordinate sign flips is $K_{H,d}N_r(S_{d_c})$.
+This count is the product of two discrete choices: a \emph{head configuration}
+($K_{H,d}$ choices), which specifies how score blocks pair with normalized OV
+blocks and which heads are exchanged by coordinate reflections, and an
+admissible \emph{drift permutation} $\pi\in S_{d_c}$ satisfying $\pi^r=1$
+($N_r(S_{d_c})$ choices). The theorem splits into two regimes: for $d\ge 2$,
+every coordinate reflection fixes every head; for $d=1$, reflections can also
+exchange pairs of heads.
+
+We test both cases of Theorem~\ref{thm:multihead-cover} using one
+representative per family. We check whether the outputs distinguish
+the representatives and whether endpoint queries recover the head
+configuration and drift permutation (Theorem~\ref{thm:loop-id}).
+\begin{enumerate}
+\item At $d=2$, all $180$ representatives in \hyperref[exp:coverage-separation]{Experiment~1} satisfy regularity and pass the equivariance checks. Their outputs on the same $64$ triples distinguish all $16{,}110$ pairs.
+\item At $d=1$, \hyperref[exp:coverage-recovery]{Experiment~2} recovers the head configuration and drift permutation of all $780$ representatives from endpoint queries given the depth, candidate scores, allowed OV entries, and drift scales (Table~\ref{tab:width-one}).
+\end{enumerate}
+These checks apply only to the chosen representatives.
+Appendix~\ref{app:multihead-cover} proves the global lower bound
+over all real-analytic equivariant architectures and gives a
+construction that attains it.
+
+\paragraph{Experiment 1: Exhaustive separation of the $180$ families at $d=2$.}\phantomsection\label{exp:coverage-separation}
+For $d_c=4$, $H=d=2$, and $r=2$, Theorem~\ref{thm:multihead-cover} predicts
+$K_{2,2}N_2(S_4)=18\times 10=180$ regular analytic families. The $18$ head
+configurations come from $3$ partitions of $\{1,2,3,4\}$ into two QK blocks of
+size $2$, $3$ partitions into two normalized-OV blocks of size $2$, and $2$
+ways to pair QK blocks with OV blocks; the $10$ drift permutations are the
+involutions $\pi\in S_4$ with $\pi^2=1$. By Theorem~\ref{thm:loop-id}(ii),
+even changing only the QK--OV pairing alters the normalized table and must
+therefore yield a different endpoint function.
+
+We build one representative per family
+using fixed coordinate-indexed score scales $(1.13,1.47,1.89,2.37)$ and drift
+scales $(0.71,1.19,1.63,2.17)$, and verify three properties:
+\begin{itemize}
+\item Regularity: across all $180$ representatives, the operator
+$\mat T^{-1}\mat V^\top\mat T\mat V$ has four distinct eigenvalues with minimum
+gap $0.172$.
+\item Equivariance: evaluated on $64$ float64 Gaussian triples (seed
+$843145$), every representative achieves zero relative equivariance error under
+the four generating single-coordinate flips and under all $16$ sign changes.
+\item Pairwise separation: comparing all $\binom{180}{2}=16{,}110$ pairs
+on the same inputs separates every pair ($16{,}110/16{,}110$), with minimum
+pairwise relative Frobenius distance $0.0896$.
+\end{itemize}
+
+\paragraph{Experiment 2: Width-one family construction ($d=1$, $780$ families).}\phantomsection\label{exp:coverage-recovery}
+In the second case of Theorem~\ref{thm:multihead-cover}, a coordinate
+reflection can exchange two heads (Section~\ref{sec:cover-signs}).
+We set $d_c=H=4$, $d=1$, and
+$\namedset G=\mathbb Z_2^4$. For each exchanged
+pair on coordinates $i,j$, we take the orthogonal projectors onto
+$(\vec e_i\pm\vec e_j)/\sqrt{2}$ as both scores and normalized OVs, so flipping
+either coordinate swaps the two projectors. Each remaining coordinate supplies
+one axis score projector and one axis normalized OV projector, which can be
+paired in any order. Counting by the number $k$ of exchanged pairs gives
+$K_{4,1}=39$ head configurations:
+\begin{itemize}
+\item $k=0$: $4!=24$ matchings of the four axes;
+\item $k=1$: $\binom{4}{2}\cdot 2=12$ ways to choose one exchanged pair and
+match the two remaining axes;
+\item $k=2$: $3$ ways to partition the four coordinates into two exchanged
+pairs.
+\end{itemize}
+For the drift permutation $\pi\in S_4$ satisfying $\pi^r=1$, there are
+$N_1(S_4)=1$ (identity), $N_2(S_4)=10$ (identity, $6$ transpositions, and $3$
+disjoint pairs of transpositions), and $N_3(S_4)=9$ (identity and $8$
+three-cycles). Multiplying by $K_{4,1}=39$ yields $39$, $390$, and $351$
+families at depths $r=1,2,3$ ($780$ total). For each family, we set all biases
+to zero and choose $\mat V=\mat P_\pi\operatorname{diag}(0.8,1.0,1.2,1.4)$ with
+permutation matrix $\mat P_\pi$. Since $\mat T=\mat I$, $\mat L_0=\mat V^\top\mat V$
+has four distinct eigenvalues, confirming regularity.
+
+\paragraph{Two-step black-box recovery.}
+We recover the normalized table of $\fn C$ and the drift permutation $\pi$
+from endpoint queries for these representatives. We know the depth $r$,
+the drift scales, and the $16$ candidate scores ($4$ axis projectors and
+$2$ diagonal-line projectors per coordinate plane). We also know that the
+normalized OV entries are multiples of $1/2$. The four active scores,
+their normalized OVs, and $\pi$ are unknown.
+\begin{enumerate}
+\item Recover $\mat W$ and the head configuration: querying the endpoint
+on four constant basis sequences directly returns the accumulated drift
+$\mat W=\mat V^r$. Applying the probe~\eqref{eq:probe} with $\lambda=64$ and
+inverting $\mat W$ estimates $\fn C(\mat X)_1$ on $256$ Gaussian triples.
+Because $\fn C(\mat X)_1=\sum_{\mat M}\mat U_{\mat M}\fn A_{\mat M}(\mat X)_1$
+is linear in the unknown normalized OVs, we recover them via least squares
+using a full-column-rank $256\times 64$ design matrix. Every true normalized OV
+entry is a multiple of $1/2$, so an entrywise error below $1/4$ guarantees
+exact recovery by rounding. The nonzero normalized OVs and their active scores
+identify the head configuration (Theorem~\ref{thm:loop-id}(i)--(ii)).
+\item Disambiguate the drift permutation $\pi$: knowing $\mat W=\mat V^r$
+and $\fn C$ alone can still leave $\pi$ ambiguous. For instance, at depth
+$r=3$, the three-cycles $(1\,2\,3)$ and $(1\,3\,2)$ produce the same $\mat V^3$
+because each of the first three axes returns to itself scaled by the same
+product of three drift scales. Here $Hd_v=d_c$, $\mat V$ is invertible,
+and each score is a nonzero orthogonal projector. Proposition~\ref{prop:full-width-image}
+therefore gives Assumption~\ref{assump:image}. At depth $3$,
+Theorem~\ref{thm:loop-id}(iii) identifies the three stage tables in order.
+Their score sums determine $\mat L_0$ and $\mat L_1=\mat V^{-1}\mat L_0\mat V$.
+Matching their distinct diagonal entries identifies $\pi$
+(Appendix~\ref{app:multihead-cover}). In the finite experiment, we pair
+each admissible $\pi$ with the recovered table and select the one whose
+endpoint outputs on $16$ fresh triples match the observations within
+$10^{-10}$ in Frobenius norm.
+\end{enumerate}
+
+\begin{table}[H]
+\centering\small
+\caption{Width-one recovery by number $k$ of exchanged pairs. We report the largest absolute error in a normalized OV entry before rounding. We divide the Frobenius distance between two outputs by the larger of their norms.}
+\label{tab:width-one}
+\begin{tabular}{@{}c r rrr r r r@{}}
+\toprule
+$r$ & Recovered / total & \multicolumn{3}{c}{Recovered by $k$} & Max.\ error & Comparisons & Min.\ distance\\
+\cmidrule(lr){3-5}
+ & & $0$ & $1$ & $2$ & & &\\
+\midrule
+1 & 39/39  & 24  & 12  & 3  & $2.14\times10^{-4}$ & 741    & 0.163\\
+2 & 390/390 & 240 & 120 & 30 & $1.06\times10^{-4}$ & 75,855 & 0.0545\\
+3 & 351/351 & 216 & 108 & 27 & $1.06\times10^{-4}$ & 61,425 & 0.00217\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Across all three depths, this procedure recovers both the head configuration
+and the drift permutation for all $780/780$ representatives with maximum
+pre-rounding OV error at most $2.14\times 10^{-4}$ (Table~\ref{tab:width-one}),
+and only the true $\pi$ matches within $10^{-10}$. On $64$ separate float64
+Gaussian triples (seed $843145$), all $780$ representatives achieve zero
+equivariance error under all $16$ sign changes, and every same-depth pair
+computes distinct outputs.
+
+\endgroup
+\end{document}
