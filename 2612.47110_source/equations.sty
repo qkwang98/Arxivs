@@ -1,0 +1,85 @@
+\NeedsTeXFormat{LaTeX2e}[2020-10-01]
+\ProvidesPackage{equations}[2026/12/04 Unified IEEE mathematical alignments]
+\RequirePackage{amsmath,amsthm,etoolbox}
+\RequirePackage[retainorgcmds]{IEEEtrantools}
+% Custom tags use their own unique anchor namespace, but remain equations to
+% hyperref and SemanTeX. Defer the name so language/custom-name changes follow.
+\providecommand*{\equationsautorefname}{\equationautorefname}
+\makeatletter
+% Fixed separation between independent groups, rather than stretching them
+% across the page. Relation columns retain IEEE's ordinary math spacing.
+\IEEEeqnarraydefcolsep{1}{10pt}
+\IEEEeqnarraydefcolsep{2}{5pt}
+% Math columns with a right-hand table rule; they consume one cell each.
+\IEEEeqnarraydefcol{a}{$\IEEEeqnarraymathstyle}{$\hfil\kern5pt\vrule}
+\IEEEeqnarraydefcol{b}{\hfil$\IEEEeqnarraymathstyle}{$\hfil\kern5pt\vrule}
+\IEEEeqnarraydefcol{e}{\hfil$\IEEEeqnarraymathstyle}{$\kern5pt\vrule}
+\def\eqns@style@d{\displaystyle}
+\def\eqns@style@t{\textstyle}
+\def\eqns@style@s{\scriptstyle}
+\def\eqns@style@ss{\scriptscriptstyle}
+\newif\ifeqns@qed
+\newif\ifeqns@tagged
+\newcount\eqns@tagserial
+\def\eqns@printqed{%
+  \ifeqns@qed\quad\hbox{\qedsymbol}\global\eqns@qedfalse\fi}
+\def\eqns@numbertext{%
+  \ifeqns@tagged
+    \eqns@tagtext
+  \else (\theequation)\fi}
+\def\eqns@printnumber{\eqns@numbertext\global\eqns@taggedfalse}
+% IEEE normally lets row numbers overlap the alignment's width. Reserve their
+% actual width in its isolation column, including custom tags and QED marks.
+% The pure number-text helper avoids consuming a custom tag while measuring it.
+\def\eqns@reservedspace{%
+  \if@eqnsw\hphantom{\eqns@numbertext}\kern.5em\fi
+  \ifeqns@qed\hphantom{\qedsymbol}\quad\fi}
+\NewDocumentCommand\eqns@tag{s m}{%
+  \IEEEyesnumber
+  \global\advance\c@equation\m@ne
+  \global\advance\eqns@tagserial\@ne
+  \xdef\@currentHref{equations.tag.\the\eqns@tagserial}%
+  \gdef\@currentlabel{#2}%
+  \IfBooleanTF{#1}{\gdef\eqns@tagtext{#2}}{\gdef\eqns@tagtext{(#2)}}%
+  \global\eqns@taggedtrue}
+\def\eqns@outersetup{%
+  \global\eqns@qedfalse\global\eqns@taggedfalse
+  \let\nonumber\IEEEnonumber\let\notag\IEEEnonumber
+  \let\tag\eqns@tag
+  \let\theequationdis\eqns@printnumber
+  % Keep the AMS QED stack, but place its marker in IEEE's rightmost column.
+  \def\math@qedhere{\global\eqns@qedtrue}%
+  \patchcmd{\@@IEEEeqnarraycr}{\cr}{\eqns@printqed\cr}{}%
+    {\PackageError{equations}{IEEE row interface changed}{Update the QED bridge.}}%
+  \patchcmd{\@@IEEEeqnarraycr}{\@IEEEeqnarrayinsertstrut}%
+    {\@IEEEeqnarrayinsertstrut\eqns@reservedspace}{}%
+    {\PackageError{equations}{IEEE isolation column changed}{Update the number-space bridge.}}%
+}
+\def\eqns@begin#1#2#3{%
+  \@ifundefined{eqns@style@#3}%
+    {\PackageError{equations}{Unknown math style #3}{Use d, t, s, or ss.}}{}%
+  \expandafter\let\expandafter\IEEEeqnarraymathstyle\csname eqns@style@#3\endcsname
+  \ifmmode
+    % Ruled tables need adjoining row struts: IEEE's ordinary inter-row jot
+    % would otherwise leave visible gaps in each vertical group boundary.
+    \let\eqns@boxsetup\relax
+    \in@{a}{#2}\ifin@\let\eqns@boxsetup\IEEEeqnarraystrutmode\fi
+    \in@{b}{#2}\ifin@\let\eqns@boxsetup\IEEEeqnarraystrutmode\fi
+    \in@{e}{#2}\ifin@\let\eqns@boxsetup\IEEEeqnarraystrutmode\fi
+    \def\eqns@end{\end{IEEEeqnarraybox}}%
+    \def\math@qedhere{\quad\hbox{\qedsymbol}}%
+    \begin{IEEEeqnarraybox}[\eqns@boxsetup][c]{#2}%
+  \else
+    \eqns@outersetup
+    \def\eqns@end{\end{IEEEeqnarray#1}}%
+    \begin{IEEEeqnarray#1}{#2}%
+  \fi
+}
+% The same interface embeds in math mode or opens a display in text mode.
+% Unstarred outer equations number rows; embedded boxes never number rows.
+\NewDocumentEnvironment{equations}{O{rCl} O{d}}
+  {\eqns@begin{}{#1}{#2}}{\eqns@end\ignorespacesafterend}
+\NewDocumentEnvironment{equations*}{O{rCl} O{d}}
+  {\eqns@begin{*}{#1}{#2}}{\eqns@end\ignorespacesafterend}
+\makeatother
+\endinput

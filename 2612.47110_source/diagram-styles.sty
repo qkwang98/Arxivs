@@ -1,0 +1,157 @@
+\NeedsTeXFormat{LaTeX2e}[2020-10-01]
+\ProvidesPackage{diagram-styles}[2026/12/04 Shared TikZ and TikZ-CD styles]
+\RequirePackage{tikz,tikz-cd}
+\makeatletter
+% Clip a true hole in the shaft, leaving arbitrary backgrounds visible. The
+% mark position is captured on the actual curve by the markings decoration.
+\newcommand\ModuliClipArrowMark{%
+  \pgfinterruptpath
+  \pgfinterruptboundingbox
+  \pgfpathrectangle{\pgfpoint{-100cm}{-100cm}}{\pgfpoint{200cm}{200cm}}%
+  \pgfpathcircle{\pgfpointanchor{moduli-arrow-mark}{center}}{.12em}%
+  \pgfseteorule\pgfusepath{clip}%
+  \endpgfinterruptboundingbox
+  \endpgfinterruptpath
+}
+\newcommand\ModuliDrawArrowMark{%
+  \pgfinterruptpath
+  \pgfsetdash{}{0pt}\pgfsetlinewidth{.4pt}%
+  \pgfpathcircle{\pgfpointanchor{moduli-arrow-mark}{center}}{.12em}%
+  \pgfusepath{stroke}%
+  \endpgfinterruptpath
+}
+\makeatother
+
+\usetikzlibrary{
+  calc,
+  decorations.markings,
+  decorations.pathmorphing,
+  nfold,
+  shapes.geometric,
+  spath3
+}
+
+% Curved arrows of fixed height.
+\tikzset{
+  curve/.style={
+    settings={#1},
+    to path={
+      (\tikztostart)
+      .. controls
+      ($(\tikztostart)!\pv{pos}!(\tikztotarget)!\pv{height}!270:(\tikztotarget)$)
+      and
+      ($(\tikztostart)!1-\pv{pos}!(\tikztotarget)!\pv{height}!270:(\tikztotarget)$)
+      .. (\tikztotarget)\tikztonodes
+    }
+  },
+  settings/.code={
+    \tikzset{quiver/.cd,#1}
+    \def\pv##1{\pgfkeysvalueof{/tikz/quiver/##1}}
+  },
+  quiver/.cd,
+  pos/.initial=0.35,
+  height/.initial=0
+}
+
+% Shorten a path geometrically rather than by TikZ's shorten keys.
+\tikzset{
+  between/.style n args={2}{
+    /tikz/execute at end to={
+      \tikzset{spath/split at keep middle={current}{#1}{#2}}
+    }
+  }
+}
+
+\tikzset{
+  tail reversed/.code={\pgfsetarrowsstart{tikzcd to}},
+  2tail/.code={\pgfsetarrowsstart{Implies[reversed]}},
+  2tail reversed/.code={\pgfsetarrowsstart{Implies}},
+  coil/.code={\pgfsetarrowsstart{Glyph[glyph math command=looparrowleft]}},
+  coil'/.code={\pgfsetarrowsstart{Glyph[glyph math command=looparrowleft,swap]}},
+  multimap/.code={\pgfsetarrowsend{Glyph[glyph math command=multimap]}},
+  no body/.style={dash pattern=on 0 off 1mm}
+}
+
+\tikzset{
+  ->-/.style={
+    decoration={markings,mark=at position .5 with {\arrow{>}}},
+    postaction={decorate}
+  },
+  midarrow/.style={
+    decoration={markings,mark=at position {#1} with {\arrow{>}}},
+    postaction={decorate}
+  },
+  marked/.style={
+    draw=none,
+    preaction={draw=none,arrows=-,decorate,
+      decoration={markings,mark=at position .5 with {
+        \coordinate (moduli-arrow-mark) at (0,0);
+      }}},
+    postaction={draw,/utils/exec=\ModuliClipArrowMark},
+    postaction={draw=none,/utils/exec=\ModuliDrawArrowMark}
+  },
+  tail/.style={>->},
+  active/.style={marked},
+  inert/.style={tail},
+  box frame/.style={
+    draw=black!75,
+    line width=0.55pt,
+    rounded corners=0.4pt
+  },
+  strong box/.style={
+    draw=MidnightBlue,
+    line width=0.75pt
+  },
+  outer collar/.style={
+    fill=MidnightBlue!6,
+    draw=MidnightBlue!45,
+    densely dashed,
+    line width=0.45pt
+  },
+  cut line/.style={
+    draw=BrickRed!85!black,
+    densely dashed,
+    line width=0.6pt
+  },
+  stratum 1/.style={
+    draw=black,
+    line width=0.85pt
+  },
+  stratum 0/.style={
+    circle,
+    fill=BrickRed!85!black,
+    draw=white,
+    line width=0.35pt,
+    inner sep=1.35pt
+  }
+}
+
+\tikzcdset{
+  marked/.style={
+    /tikz/marked,
+    every label/.append style={inner sep=0.7ex}
+  },
+  tail/.style={rightarrowtail},
+  active/.style={marked},
+  inert/.style={tail},
+  pb/.style={
+    phantom,
+    "\lrcorner"{description, very near start, inner sep=0pt}
+  },
+  po/.style={
+    phantom,
+    "\ulcorner"{description, very near end, inner sep=0pt}
+  },
+  adj/.style={
+    phantom,
+    "\dashv"{description, rotate=-90}
+  },
+  ladj/.style={
+    shift left=0.8ex
+  },
+  radj/.style={
+    shift left=0.8ex
+  }
+}
+
+\endinput

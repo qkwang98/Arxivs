@@ -1,0 +1,3237 @@
+\documentclass[11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,setspace}
+\usepackage{mathtools,amsthm,amssymb}
+\usepackage{enumitem}
+\usepackage{caption,tikz}
+\usetikzlibrary{arrows.meta,calc}
+\usepackage{etoolbox}
+\usepackage[letterpaper,hmargin=1in,top=.80in,bottom=.92in,includehead,headsep=14pt]{geometry}
+\usepackage[colorlinks]{hyperref}
+
+\setstretch{1.08}
+\setlength{\emergencystretch}{1em}
+\flushbottom
+\setlength{\parskip}{0pt plus 8pt}
+\setcounter{tocdepth}{2}
+
+\definecolor{linkblue}{HTML}{324E90}
+\definecolor{refborder}{HTML}{4779C4}
+\hypersetup{allcolors=linkblue,allbordercolors=refborder}
+\AddToHook{cmd/@cite/before}{\begingroup\hypersetup{pdfborder={0 0 0.45}}}
+\AddToHook{cmd/@cite/after}{\endgroup}
+
+
+
+
+\numberwithin{equation}{section}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{construction}[theorem]{Construction}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\R}{\mathbb R}
+\newcommand{\C}{\mathbb C}
+\newcommand{\N}{\mathbb N}
+\providecommand{\colonequals}{\coloneqq}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\Ad}{Ad}
+\DeclareMathOperator{\supp}{supp}
+\DeclareMathOperator{\propagation}{prop}
+\DeclareMathOperator{\diam}{diam}
+
+\makeatletter
+\patchcmd{\@maketitle}{\vskip 2em}{\vskip 3em}{}{}
+\patchcmd{\@maketitle}{\vskip 1em{\large\@date}}{}{}{}
+\patchcmd{\@maketitle}{\LARGE\@title}
+  {\normalsize\usefont{OT1}{cmr}{bx}{n}%
+   \leftskip=.2\linewidth plus 1fil\rightskip=\leftskip
+   \MakeUppercase{\@title}}{}{}
+
+\newcommand*{\paperheadingfont}[3]{%
+  \normalsize\usefont{OT1}{cmr}{#2}{#3}%
+  \def\@svsec{{\usefont{OT1}{cmr}{m}{n}\csname the#1\endcsname.\enspace}}}
+\newcommand*{\papersubheading}[1]{\paperheadingfont{subsection}{bx}{n}#1.}
+\patchcmd{\section}{\normalfont\Large\bfseries}{\centering\paperheadingfont{section}{m}{sc}}{}{}
+\patchcmd{\subsection}{\normalfont\large\bfseries}{\papersubheading}{}{}
+\patchcmd{\subsection}{1.5ex \@plus .2ex}{-.5em}{}{}
+\newcommand*{\papersubsubheading}[1]{\paperheadingfont{subsubsection}{m}{it}#1.}
+\patchcmd{\subsubsection}{\normalfont\normalsize\bfseries}{\papersubsubheading}{}{}
+\patchcmd{\subsubsection}{1.5ex \@plus .2ex}{-.5em}{}{}
+\patchcmd{\subsubsection}{-3.25ex}{-1.75ex}{}{}
+
+\newsavebox{\paper@subhead}
+\AtBeginEnvironment{definition}{%
+  \if@noskipsec
+    \global\@noskipsecfalse\everypar{}%
+    \sbox{\paper@subhead}{\@svsechd}%
+    \let\paper@thmhead\thmhead
+    \def\thmhead{\usebox{\paper@subhead}\enspace\paper@thmhead}%
+  \fi}
+
+\newcommand{\ps@runningheads}{%
+  \def\@oddhead{\normalfont\footnotesize
+    \ifodd\c@page
+      \hfil A COUNTEREXAMPLE TO THE COARSE NOVIKOV CONJECTURE\hfil\llap{\thepage}%
+    \else
+      \rlap{\thepage}\hfil C. WANG AND L. ZHANG\hfil
+    \fi}%
+  \let\@evenhead\@oddhead
+  \let\@oddfoot\@empty
+  \let\@evenfoot\@empty}
+\makeatother
+\pagestyle{runningheads}
+
+\title{Notes on a counterexample to the coarse Novikov conjecture}
+\author{Chenxi Wang, Lily Zhang}
+\date{}
+
+\begin{document}
+\begingroup
+\setlength{\parskip}{0pt}
+\maketitle
+
+\begin{abstract}
+
+We survey OpenAI's counterexample to the coarse Novikov conjecture \cite{OAI}. The space $X$ is a coarse disjoint union of finite connected graphs of uniformly bounded degree over discs in $\Z^2$. The oriented boundary circles define a class $\alpha\in KX_1(X)$. We prove that its coarse index vanishes by averaging over the fibers, using the uniform spectral gap from property $(T)$ of $\operatorname{SL}_3(\Z)$. To prove that $\alpha$ has infinite order, we construct maps from components of the Rips complexes to $S^1$ that send the corresponding boundary classes to a generator of $K_1(S^1)$. We also use the boundary shift to construct an explicit path of unitaries in $C^*(X)^+$ from a representative of the coarse index to the identity.
+
+We show that the original graphs form an expander without geometric property $(T)$. We enlarge them to obtain a sequence with geometric property $(T)$. On a coarse disjoint union of the enlarged graphs, the oriented boundary circles define a class of infinite order with zero coarse index.
+\end{abstract}
+\endgroup
+
+
+
+\begingroup
+\setstretch{1}
+\setlength{\parskip}{0pt}
+\tableofcontents
+\endgroup
+
+\section{Introduction}\label{sec_target}
+
+\subsection{Background}
+
+The Atiyah--Singer index theorem expresses the Fredholm index of an elliptic differential operator on a closed manifold in terms of the $K$-theory class of its principal symbol. What happens if the manifold is noncompact? Consider, for example, the Dirac operator on the real line $D\colonequals-i\,d/dx\colon H^1(\R)\to L^2(\R)$, where $H^1(\R)$ denotes the first Sobolev space. The range of $D$ is not closed, so $D$ is not Fredholm. We can still define its coarse index $\operatorname{Ind}(D)$, which generates $K_1(C^*(\R))\cong\Z$ \cite[Theorem 7.5.1 and Corollary 9.6.12]{WY}. We can also describe this index using the integers. Indeed, every point of $\R$ is within distance $1/2$ of an integer, so the inclusion $\Z\hookrightarrow\R$ is a quasi-isometry. It induces an isomorphism $K_1(C^*(\Z))\cong K_1(C^*(\R))$ \cite[Theorem 5.1.15]{WY}. Under this identification, the coarse assembly map for $\Z$ sends the coarse $K$-homology class of $D$ to $\operatorname{Ind}(D)$.
+
+More generally, let $Y$ be a uniformly discrete metric space of bounded geometry. For $q\in\{0,1\}$, the coarse assembly map is
+\begin{equation}\label{eq:intro-assembly}
+ \mu_Y\colon KX_q(Y)\longrightarrow K_q(C^*(Y)).
+\end{equation}
+Here $KX_q(Y)$ is the direct limit of the locally finite $K$-homology groups $K_q(P_r(Y))$ of the Rips complexes of $Y$, and $C^*(Y)$ is the reduced Roe algebra of $Y$. For $x\in KX_q(Y)$, we call $\mu_Y(x)$ the coarse index of $x$. 
+
+\subsubsection{The coarse Novikov conjecture and its applications}
+
+In 1993 Roe conjectured that the coarse assembly map is an isomorphism for every ``reasonable'' space, possibly after tensoring with $\Q$ \cite[Conjecture (6.30)]{Roe93}. In 1995 Higson and Roe conjectured that it is an isomorphism for every complete path metric space of bounded coarse geometry \cite[Conjecture 6.6]{HR95}.
+
+The integral coarse Novikov conjecture is that $\mu_Y$ is injective for every uniformly discrete metric space $Y$ of bounded geometry \cite{KY06}. In the rational form one asks whether
+\begin{equation}\label{eq:rational-injectivity}
+ \ker\!\left(\mu_Y\otimes\operatorname{id}_{\Q}\colon 
+ KX_q(Y)\otimes\Q\longrightarrow K_q(C^*(Y))\otimes\Q\right)=0 .
+\end{equation}
+To disprove rational injectivity, it suffices to find a class of infinite order in $KX_q(Y)$ with zero coarse index.
+
+Rational injectivity has applications to scalar curvature and higher signatures. Consider a complete Riemannian spin manifold $M$ of bounded geometry. If the scalar curvature of $M$ has a positive lower bound, the coarse index of its spin Dirac operator vanishes \cite{Roe93}. Thus, if coarse assembly is rationally injective for $M$ and the coarse $K$-homology class of its spin Dirac operator has infinite order, the scalar curvature of $M$ has no positive lower bound. Roe applied rational injectivity to the Novikov conjecture. For a covering of a closed oriented manifold, rational injectivity of coarse assembly for the covering space implies homotopy invariance of the higher signatures associated to transfers of coarse cohomology classes \cite[(6.31)]{Roe93}.
+
+\subsubsection{Injectivity of the assembly map}
+
+Dranishnikov, Ferry and Weinberger constructed a uniformly contractible singular Riemannian manifold $M$. The index map on locally finite $K$-homology factors through the coarsening map $K_*(M)\to KX_*(M)$. For this $M$, the coarsening map has nonzero kernel and becomes an isomorphism after tensoring with $\Q$ \cite[\S\,6]{DFW}.
+
+In 1998 Yu \cite[Theorem 7.1]{Yu98} proved that coarse assembly is an isomorphism for proper metric spaces of finite asymptotic dimension in the sense of Gromov \cite[\S\,1.E]{Gromov93}. In the same paper he constructed a proper metric space without bounded geometry for which the coarse assembly map has nonzero kernel in degree zero \cite[proof of Proposition 8.1(1)]{Yu98}. In 2000 he proved that $\mu_Y$ is an isomorphism for discrete metric spaces $Y$ of bounded geometry that admit a coarse embedding into Hilbert space \cite{Yu00}.
+
+In 2006 Kasparov and Yu \cite{KY06} proved that $\mu_Y$ is injective if $Y$ admits a coarse embedding into a uniformly convex Banach space \cite{Clarkson36}. Shan and Wang proved in 2007 that $\mu_Y$ is injective if $Y$ admits a coarse embedding into a complete simply connected Riemannian manifold of nonpositive sectional curvature \cite{SW07}.
+
+\subsubsection{Coarse disjoint unions of finite graphs}
+
+In 1999 Higson showed that coarse assembly can fail to be surjective for a coarse disjoint union of finite Cayley graphs \cite{Hig99}. For each $k\geqslant2$, we give the quotients $\mathrm{SL}_k(\Z/n\Z)$, $n\geqslant2$, the Cayley graph metrics from a fixed finite generating set of $\mathrm{SL}_k(\Z)$. In 2002 Higson, Lafforgue and Skandalis proved that coarse assembly for their coarse disjoint union fails to be surjective in degree zero \cite[\S\,6, Proposition 11]{HLS}. In 2012 Willett and Yu proved that the coarse assembly map is injective for a coarse disjoint union of finite connected graphs whose girths go to infinity \cite[Theorem 1.5(ii)]{WY12}. Here the girth of a graph is the length of a shortest cycle, or $\infty$ if the graph has no cycles.
+
+OpenAI constructed a coarse disjoint union $X$ of finite graphs of uniformly bounded degree and a class $\alpha\in KX_1(X)$ of infinite order such that $\mu_X(\alpha)=0$ \cite{OAI}.
+
+
+\subsection{The boundary class and the counterexample}
+
+For each integer $j\geqslant2$, let $D_j$ be the triangular lattice graph in the closed hexagon of side length $j$, and let $C_j$ be its boundary cycle. We fill in the elementary triangles to obtain a disc $W_j$ with boundary $|C_j|$.
+
+Following OpenAI \cite[\S\,3.2]{OAI}, we replace each interior vertex by a finite Cayley graph and keep a single vertex over each boundary vertex.
+
+Let $X_j$ be the graph of Construction \ref{constr_x} and let $\pi_j\colon X_j\to D_j$ be the projection. We take the coarse disjoint unions of the three sequences of graphs using the metrics of \S\,\ref{sec_construction}. The two boundary inclusions are
+\begin{equation}\label{eq:boundary-inclusions}
+ D\colonequals\bigsqcup_{j\geqslant2}D_j
+ \xleftarrow{\ e\ } B\colonequals \bigsqcup_{j\geqslant2}C_j
+ \xrightarrow{\ i\ } X\colonequals\bigsqcup_{j\geqslant2}X_j.
+\end{equation}
+For each $j$, let $\gamma_j\colon S^1\to |C_j|$ be the counterclockwise parametrization. Define $[C_j]\colonequals(\gamma_j)_*[S^1]$, where $[S^1]$ is the generator of $K_1(S^1)$. The connected components of $P_1(B)$ are the circles $|C_j|$. By Proposition \ref{prop:component-restriction}, the restriction homomorphism
+\begin{equation}\label{eq:intro-components}
+ \begin{aligned}
+ K_1(P_1(B))&\longrightarrow \prod_{j\geqslant2}K_1(|C_j|),\\
+ z&\longmapsto \bigl(z|_{|C_j|}\bigr)_{j\geqslant2}
+ \end{aligned}
+\end{equation}
+is an isomorphism. Let $\beta$ be the unique class whose restriction to each $|C_j|$ is $[C_j]$.
+
+Let $c_{P_1(B)}$ be the canonical map to the direct limit and let $i_*$ be induced by $i$. Define $b$ and $\alpha$ by
+\begin{equation}\label{eq:intro-class}
+ \begin{array}{@{}c@{\;}c@{\;}c@{\;}c@{\;}c@{}}
+ K_1(P_1(B))&\xrightarrow{\ c_{P_1(B)}\ }&KX_1(B)&\xrightarrow{\ i_*\ }&KX_1(X)\\
+ \beta&\longmapsto&b\colonequals c_{P_1(B)}(\beta)&\longmapsto&\alpha\colonequals i_*b.
+ \end{array}
+\end{equation}
+
+\begin{proposition}\label{thm_vanishing}
+For the coarse assembly map $\mu_X\colon KX_1(X)\to K_1(C^*(X))$, we have $\mu_X(\alpha)=0$.
+\end{proposition}
+
+We use averaging to show that the homomorphism on Roe algebras induced by $i$ factors through the one induced by $e$. Let $W\colonequals\bigsqcup_{j\geqslant2}W_j$. The inclusion $P_1(e)\colon P_1(B)\to P_1(D)$ factors through $W$. Each $W_j$ is compact and contractible, so $K_1(W)\cong\prod_{j\geqslant2}K_1(W_j)=0$. Hence
+\begin{equation}\label{eq:intro-disc}
+ \begin{aligned}
+ (P_1(e))_*\beta&=0&&\text{in }K_1(P_1(D)),\\
+ e_*b=c_{P_1(D)}\bigl((P_1(e))_*\beta\bigr)&=0&&\text{in }KX_1(D).
+ \end{aligned}
+\end{equation}
+
+In \S\,\ref{sec_averaging} we average over the fibers of $\pi_j$ to construct a $*$-homomorphism $\Phi\colon C^*(D)\to C^*(X)$. Let $\Phi_*$ be the induced map on $K$-theory. Applying naturality of coarse assembly to the proper $1$-Lipschitz inclusions $e$ and $i$, we obtain
+\begin{equation}\label{eq:index-comparison}
+ \mu_X(\alpha)=\Phi_*\mu_D(e_*b)=0.
+\end{equation}
+
+\begin{proposition}\label{thm_infinite_order}
+The class $\alpha$ has infinite order in $KX_1(X)$.
+\end{proposition}
+
+For each integer $r\geqslant1$, let $i_r\colon P_1(B)\to P_r(X)$ be the boundary inclusion at scale $r$. The classes $\alpha_r\colonequals(i_r)_*\beta\in K_1(P_r(X))$ form a compatible family representing $\alpha$ in the direct limit. For all sufficiently large $j$, the subcomplex $P_r(X_j)$ is open and closed in $P_r(X)$. In \S\,\ref{sec:circle-map} we construct a map $f_r\colon P_r(X_j)\to S^1$ using the signed crossing count for the ray from the origin in \S\,\ref{sec_crossing}. Let $\iota_{j,r}\colon |C_j|\hookrightarrow P_r(X_j)$ be the inclusion. By \eqref{eq:boundary-restriction}, we have
+\begin{equation}\label{eq:intro-boundary-image}
+ \alpha_r|_{P_r(X_j)}=(\iota_{j,r})_*[C_j].
+\end{equation}
+In \eqref{eq:degree-one-homotopy} we give a homotopy from $f_r\circ\iota_{j,r}\circ\gamma_j\colon S^1\to S^1$ to the identity. By homotopy invariance,
+\begin{equation}\label{eq:intro-detection}
+ (f_r)_*\bigl(\alpha_r|_{P_r(X_j)}\bigr)
+       =(f_r\circ\iota_{j,r}\circ\gamma_j)_*[S^1]=[S^1].
+\end{equation}
+If $n\alpha=0$ for some $n\in\Z$, then $n\alpha_r=0$ at some integer scale $r$ by \eqref{eq:scale-kernel}. At that scale, by \eqref{eq:intro-detection} we have $n[S^1]=0$ in $K_1(S^1)\cong\Z$, so $n=0$.
+
+\begin{theorem}[{\cite[Theorem 1.1]{OAI}}]\label{thm_main}
+The space $X$ in \eqref{eq:boundary-inclusions} is a coarse disjoint union of finite connected graphs of uniformly bounded degree. Its coarse assembly map is not rationally injective in degree one. For the class $\alpha$ in \eqref{eq:intro-class},
+\begin{equation}\label{eq:counterexample}
+ 0\ne\alpha\otimes1\in
+ \ker\!\left(\mu_X\otimes\operatorname{id}_{\Q}\colon 
+ KX_1(X)\otimes\Q\longrightarrow K_1(C^*(X))\otimes\Q\right).
+\end{equation}
+\end{theorem}
+
+In \S\,\ref{sec:boundary-shift} we identify $\mu_B(b)$ with $[u_B^*]$, where $u_B$ is the unitary for the counterclockwise boundary shift in \eqref{eq:boundary-unitary}. We extend $u_B^*$ by the identity off the boundary cycles and construct an explicit norm-continuous path of unitaries in $C^*(X)^+$ from this representative of $\mu_X(\alpha)$ to the identity.
+
+\subsection{The boundary class in the enlarged graphs}
+
+In Proposition \ref{prop:geo-original-graphs} we prove that $(X_j)$ is an expander without geometric property $(T)$ in the sense of Willett and Yu \cite{WYGeoT}. Can we enlarge the $X_j$ to a sequence $(Y_j)$ with geometric property $(T)$ so that the same boundary cycles give a counterexample to rational injectivity on a coarse disjoint union of the $Y_j$?
+
+\begin{theorem}\label{thm:geo-enlargement}
+There is a sequence $(Y_j)_{j\geqslant2}$ of finite connected graphs of uniformly bounded degree with geometric property $(T)$. Each $Y_j$ contains $X_j$ as a subgraph. We can choose a coarse disjoint union $Y$ of the $Y_j$ so that the inclusions $X_j\hookrightarrow Y_j$ define an isometric inclusion $\jmath\colon X\hookrightarrow Y$. Then $\jmath_*\alpha$ has infinite order in $KX_1(Y)$ and $\mu_Y(\jmath_*\alpha)=0$.
+\end{theorem}
+
+
+
+We construct each $Y_j$ by adding edges to a Cayley graph of a finite congruence quotient of $\operatorname{SL}_3(\Z)$. The proper $1$-Lipschitz retraction $p\colon Y\to X$ satisfies $p_*(\jmath_*\alpha)=\alpha$, so $\jmath_*\alpha$ has infinite order. Its coarse index vanishes by naturality for $\jmath$.
+
+\paragraph{Acknowledgements.}
+We thank our advisor, Professor Guoliang Yu, for helpful discussions and for his comments on this draft. We also thank our friends in the Index Theory Seminar at Texas A\&M University for their many suggestions on how to improve the exposition.
+
+\section{Preliminaries}\label{sec_preliminaries}
+
+Let $Y$ be a uniformly discrete metric space of bounded geometry. For $r\geqslant0$, the vertex inclusion $Y\hookrightarrow P_r(Y)$ is a coarse equivalence by Proposition \ref{app_metric-properties} and induces an isomorphism $K_q(C^*(Y))\cong K_q(C^*(P_r(Y)))$ \cite[Theorem 5.1.15]{WY}. We then define coarse assembly on the direct limit of the groups $K_q(P_r(Y))$.
+
+\subsection{Metric spaces and coarse maps}\label{sec:coarse-maps}
+
+
+
+\begin{definition}\label{def_prelim-bounded-geometry}
+A metric space $(Y,d_Y)$ is \emph{uniformly discrete} if there exists $a>0$ such that $d_Y(x,y)\geqslant a$ whenever $x\ne y$. For the closed ball $B(y,R)\colonequals\{x\in Y:d_Y(x,y)\leqslant R\}$, write
+\begin{equation}\label{eq:ball-count}
+N_R(Y)\colonequals\sup_{y\in Y}|B(y,R)|.
+\end{equation}
+A uniformly discrete space has \emph{bounded geometry} if $N_R(Y)<\infty$ for every $R\geqslant0$ \cite[Definition A.3.19]{WY}.
+\end{definition}
+A metric space is \emph{proper} if every closed bounded set is compact \cite[Definition A.3.3]{WY}. In a uniformly discrete space of bounded geometry every bounded set is finite, so every such space is proper.
+
+
+Following \cite[Definition 1.4.1]{NY}, a map $f\colon Y\to Z$ between metric spaces is \emph{coarse} if $f^{-1}(D)$ is bounded for each bounded set $D\subset Z$ and, for every $R>0$,
+\begin{equation}\label{eq:coarse-map}
+ \sup\{d_Z(f(x),f(y)):x,y\in Y,\ d_Y(x,y)\leqslant R\}<\infty.
+\end{equation}
+A coarse map $f$ is a \emph{coarse equivalence} if there is a coarse map $g\colon Z\to Y$ such that
+\begin{equation}\label{eq:coarse-inverse}
+ \sup_{y\in Y}d_Y(g(f(y)),y)<\infty,\qquad
+ \sup_{z\in Z}d_Z(f(g(z)),z)<\infty .
+\end{equation}
+For locally compact spaces, a continuous map $f\colon Y\to Z$ is \emph{proper} if $f^{-1}(K)$ is compact for each compact set $K\subset Z$ \cite[Definition A.1.7]{WY}.
+
+\begin{definition}\label{def_prelim-coarse-union}
+Let $(Y_j,d_j)$ be a sequence of nonempty finite metric spaces. Let $d_Y$ be a metric on $Y\colonequals\bigsqcup_jY_j$ such that $d_Y|_{Y_j\times Y_j}=d_j$ for every $j$. For $i\ne j$, choose $x\in Y_i$ and $y\in Y_j$ minimizing $d_Y(x,y)$ and let $d_Y(Y_i,Y_j)\colonequals d_Y(x,y)$. Following \cite[Example 1.4.12]{NY}, we call $(Y,d_Y)$ a \emph{coarse disjoint union} if for every $R>0$ there is an $N$ such that for all distinct $i,j$ with $i+j\geqslant N$ we have
+\begin{equation}\label{eq:separation}
+ d_Y(Y_i,Y_j)>R.
+\end{equation}
+\end{definition}
+
+For vertices $x,y$ of a connected graph $G$ with unit edge lengths, the graph distance $d_G(x,y)$ is the minimum number of edges in a path from $x$ to $y$ \cite[\S\,1.6]{BM76}. We write $|G|$ for the \emph{geometric realization}, including the interiors of the edges.
+
+
+\subsection{Rips complexes}\label{sec_rips-khomology}
+
+
+We recall the definition of the Rips complex and its semi-spherical metric \cite[Definitions 7.2.1, 7.2.2 and 7.2.8]{WY}.
+
+
+
+\begin{definition}\label{def_prelim-rips}
+Let $Y$ be uniformly discrete and of bounded geometry. For $r\geqslant0$, the \emph{Rips complex at scale $r$} has vertex set $Y$. A nonempty finite subset $F$ spans a simplex if and only if $d_Y(x,y)\leqslant r$ for all $x,y\in F$. Let $P_r(Y)$ be its geometric realization, equipped with the semi-spherical metric of Definition \ref{def:rips-metric}.
+\end{definition}
+
+A point of $P_r(Y)$ has the form $\sum_yt_y y$, where $t_y\geqslant0$, $\sum_yt_y=1$, and $\{y:t_y>0\}$ is finite and has diameter at most $r$. Every simplex containing $y$ has its vertices in the finite ball $B(y,r)$, so $y$ belongs to only finitely many simplices.
+
+To measure distance between points in different components of the geometric realization, we allow a step between any two vertices of $Y$.
+
+\begin{definition}[Semi-spherical metric]\label{def:rips-metric}
+Let $\sigma$ be a simplex of $P_r(Y)$. For $p,q\in\sigma$, let $t,s$ be their respective barycentric coordinate vectors. The spherical distance $d_\sigma\colon \sigma\times\sigma\to[0,1]$ is
+\begin{equation}\label{eq:spherical-distance}
+ d_\sigma(p,q)\colonequals\frac{2}{\pi}\arccos\frac{\langle t,s\rangle}{\|t\|_2\|s\|_2}.
+\end{equation}
+For arbitrary $p,q\in P_r(Y)$, consider finite sequences $p=p_0,\ldots,p_n=q$. For each step choose one of the following lengths.
+\begin{enumerate}[label=(\roman*)]
+\item For $p_{k-1},p_k$ in one simplex $\sigma$, take $c_k\colonequals d_\sigma(p_{k-1},p_k)$.
+\item For $p_{k-1},p_k\in Y$, take $c_k\colonequals d_Y(p_{k-1},p_k)$.
+\end{enumerate}
+Either choice is allowed for two vertices of the same simplex. The \emph{semi-spherical metric} $d_{P_r(Y)}\colon P_r(Y)\times P_r(Y)\to[0,\infty)$ is
+\begin{equation}\label{eq:semi-spherical}
+ d_{P_r(Y)}(p,q)\colonequals\inf\left\{\sum_{k=1}^n c_k:
+  p=p_0,\ldots,p_n=q,\ c_k\text{ as in (i) or (ii)}\right\}.
+\end{equation}
+
+\end{definition}
+
+For example, let $Y\colonequals\{u,v\}$ with $d_Y(u,v)=2$. For $r<2$ there is no edge from $u$ to $v$. For $r\geqslant2$ there is one edge of spherical length one. Hence
+\begin{equation}\label{eq:rips-two-points}
+ d_{P_r(Y)}(u,v)=
+ \begin{cases}2,&0\leqslant r<2,\\ 1,&r\geqslant2.\end{cases}
+\end{equation}
+
+For $s\geqslant r$, the inclusion $i_{sr}^Y\colon P_r(Y)\hookrightarrow P_s(Y)$ preserves the barycentric coordinates and is continuous and proper by Proposition \ref{app_metric-properties}.
+
+Suppose that $Y=\bigsqcup_j Y_j$ is a coarse disjoint union. Fix $r$ and choose $j_0$ by \eqref{eq:separation} so that $d_Y(Y_i,Y_j)>r$ whenever $j\geqslant j_0$ and $i\ne j$. For each $j\geqslant j_0$, a simplex meeting $Y_j$ has all its vertices in $Y_j$. Hence
+\begin{equation}\label{eq:rips-component}
+ P_r(Y)=P_r(Y_j)\sqcup P_r(Y\setminus Y_j).
+\end{equation}
+Both subcomplexes are closed and open in the simplicial topology. By Proposition \ref{app_metric-properties}, this is the topology induced by $d_{P_r(Y)}$. For each fixed $r$, we can restrict a class in $K_q(P_r(Y))$ to $P_r(Y_j)$ for all sufficiently large $j$.
+
+\subsection{Operator \texorpdfstring{$K$}{K}-theory}\label{sec:operator-k}
+
+In \S\,\ref{sec_boundary-shift} we represent $\mu_B(b)\in K_1(C^*(B))$ by a unitary in the unitization of $C^*(B)$. We recall the definitions of $K_0$ and $K_1$ and describe the
+induced maps using projections and unitaries
+\cite[\S\S\,2.1, 2.2 and 2.5]{WY}.
+
+Let $A$ be a unital $C^*$-algebra and let $M_n(A)$ be the algebra of $n\times n$ matrices over $A$. We identify each matrix $a$ with $a\oplus0$ in $M_{n+1}(A)$ and write $M_\infty(A)\colonequals\bigcup_{n\geqslant1}M_n(A)$. A projection is a matrix $p$ with $p=p^*=p^2$. Two projections in $M_\infty(A)$ are homotopic if they are joined by a norm-continuous path of projections in some $M_N(A)$. Their homotopy classes form a commutative monoid under block sum, with $[p]+[q]\colonequals[p\oplus q]$ and zero element $[0]$ \cite[Proposition 2.2.9]{WY}. The Grothendieck group of this monoid is $K_0(A)$. Each element is a difference $[p]-[q]$.
+
+As a vector space, the unitization of a $C^*$-algebra $A$ is $A^+\colonequals A\oplus\C$. Write $a+\lambda 1$ for the pair $(a,\lambda)$. For $a,b\in A$ and $\lambda,\mu\in\C$, the product is
+\begin{equation}\label{eq:unitization}
+ (a+\lambda 1)(b+\mu 1)=ab+\mu a+\lambda b+\lambda\mu 1 .
+\end{equation}
+The scalar quotient is
+\begin{equation}\label{eq:scalar-quotient}
+ \begin{aligned}
+ \epsilon_A\colon A^+&\longrightarrow\C,\\
+ a+\lambda 1&\longmapsto\lambda .
+ \end{aligned}
+\end{equation}
+For any $C^*$-algebra $A$, define
+\begin{equation}\label{eq:k0-kernel}
+ K_0(A)\colonequals\ker\bigl((\epsilon_A)_*\colon K_0(A^+)\longrightarrow K_0(\C)\bigr).
+\end{equation}
+
+For unital $A$, the map $a+\lambda 1\mapsto(a+\lambda 1_A,\lambda)$
+is a $*$-isomorphism from $A^+$ onto $A\oplus\C$. In these coordinates $\epsilon_A$ is projection onto $\C$. On matrices we apply $\epsilon_A$ entrywise.
+
+For a unital $C^*$-algebra $E$, let $\mathrm{GL}_n(E)$ be the group of invertible matrices in $M_n(E)$. Write $\mathrm{GL}_{n,0}(E)$ for the path component of $1_n$ in this group. We form the unions $\mathrm{GL}_\infty(E)$ and $\mathrm{GL}_{\infty,0}(E)$ using the inclusions
+\begin{equation}\label{eq:stabilization}
+ \begin{aligned}
+ \mathrm{GL}_n(E)&\longrightarrow\mathrm{GL}_{n+1}(E),\\
+ v&\longmapsto v\oplus1 .
+ \end{aligned}
+\end{equation}
+Define
+\begin{equation}\label{eq:k1-quotient}
+ K_1(A)\colonequals\mathrm{GL}_\infty(A^+)/\mathrm{GL}_{\infty,0}(A^+).
+\end{equation}
+
+For a $C^*$-algebra we can use unitary representatives. Two unitaries represent the same class if and only if, after adjoining identity blocks to obtain a common size, they are joined by a norm-continuous path of unitaries. For unitaries $u,v\in M_n(A^+)$, the group law is given by \cite[Lemma 2.5.2]{WY}
+\begin{equation}\label{eq:k1-sum}
+ [u]+[v]=[u\oplus v]=[uv],\qquad [1_n]=0,\qquad [u^*]=-[u].
+\end{equation}
+
+Every class in $K_1(A)$ has a unitary representative with scalar part $1_n$ for some $n$. For a unitary $v\in M_n(A^+)$, the normalization is
+\begin{equation}\label{eq:scalar-normalization}
+ u\colonequals v\epsilon_A(v)^*,\qquad [u]=[v],\qquad
+ \epsilon_A(u)=1_n,\qquad u-1_n\in M_n(A).
+\end{equation}
+Since the unitary group of $M_n(\C)$ is path connected, $v$ and $v\epsilon_A(v)^*$ are homotopic through unitaries.
+
+A $*$-homomorphism $\theta\colon A\to A'$ extends to $\theta^+\colon A^+\to(A')^+$ by $\theta^+(a+\lambda 1)\colonequals\theta(a)+\lambda 1$. For $q=0,1$ the induced map $\theta_*\colon K_q(A)\to K_q(A')$ is given on representatives by
+\begin{equation}\label{eq:k-induced}
+ \theta_*([p]-[q'])=[\theta^+(p)]-[\theta^+(q')],\qquad
+ \theta_*[u]=[\theta^+(u)].
+\end{equation}
+
+
+
+
+
+\subsection{Roe algebras}\label{sec_roe-assembly}
+
+
+The higher indices in this article belong to the $K$-theory of Roe algebras of metric spaces. We recall the definitions of support and propagation for an operator on an ample module. 
+
+
+
+Let $Y$ be a nonempty proper metric space. Following \cite[Definition 4.1.1]{WY}, an \emph{ample $Y$-module} is a separable Hilbert space $H_Y$ with a $*$-representation $\pi_Y\colon C_0(Y)\to\mathcal B(H_Y)$ such that
+\begin{equation}\label{eq:ample-module}
+ \overline{\operatorname{span}}\{\pi_Y(f)\xi:f\in C_0(Y),\ \xi\in H_Y\}=H_Y,
+ \qquad \pi_Y^{-1}(\mathcal K(H_Y))=\{0\}.
+\end{equation}
+Here $\mathcal K(H_Y)$ is the algebra of compact operators on $H_Y$.
+
+Fix an infinite-dimensional separable Hilbert space $H_0$. Let $Z\subset Y$ be countable and dense. On $H_Y\colonequals\ell^2(Z)\otimes H_0$, we represent each $f\in C_0(Y)$ by multiplication by $f|_Z$. For every $z\in Z$ and $h\in H_0$,
+\begin{equation}\label{eq:module-action}
+ \pi_Y(f)(\delta_z\otimes h)=f(z)\delta_z\otimes h.
+\end{equation}
+
+We write $f$ for $\pi_Y(f)$ when it acts on $H_Y$. For an open set $U\subset Y$, let $\chi_U\in\mathcal B(H_Y)$ be the spectral projection associated to $U$. On $\ell^2(Z)\otimes H_0$, this is multiplication by the characteristic function of $U\cap Z$.
+
+Let $T\in\mathcal B(H_Y)$. A pair $(x,y)\in Y\times Y$ is in the \emph{support} $\supp(T)$ if and only if $\chi_U T\chi_V\ne0$ for every pair of open neighborhoods $U$ of $x$ and $V$ of $y$. The \emph{propagation} of $T$ is
+\begin{equation}\label{eq:propagation}
+\propagation(T)\colonequals\sup\{d_Y(x,y):(x,y)\in\supp(T)\},
+ \qquad \propagation(0)\colonequals0.
+\end{equation}
+On the module $\ell^2(Z)\otimes H_0$, define an isometry $J_y$ for every $y\in Z$ by
+\begin{equation}\label{eq:matrix-entry}
+ \begin{aligned}
+ J_y\colon H_0&\longrightarrow\ell^2(Z)\otimes H_0\\
+ h&\longmapsto\delta_y\otimes h.
+ \end{aligned}
+\end{equation}
+For $x,y\in Z$, the $(x,y)$ entry of $T$ is $T_{xy}\colonequals J_x^*T J_y\in\mathcal B(H_0)$. Thus, for $R\geqslant0$, we have $\propagation(T)\leqslant R$ if and only if $T_{xy}=0$ for all $x,y\in Z$ with $d_Y(x,y)>R$.
+
+\begin{definition}\label{def_prelim-roe}
+An operator $T$ on $H_Y$ is \emph{locally compact} if $fT$ and $Tf$ are compact for every $f\in C_0(Y)$. The \emph{Roe algebra} $C^*(Y)$ is the norm closure of the locally compact operators on $H_Y$ with finite propagation. Its $K$-theory is independent of the chosen ample module up to canonical isomorphism \cite[Theorem 5.1.15]{WY}.
+\end{definition}
+
+\begin{example}
+
+When $Y$ is uniformly discrete and has bounded geometry, take $Z\colonequals Y$ and $H_Y\colonequals \ell^2(Y)\otimes H_0$. An operator $T$ of propagation at most $R$ is locally compact if and only if each $T_{xy}$ is compact. If $T$ is locally compact, then $\chi_{\{x\}}T$ is compact. Hence $T_{xy}=J_x^*\chi_{\{x\}}TJ_y$ is compact.
+
+Conversely, suppose that each $T_{xy}$ is compact. For a function $f$ supported on a finite set $F\subset Y$,
+\begin{equation}\label{eq:finite-rows}
+ fT=\sum_{x\in F}\sum_{y\in B(x,R)}f(x)J_xT_{xy}J_y^*.
+\end{equation}
+The sum is finite, so $fT$ is compact. Since $(T^*)_{xy}=T_{yx}^*$ is compact for every $x,y$, we can apply \eqref{eq:finite-rows} to $T^*$ and $\overline f$. Thus $(Tf)^*=\overline f T^*$ is compact. Functions of finite support are dense in $C_0(Y)$, so $T$ is locally compact.
+
+\end{example}
+
+
+
+Suppose that $F\colon H\to H'$ is an isometry and $A\subset\mathcal B(H)$, $A'\subset\mathcal B(H')$ are nonunital $C^*$-algebras with $FAF^*\subset A'$. Let $\Ad_F\colon A\to A'$ be conjugation by $F$, so $\Ad_F(a)\colonequals FaF^*$. For $m\geqslant1$ let $F_m\colonequals\operatorname{diag}(F,\ldots,F)\colon H^m\to(H')^m$. Applying the unital extension $(\Ad_F)^+\colon A^+\to(A')^+$ entrywise, we obtain
+\begin{equation}\label{eq:unital-extension}
+ \begin{aligned}
+ (\Ad_F)^+_m\colon 1_m+M_m(A)&\longrightarrow 1_m+M_m(A')\\
+ u&\longmapsto 1_m+F_m(u-1_m)F_m^* .
+ \end{aligned}
+\end{equation}
+
+\subsection{Locally finite \texorpdfstring{$K$}{K}-homology and assembly}
+
+
+Yu introduced localization algebras to define the local index map \cite{Yu97}. 
+
+\begin{definition}\label{def_localization}
+Let $Y$ be a nonempty proper metric space, and fix an ample $Y$-module $H_Y$. Let $Y^+\colonequals Y\cup\{\infty\}$ be its one-point compactification. If $Y$ is compact, $\infty$ is an isolated point. Consider bounded, uniformly norm-continuous functions $T\colon [1,\infty)\to\mathcal B(H_Y)$ such that $T_t\colonequals T(t)$ is locally compact and has finite propagation for every $t\geqslant1$. For every open neighborhood $U$ of the diagonal in $Y^+\times Y^+$, we require that
+\begin{equation}\label{eq:local-support}
+ \supp(T_t)\subset U\cap(Y\times Y)
+\end{equation}
+for all sufficiently large $t$. The \emph{localised Roe algebra} $C_L^*(Y)$ associated to $H_Y$ is the completion of these families for the norm $\|T\|_\infty\colonequals\sup_{t\geqslant1}\|T_t\|$ \cite[Definition 6.6.1]{WY}.
+\end{definition}
+
+To verify \eqref{eq:local-support}, it suffices to show that $\propagation(T_t)\to0$ as $t\to\infty$. Indeed, let $U$ be as above. Since $(\infty,\infty)\in U$, there is a compact set $K\subset Y$ with $(Y\setminus K)^2\subset U$. By compactness of $K$, there is a $\delta>0$ such that $B(x,\delta)^2\subset U$ for all $x\in K$. Hence
+\begin{equation}\label{eq:diagonal-neighborhood}
+ \{(p,q)\in Y^2:d_Y(p,q)<\delta\}\subset U.
+\end{equation}
+
+For $q=0,1$, let $K_q(Y)$ be the locally finite analytic $K$-homology of $Y$ \cite[Definition 6.3.1]{WY}. Since $H_Y$ is ample, we have a canonical isomorphism by \cite[Proposition 6.6.2]{WY}, \cite{WYErrata}
+\begin{equation}\label{eq:local-k-homology}
+ K_q(C_L^*(Y))\xrightarrow{\ \cong\ }K_q(Y).
+\end{equation}
+Each continuous proper map $f\colon Y\to Y'$ induces a homomorphism $f_*\colon K_q(Y)\to K_q(Y')$. If $f$ and $g$ are properly homotopic, then $f_*=g_*$ \cite[Theorems 6.2.10 and 6.4.16]{WY}. For continuous coarse maps $f\colon Y\to Y'$, the isomorphism \eqref{eq:local-k-homology} is natural for the homomorphisms on the $K$-theory of localised Roe algebras \cite[Theorem 6.6.3]{WY}.
+
+Evaluation at $t=1$ defines a $*$-homomorphism $\operatorname{ev}_1\colon C_L^*(Y)\to C^*(Y)$. Under \eqref{eq:local-k-homology}, the induced homomorphism is the \emph{higher index map} $\operatorname{Ind}_Y\colon K_q(Y)\to K_q(C^*(Y))$ \cite[Definition 7.1.1]{WY}. In odd degree, let $u=(u_t)_{t\geqslant1}\in M_n(C_L^*(Y)^+)$ be a unitary with $\epsilon_{C_L^*(Y)}(u)=1_n$. For the image $z\in K_1(Y)$ of $[u]$ under \eqref{eq:local-k-homology}, we have
+\begin{equation}\label{eq:index-evaluation}
+ \operatorname{Ind}_Y(z)=(\operatorname{ev}_1)_*[u]=[u_1]\in K_1(C^*(Y)).
+\end{equation}
+
+\begin{definition}\label{def_prelim-coarse-khomology}
+The \emph{coarse $K$-homology} of a uniformly discrete space $Y$ of bounded geometry is
+\begin{equation}\label{eq:coarse-k-homology}
+KX_q(Y)\colonequals\varinjlim_{r\to\infty} K_q(P_r(Y)),
+\end{equation}
+with transition maps $(i_{sr}^Y)_*\colon K_q(P_r(Y))\to K_q(P_s(Y))$ for $s\geqslant r$ \cite[\S\,2.3]{STY}, \cite[\S\,4]{WY12}. Let $c_{P_r(Y)}\colon K_q(P_r(Y))\to KX_q(Y)$ be the canonical homomorphism.
+\end{definition}
+
+A class from scale $r$ vanishes in the direct limit if and only if it vanishes at a later scale. Since the positive integers are cofinal,
+\begin{equation}\label{eq:scale-kernel}
+ \ker c_{P_r(Y)}=\bigcup_{\substack{s\in\N\\s\geqslant r}}\ker(i_{sr}^Y)_* .
+\end{equation}
+For example, let $C$ be a cycle of length four with its graph metric. Then $P_1(C)$ is a circle, while the four vertices span a $3$-simplex in $P_2(C)$. This simplex is compact and contractible, so $K_1(P_2(C))=K_1(\{\mathrm{pt}\})=0$. Thus $(i^C_{21})_*\colon K_1(P_1(C))\to K_1(P_2(C))$ sends the circle class to zero.
+
+\begin{definition}\label{def_prelim-assembly}
+The vertex inclusion $j_r\colon Y=P_0(Y)\hookrightarrow P_r(Y)$ is a coarse equivalence by Proposition \ref{app_metric-properties}. By \cite[Theorem 5.1.15]{WY}, the induced map is an isomorphism $(j_r)_*\colon K_q(C^*(Y))\to K_q(C^*(P_r(Y)))$. Following \cite[Theorem 7.2.16]{WY}, we define the \emph{coarse assembly map} $\mu_Y\colon KX_q(Y)\to K_q(C^*(Y))$ as follows. For every $r\geqslant0$ and $z\in K_q(P_r(Y))$, let
+\begin{equation}\label{eq:assembly-at-scale}
+\mu_Y\bigl(c_{P_r(Y)}(z)\bigr)\colonequals(j_r)_*^{-1}\!\left(\operatorname{Ind}_{P_r(Y)}(z)\right).
+\end{equation}
+\end{definition}
+
+For $s\geqslant r$ we have $i_{sr}^Yj_r=j_s$. By naturality of the higher index \cite[Lemma 7.1.3]{WY}, for $z\in K_q(P_r(Y))$ we have
+\begin{equation}\label{eq:assembly-compatible}
+ (j_s)_*^{-1}\operatorname{Ind}_{P_s(Y)}\bigl((i_{sr}^Y)_*z\bigr)
+   =(j_r)_*^{-1}\operatorname{Ind}_{P_r(Y)}(z).
+\end{equation}
+It follows that \eqref{eq:assembly-at-scale} is independent of the choice of scale. At scale zero, $P_0(Y)$ identifies isometrically with $Y$, so the vertex inclusion $j_0$ is the identity. Taking $r=0$ in \eqref{eq:assembly-at-scale}, we obtain
+\begin{equation}
+\mu_Y\bigl(c_{P_0(Y)}(z)\bigr)=\operatorname{Ind}_Y(z)
+\end{equation}
+for every $z\in K_q(Y)$.
+
+
+
+
+\paragraph{The coarse index of a spin Dirac operator.}
+Let $M$ be a complete connected Riemannian spin manifold. Let $q\colonequals\dim(M)\bmod 2$. Write $[D_M]\in K_q(M)$ for the $K$-homology class of the spin Dirac operator $D_M$.
+
+
+
+
+
+Let $Y\subset M$ be uniformly discrete and have bounded geometry in the induced metric. Assume that for some $R>0$ the open balls $U_y\colonequals\{x\in M:d_M(x,y)<R\}$, $y\in Y$, cover $M$. Choose a locally finite partition of unity $(\phi_y)_{y\in Y}$ subordinate to this cover, with $\phi_y\colon M\to[0,1]$.
+
+
+
+
+If $\phi_y(x)\phi_{y'}(x)>0$, then $d_M(y,y')<2R$. The points $y$ with $\phi_y(x)>0$ thus span a simplex of $P_{2R}(Y)$. For $r\colonequals2R$, define
+\begin{equation}\label{eq:coarsening-map}
+ \begin{aligned}
+ \phi\colon M&\longrightarrow P_r(Y)\\
+ x&\longmapsto\sum_{y\in Y}\phi_y(x)y .
+ \end{aligned}
+\end{equation}
+Since the partition of unity is locally finite, $\phi$ is continuous. To check properness, let $K\subset P_r(Y)$ be compact. By Proposition \ref{app_metric-properties}, $K$ is contained in a finite subcomplex with vertex set $F$. By \eqref{eq:coarsening-map}, $\phi^{-1}(K)$ is a closed subset of $\bigcup_{y\in F}B_M(y,R)$. This finite union of closed balls is compact by the Hopf--Rinow theorem, so $\phi$ is proper.
+
+The coarse $K$-homology class of $D_M$ is its image under the composite
+\begin{equation}\label{eq:dirac-coarsening}
+ K_q(M)\xrightarrow{\ \phi_*\ }K_q(P_r(Y))
+       \xrightarrow{\ c_{P_r(Y)}\ }KX_q(Y).
+\end{equation}
+
+The inclusion $j\colon Y\hookrightarrow M$ is a coarse equivalence and induces an isomorphism $j_*\colon K_q(C^*(Y))\to K_q(C^*(M))$. For the case of a noncompact manifold of bounded geometry, see \cite[\S\,2.2]{YuSurvey}. Write $\operatorname{Ind}(D_M)=\operatorname{Ind}_M([D_M])$. For each $x\in M$, choose $\sigma(x)\in Y$ with $\phi_{\sigma(x)}(x)>0$. Since $d_M(x,\sigma(x))<R$, $\sigma$ is a coarse inverse to $j$. The points $\phi(x)$ and $j_r(\sigma(x))$ belong to a common simplex, so $\phi$ is close to $j_r\circ\sigma$. Thus $\phi$ is coarse and $\phi_*=(j_r)_*j_*^{-1}$ on Roe algebra $K$-theory by \cite[Theorem 5.1.15]{WY}. By naturality of the higher index \cite[Lemma 7.1.3]{WY} and \eqref{eq:assembly-at-scale}, we obtain
+\begin{equation}\label{eq:dirac-index}
+ \operatorname{Ind}(D_M)=
+ j_*\mu_Y\!\left(c_{P_r(Y)}(\phi_*[D_M])\right)\in K_q(C^*(M)).
+\end{equation}
+If $c_{P_r(Y)}(\phi_*[D_M])$ has infinite order and $\mu_Y$ is rationally injective, then $\operatorname{Ind}(D_M)$ has infinite order.
+
+\section{Construction of the space \texorpdfstring{$X$}{X}}\label{sec_construction}
+
+Following the construction of OpenAI \cite{OAI}, we replace each interior vertex of a hexagonal disc $D_j$ in the triangular lattice by a finite Cayley graph. We keep one vertex over each boundary vertex. We define the edges between these fibers so that each edge path in $D_j$ lifts from any vertex over its initial point. We shall also need a degree bound independent of $j$.
+
+\subsection{The lattice discs and their boundaries}\label{sec_base-discs}
+
+The finite group over a vertex depends on its distance from the boundary. To compute this distance, we first find the graph metric on $D_j$ in lattice coordinates.
+
+Let $e_1\colonequals(1,0)$ and $e_2\colonequals(1/2,\sqrt{3}/2)$. We use the \emph{coordinate map}
+\begin{equation}\label{eq:lattice-coordinates}
+\begin{aligned}
+ L\colon \R^2 &\longrightarrow \R^2,\\
+ (a,b)&\longmapsto ae_1+be_2
+   =\left(a+\frac b2,\frac{\sqrt 3\,b}{2}\right).
+\end{aligned}
+\end{equation}
+
+The triangular lattice has vertex set $L(\Z^2)$. Two vertices with lattice coordinates $u,v\in\Z^2$ are adjacent if and only if $v-u$ is one of
+\begin{equation}\label{eq:lattice-neighbors}
+\pm(1,0),\qquad \pm(0,1),\qquad \pm(1,-1).
+\end{equation}
+We measure lattice distances with the function
+\begin{equation}\label{eq:hexagon-norm}
+ \begin{aligned}
+ \rho\colon \R^2&\longrightarrow [0,\infty),\\
+ (a,b)&\longmapsto \max\{|a|,|b|,|a+b|\}.
+ \end{aligned}
+\end{equation}
+For each integer $j\geqslant2$, let $D_j$ be the subgraph induced by the vertices $u\in\Z^2$ with $\rho(u)\leqslant j$. Thus $D_j$ contains every lattice edge with both endpoints in this set \cite[\S\,1.4]{BM76}. We give each edge length one.
+
+An edge path is a finite sequence of oriented edges in which the terminal vertex of each edge is the initial vertex of the next. Vertices and edges may repeat \cite[\S\,1.A]{Hatcher}. For $u,v\in D_j$, write $(a,b)\colonequals v-u$. At each step the two coordinates and their sum change by at most one. Hence $d_{D_j}(u,v)\geqslant\rho(a,b)$.
+
+If $ab\geqslant0$, take $|a|$ steps along the first coordinate axis and then $|b|$ along the second, towards $v$ in each case. If $ab<0$, take $\min\{|a|,|b|\}$ steps in direction $(\operatorname{sgn}a,\operatorname{sgn}b)$. Complete the path to $v$ along a coordinate axis.
+
+In both cases, the two coordinates and their sum change monotonically along the path. Since their absolute values at $u$ and $v$ are at most $j$, every vertex of the path is in $D_j$. Counting the edges, we obtain
+\begin{equation}\label{eq:disc-distance}
+ d_{D_j}(u,v)=\rho(a,b)=
+ \begin{cases}|a|+|b|,&ab\geqslant0,\\ \max\{|a|,|b|\},&ab<0.\end{cases}
+\end{equation}
+
+
+
+
+Let $C_j$ be the cycle along the perimeter of the hexagon. Each of the six sides has $j$ edges. The corners, in counterclockwise order, are
+\begin{equation}\label{eq:hexagon-corners}
+(j,0),\quad (0,j),\quad (-j,j),\quad (-j,0),\quad (0,-j),\quad (j,-j).
+\end{equation}
+The vertices of $C_j$ are the lattice points with $\rho(u)=j$. By \eqref{eq:lattice-neighbors}, the only boundary neighbors of $(j,0)$ are $(j,-1)$ and $(j-1,1)$. For a vertex $u$ in the interior of the side $a+b=j$, its two boundary neighbors are $u+(1,-1)$ and $u-(1,-1)$. For the remaining sides and corners, rotate these pairs of neighbors through multiples of $\pi/3$.
+
+
+
+
+
+
+
+
+Let $W_j$ be the closed disc obtained by filling the elementary triangles of $D_j$. For each lattice edge $uv$, write $[L(u),L(v)]$ for the \emph{closed line segment} from $L(u)$ to $L(v)$. Thus
+\begin{equation}\label{eq:lattice-edge-segment}
+ [L(u),L(v)]=\{(1-t)L(u)+tL(v):0\leqslant t\leqslant1\}.
+\end{equation}
+
+
+In Euclidean coordinates,
+\begin{equation}\label{eq:closed-hexagon}
+\begin{aligned}
+ W_j&=\{L(a,b):(a,b)\in\R^2,\ |a|\leqslant j,\ |b|\leqslant j,\ |a+b|\leqslant j\},\\
+ \partial W_j&=\bigcup_{uv\text{ an edge of }C_j}[L(u),L(v)].
+\end{aligned}
+\end{equation}
+For instance, the barycenter $(e_1+e_2)/3$ is in $W_j\setminus |D_j|$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x={(1.05cm,0cm)},y={(.525cm,.9093267cm)},font=\small]
+ \fill[black!12] (0,0)--(1,0)--(0,1)--cycle;
+ \foreach \a in {-2,...,2}{\foreach \b in {-2,...,2}{
+  \pgfmathtruncatemacro{\ok}{max(abs(\a),abs(\b),abs(\a+\b))<=2}
+  \ifnum\ok=1
+   \foreach \da/\db in {1/0,0/1,-1/1}{
+    \pgfmathtruncatemacro{\aa}{\a+\da}
+    \pgfmathtruncatemacro{\bb}{\b+\db}
+    \pgfmathtruncatemacro{\nextok}{max(abs(\aa),abs(\bb),abs(\aa+\bb))<=2}
+    \ifnum\nextok=1 \draw[black!50] (\a,\b)--(\aa,\bb);\fi}
+  \fi}}
+ \draw[thick] (2,0)--(0,2)--(-2,2)--(-2,0)--(0,-2)--(2,-2)--cycle;
+ \draw[very thick] (-2,0)--(2,0);
+ \foreach \a in {-2,...,2}{\foreach \b in {-2,...,2}{
+  \pgfmathtruncatemacro{\ok}{max(abs(\a),abs(\b),abs(\a+\b))<=2}
+  \ifnum\ok=1 \fill (\a,\b) circle[radius=1.35pt];\fi}}
+ \node[left] at (-2,0) {$(-2,0)$}; \node[right] at (2,0) {$(2,0)$};
+ \node[below left] at (0,0) {$0$};
+ \node[font=\scriptsize,inner sep=0pt] at ({1/3},{1/3}) {$\times$};
+\end{tikzpicture}
+\caption{The horizontal path has four edges. Each boundary arc between its endpoints has six. The cross marks the barycenter of one triangle of $W_2$.}
+\label{fig_disc-lattice}
+\end{figure}
+
+In Figure \ref{fig_disc-lattice}, let $u\colonequals(-2,0)$ and $v\colonequals(2,0)$. Then
+\begin{equation}\label{eq:opposite-corners}
+d_{C_2}(u,v)=6,\qquad d_{D_2}(u,v)=4.
+\end{equation}
+In general, the inclusion $C_j\hookrightarrow D_j$ is $1$-Lipschitz, since every path in $C_j$ is a path in $D_j$ of the same length.
+
+The depth of a vertex $u\in D_j$ is $k_j(u)\colonequals j-\rho(u)\in\{0,\ldots,j\}$. We prove that
+\begin{equation}\label{eq:disc-depth}
+ d_{D_j}(u,C_j)=k_j(u).
+\end{equation}
+By \eqref{eq:disc-distance}, each lattice step changes $\rho$ by at most one. Since $\rho=j$ on $C_j$, every path from $u$ to $C_j$ has length at least $j-\rho(u)=k_j(u)$.
+
+
+
+
+
+
+To reach $C_j$ in $k_j(u)$ steps, we need $\rho$ to increase by one at each step. Recall that $\rho$ is the maximum of the six linear functionals $(a,b)\mapsto\pm a,\pm b,\pm(a+b)$. Choose one of them, $f$, such that $f(u)=\rho(u)$. At least one coefficient of $f$ is $1$ or $-1$. Hence we may choose a step $d$ among $(1,0),(-1,0),(0,1),(0,-1)$ in \eqref{eq:lattice-neighbors} with $f(d)=1$.
+
+For every integer $m$ with $0\leqslant m\leqslant k_j(u)$, we have
+\begin{equation}\label{eq:depth-geodesic}
+\begin{aligned}
+\rho(u)+m
+&= f(u)+mf(d)=f(u+md) && \bigl(f(u)=\rho(u),\ f(d)=1\bigr)\\
+&\leqslant \rho(u+md) && (f\leqslant\rho)\\
+&\leqslant \rho(u)+\rho(md) && \text{(triangle inequality)}\\
+&= \rho(u)+m && \bigl(\rho(md)=m\rho(d),\ \rho(d)=1\bigr).
+\end{aligned}
+\end{equation}
+Thus $\rho(u+md)=\rho(u)+m\leqslant j$, so each vertex $u+md$ belongs to $D_j$. At $m=k_j(u)$, we have $\rho(u)+k_j(u)=j$, so the final vertex belongs to $C_j$. The path $u,u+d,\ldots,u+k_j(u)d$ has length $k_j(u)$. For adjacent vertices $u,v$, we have $|k_j(u)-k_j(v)|\leqslant1$ by the triangle inequality for $d_{D_j}$.
+
+\subsection{The finite groups}\label{sec_tower}
+
+At depth $k$ we index the vertices of each fiber by a finite group $Q_k$. Within each fiber we use the images of twelve generators. For each adjacent lattice vertex of depth $k+1$, we will count the lifts of an element under $Q_{k+1}\to Q_k$.
+
+Let $\Gamma\colonequals\operatorname{SL}_3(\Z)$ and let $E_{ab}$ be the matrix with a single $1$ in position $(a,b)$ and zeros elsewhere. Let
+\begin{equation}\label{eq:generators}
+S\colonequals\{I_3+\varepsilon E_{ab}:1\leqslant a,b\leqslant3,\ a\ne b,\ \varepsilon=\pm1\},
+\end{equation}
+so $|S|=12$. Let $Q_0\colonequals\{1\}$. For every integer $k\geqslant1$, let
+\begin{equation}\label{eq:quotients}
+ Q_k\colonequals\operatorname{SL}_3(\Z/2^k\Z).
+\end{equation}
+For $1\leqslant\ell\leqslant k$, let $\varphi^k_\ell\colon Q_k\to Q_\ell$ be entrywise reduction modulo $2^\ell$. Let $\varphi^k_0\colon Q_k\to Q_0$ be the unique homomorphism. For $0\leqslant m\leqslant\ell\leqslant k$ we have
+\begin{equation}\label{eq:successive-reductions}
+ \varphi^k_k=\operatorname{id}_{Q_k},\qquad
+ \varphi^\ell_m\circ\varphi^k_\ell=\varphi^k_m.
+\end{equation}
+We use $s$ also for the image of $s\in S$ in $Q_k$.
+
+\begin{lemma}\label{lem_tower}
+The set $S$ is symmetric and generates $\Gamma$. Reduction $\Gamma\to Q_k$ is surjective for every $k$. For $p\in Q_k$, the number of its lifts to $Q_{k+1}$ is
+\begin{equation}\label{eq:kernel-bound}
+ |(\varphi^{k+1}_k)^{-1}(\{p\})|=h_k,
+ \qquad h_k\colonequals|\ker\varphi^{k+1}_k|=
+ \begin{cases}168,&k=0,\\ 2^8,&k\geqslant1.\end{cases}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For $n\in\Z$ and $a\ne b$, let $e_{ab}(n)\colonequals I_3+nE_{ab}$. Since $E_{ab}^2=0$,
+\begin{equation}\label{eq:elementary-powers}
+ e_{ab}(1)^n=e_{ab}(n),\qquad e_{ab}(n)^{-1}=e_{ab}(-n).
+\end{equation}
+Thus $S=S^{-1}$. For any unit $t$ in $\Z$ or $\Z/2^k\Z$, we may apply the following products of elementary matrices to any two rows.
+\begin{equation}\label{eq:two-row-operations}
+\begin{aligned}
+ w(t)&\colonequals\begin{pmatrix}1&t\\0&1\end{pmatrix}
+        \begin{pmatrix}1&0\\-t^{-1}&1\end{pmatrix}
+        \begin{pmatrix}1&t\\0&1\end{pmatrix}
+       =\begin{pmatrix}0&t\\-t^{-1}&0\end{pmatrix},\\
+ w(t)w(-1)&=\operatorname{diag}(t,t^{-1}).
+\end{aligned}
+\end{equation}
+
+Let $A\in\operatorname{SL}_3(\Z)$. Every common divisor of the entries in its first column divides $\det A=1$, so these entries have greatest common divisor one. Choose two distinct rows $a$ and $b$ of the matrix. Let $x$ and $y$ be the corresponding entries in the first column. If $y\ne0$, there are integers $n$ and $r$ such that $x=ny+r$ and $0\leqslant r<|y|$. Subtract $n$ times row $b$ from row $a$. Then apply $w(1)$ to rows $a$ and $b$ in that order. In the first column we obtain
+\begin{equation}\label{eq:euclidean-two-rows}
+ \binom{x}{y}\longmapsto\binom{x-ny}{y}=\binom{r}{y}
+ \longmapsto w(1)\binom{r}{y}=\binom{y}{-r}.
+\end{equation}
+At each step, the absolute value of the second entry decreases from $|y|$ to $r$. Apply \eqref{eq:euclidean-two-rows} to rows one and two until the entry in position $(2,1)$ is zero. Then apply it to rows one and three until the entry in position $(3,1)$ is zero. Since these operations preserve the greatest common divisor, the first column is now $(\pm1,0,0)^t$. If the first entry is $-1$, apply $w(1)^2=-I_2$ to rows one and two to make it $1$.
+
+
+
+
+
+
+
+Let $A\in Q_k$ with $k\geqslant1$. Since $\det A=1$, the first column is nonzero modulo $2$. Choose an odd entry $t$ in this column, so $t$ is a unit in $\Z/2^k\Z$. Write $R_i$ for row $i$. If $t$ is in row $i>1$, use $w(1)$ to replace $(R_1,R_i)$ by $(R_i,-R_1)$.
+
+
+
+To make the first entry equal to $1$, multiply $R_1$ by $t^{-1}$ and $R_2$ by $t$. By \eqref{eq:two-row-operations}, this operation on the first two rows is $\operatorname{diag}(t^{-1},t)=w(t^{-1})w(-1)$. The first column now has the form $(1,a,b)^t$. Subtracting $aR_1$ from $R_2$ and $bR_1$ from $R_3$, we obtain
+\begin{equation}\label{eq:first-column}
+ e_{31}(-b)e_{21}(-a)(1,a,b)^t=(1,0,0)^t.
+\end{equation}
+
+
+
+
+
+
+
+
+In either ring, the lower $2\times2$ block now has determinant one. Reduce the first column of this block to $(1,0)^t$ by the same operations on rows two and three. Since the block has determinant one, its lower right entry is one. To clear the entries above the diagonal, use
+\begin{equation}\label{eq:triangular-form}
+ e_{12}(-x)e_{13}(-y)e_{23}(-z)
+ \begin{pmatrix}1&x&y\\0&1&z\\0&0&1\end{pmatrix}=I_3.
+\end{equation}
+Over $\Z$, every elementary matrix used in this reduction belongs to $\langle S\rangle$ by \eqref{eq:elementary-powers}. Hence $\Gamma=\langle S\rangle$. Over $\Z/2^k\Z$, each row addition is the reduction of some $e_{ab}(n)$ with $n\in\Z$. Hence the reduction maps $\Gamma\to Q_k$ and $\varphi^{k+1}_k\colon Q_{k+1}\to Q_k$ are surjective.
+
+For $k\geqslant1$, the lifts of $I_3$ in $M_3(\Z/2^{k+1}\Z)$ have the form $I_3+2^k A$ with $A\in M_3(\mathbb F_2)$. Since $2k\geqslant k+1$, all terms of degree at least two in $2^k$ vanish modulo $2^{k+1}$ in the determinant expansion. Thus
+\begin{equation}\label{eq:trace-reduction}
+ \det(I_3+2^k A)\equiv 1+2^k(a_{11}+a_{22}+a_{33})\pmod{2^{k+1}}.
+\end{equation}
+Thus $I_3+2^kA$ is in $\ker(\varphi^{k+1}_k\colon Q_{k+1}\to Q_k)$ if and only if $a_{33}=a_{11}+a_{22}$ in $\mathbb F_2$. We can choose the eight entries other than $a_{33}$ independently. Thus $|\ker\varphi^{k+1}_k|=2^8$.
+
+For $k=0$ we have $\ker\varphi^1_0=Q_1$. Since $\mathbb F_2^\times=\{1\}$, the invertible matrices over $\mathbb F_2$ all have determinant one. We choose a nonzero first column, a second column outside its span, and a third column outside the span of the first two. Hence
+\begin{equation}\label{eq:size-first-quotient}
+ |Q_1|=(2^3-1)(2^3-2)(2^3-2^2)=168 .
+\end{equation}
+For $p\in Q_k$, choose $\widetilde p\in Q_{k+1}$ with $\varphi^{k+1}_k(\widetilde p)=p$. Then
+\begin{equation}\label{eq:reduction-coset}
+ (\varphi^{k+1}_k)^{-1}(\{p\})
+ =\widetilde p\ker\varphi^{k+1}_k .
+\end{equation}
+Thus each fiber of $\varphi^{k+1}_k$ has $|\ker\varphi^{k+1}_k|$ elements.
+\end{proof}
+
+
+
+\paragraph{The diagonal elements.}\label{sec_holonomy}
+
+For edges crossing the ray of \S\,\ref{sec_crossing}, we use right multiplication by $g_k$ or $g_k^{-1}$. We choose $g_k\in Q_k$ so that its reduction in $Q_\ell$ is $g_\ell$ whenever $\ell\leqslant k$.
+
+\begin{definition}\label{def_holonomy}
+Let $g_0\colonequals1$. For every $k\geqslant1$, let $3^{-1}$ be the inverse of $3$ in $\Z/2^k\Z$ and define
+\begin{equation}\label{eq:holonomy}
+ g_k\colonequals\operatorname{diag}(3,3^{-1},1)\in Q_k.
+\end{equation}
+\end{definition}
+For $1\leqslant\ell\leqslant k$, the image of the inverse of $3$ modulo $2^k$ is its inverse modulo $2^\ell$. Hence $\varphi^k_\ell(g_k)=g_\ell$. For $\ell=0$, both sides are $1$.
+
+\begin{remark}
+Let $\Z_2\colonequals\varprojlim_{k\geqslant1}\Z/2^k\Z$ be the ring of $2$-adic integers. For the proof of \cite[Lemma 3.1]{OAI}, it suffices to choose a unit $t\in1+2\Z_2$ such that $t^n+t^{-n}+1\notin\Z$ for every integer $n\geqslant1$. In the OpenAI preprint, the unit $t$ is chosen to be transcendental over $\Q$.
+
+In \eqref{eq:holonomy} we take $t=3$. For every $n\geqslant1$, we have $3^n+1\in\Z$ and $0<3^{-n}<1$, so $3^n+3^{-n}+1\notin\Z$. In Lemma \ref{lem_trace} we prove \eqref{eq:trace} for this choice of $t$.
+\end{remark}
+
+\subsection{The graphs \texorpdfstring{$X_j$}{Xj}}
+
+For adjacent lattice vertices, we specify which pairs of vertices in the two fibers are joined by an edge.
+
+\subsubsection{The signed crossing count}\label{sec_crossing}
+
+We first choose a ray in the plane and assign a sign to each crossing. In Euclidean coordinates, let
+\begin{equation}\label{eq:crossing-ray}
+R\colonequals\{(x,x/2):x>0\}.
+\end{equation}
+
+By \eqref{eq:lattice-coordinates}, a lattice vertex $L(a,b)$ on the line through $R$ satisfies $2a+b=2\sqrt{3}\,b$. Since $\sqrt{3}$ is irrational, $a=b=0$. By \eqref{eq:crossing-ray}, the origin is not in $R$.
+
+Let $u=(u_1,u_2)$ and $v=(v_1,v_2)$ be adjacent lattice vertices. For the oriented edge from $u$ to $v$, we traverse the segment \eqref{eq:lattice-edge-segment} from $L(u)$ to $L(v)$. Let $a(u,v)\in\{-1,0,1\}$ be the signed intersection of this oriented edge with $R$. Explicitly,
+\begin{equation}\label{eq:oriented-edge-count}
+a(u,v)\colonequals
+ \begin{cases}
+ \operatorname{sgn}(u_1v_2-u_2v_1),&[L(u),L(v)]\cap R\ne\varnothing,\\
+ 0,&[L(u),L(v)]\cap R=\varnothing.
+ \end{cases}
+\end{equation}
+
+At a crossing, $\det(L(u),L(v))=(\sqrt{3}/2)(u_1v_2-u_2v_1)$ is positive from below to above and negative from above to below. Thus $a(v,u)=-a(u,v)$. An edge with an endpoint at the origin has count zero. Let $a(u,u)\colonequals0$ to include steps within a single fiber. For $\gamma=(u_0,\ldots,u_n)$ with $u_h=u_{h+1}$ or $u_h$ adjacent to $u_{h+1}$ at each step, define
+\begin{equation}\label{eq:lattice-cross-count}
+ a(\gamma)\colonequals\sum_{h=0}^{n-1}a(u_h,u_{h+1}).
+\end{equation}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1.8cm,y=1.8cm,font=\small,>=Stealth]
+ \coordinate (O) at (0,0); \coordinate (U) at (1,0);
+ \coordinate (V) at (.5,.8660254); \coordinate (W) at (1.5,.8660254);
+ \coordinate (T) at (2,0);
+ \draw[black!45] (O)--(U)--(T)--(W)--(V)--(O) (U)--(V) (U)--(W);
+ \draw[dashed,->] (O)--(2.35,1.175) node[right] {$R$};
+ \draw[very thick,->] (U)--(.72,.484974);
+ \draw[very thick,->] (1.5,.8660254)--(1.28,.484974);
+ \draw[very thick,->] (1.15,0)--(1.64,0);
+ \foreach \P in {O,U,V,W,T}{\fill (\P) circle[radius=1.2pt];}
+ \node[below] at (O) {$0$}; \node[below] at (U) {$u$};
+ \node[above] at (V) {$v$}; \node[above] at (W) {$w$};
+ \node[below] at (T) {$z$};
+\end{tikzpicture}
+\caption{In lattice coordinates, $u=(1,0)$, $v=(0,1)$, $w=(1,1)$, and $z=(2,0)$. The oriented edges have crossing counts $a(u,v)=1$, $a(w,u)=-1$, and $a(u,z)=0$.}
+\label{fig_edge-cross}
+\end{figure}
+
+
+
+In the counterclockwise traversal of $\partial W_j$, we follow the side from $L(j,0)$ to $L(0,j)$. The first endpoint is below the line $y=x/2$, and the second is above it. Both endpoints have positive $x$-coordinates, so this side crosses $R$. Since $W_j$ is convex and contains the origin in its interior, $R$ meets no other side. We also note that the crossing is in the interior of a boundary edge because no lattice vertex is on $R$.
+
+
+
+
+
+\begin{lemma}\label{lem_crossing}
+One edge of $C_j$ crosses $R$. In the counterclockwise traversal of $C_j$, we have $a(u,v)=1$ on this edge and $a(u,v)=0$ on every other edge. Hence $a(C_j)=1$.\qed
+\end{lemma}
+
+
+
+
+
+\subsubsection{Fibers and lifted edges}\label{sec_fibers}
+
+Inside each fiber, we join $q$ to $sq$ by left multiplication. After inversion $q\mapsto q^{-1}$, the endpoints are $q^{-1}$ and $q^{-1}s^{-1}$. This is the Cayley graph for right multiplication used in \cite[Example 13.2.1]{WY}.
+
+\begin{construction}\label{constr_x}
+For $u\in D_j$ let $F_u\colonequals\{u\}\times Q_{k_j(u)}$. The vertex set and projection are
+\begin{equation}\label{eq:projection}
+X_j\colonequals\bigsqcup_{u\in D_j}F_u,\qquad
+ \begin{aligned}
+ \pi_j\colon X_j&\longrightarrow D_j,\\
+ (u,q)&\longmapsto u.
+ \end{aligned}
+\end{equation}
+For an oriented edge $uv$ of $D_j$, let $k\colonequals\min\{k_j(u),k_j(v)\}$ and $\tau_{uv}\colonequals g_k^{a(u,v)}$. In particular, $\tau_{vu}=\tau_{uv}^{-1}$. Give $X_j$ the following undirected edges, with loops and repeated edges omitted.
+\begin{enumerate}[label=(\arabic*)]
+\item\label{item_fiber} In $F_u$, join $(u,q)$ to $(u,sq)$ for each $s\in S$.
+\item\label{item_equal-depth} If $k_j(u)=k_j(v)=k$, join $(u,q)$ to $(v,q\tau_{uv})$ for each $q\in Q_k$.
+\item\label{item_depth-change} If $k_j(u)=k+1$ and $k_j(v)=k$, join $(u,q)$ to $(v,\varphi^{k+1}_k(q)\tau_{uv})$ for each $q\in Q_{k+1}$.
+\end{enumerate}
+We give each edge length one.
+\end{construction}
+
+
+
+For $j=3$, the vertices $u$ and $v$ of Figure \ref{fig_edge-cross} have depth two, and $z$ has depth one. In Figure \ref{fig_x3-pulled-layers}, the vertices in the upper layer have group coordinate $1$. In the lower layer, the group coordinate is $g_2$ at depth two and $g_3$ at the origin.
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[x=0.78053cm,y=0.78053cm,line cap=round,line join=round,
+  boundary/.style={draw=black,line width=.64pt},
+  common ring/.style={draw=black!75,line width=.54pt},
+  annular edge/.style={draw=black!39,line width=.31pt},
+  attachment/.style={draw=black!30,line width=.30pt},
+  shared attachment/.style={draw=black!84,line width=.62pt,
+    preaction={draw=white,line width=1.5pt}},
+  spoke/.style={draw=black!58,line width=.40pt},
+  rim/.style={draw=black!92,line width=.75pt},
+  switched edge/.style={draw=black,line width=1.06pt,
+    preaction={draw=white,line width=2.35pt}},
+  label text/.style={font=\small,text=black,inner sep=.5pt,fill=white}]
+  \coordinate (Tcenter) at (0,1.605);
+  \coordinate (Lcenter) at (0,-1.605);
+  \foreach \i in {0,...,5}{
+    \pgfmathsetmacro{\ang}{240+60*\i}
+    \pgfmathsetmacro{\outerang}{\ang-60}
+    \coordinate (B\i) at ({3*1.815*cos(\outerang)},{3*1.815*sin(\outerang)});
+    \coordinate (K\i) at ({2*1.815*cos(\outerang)},{2*1.815*sin(\outerang)});
+    \coordinate (T\i) at ({1.495*cos(\ang)},{1.605+1.495*sin(\ang)});
+    \coordinate (L\i) at ({1.495*cos(\ang)},{-1.605-1.495*sin(\ang)});
+  }
+  \foreach \i in {0,...,5}{
+    \pgfmathtruncatemacro{\nexti}{mod(\i+1,6)}
+    \path (B\i)--(B\nexti) coordinate[pos=.3333333] (J\i)
+                              coordinate[pos=.6666667] (H\i);
+    \path (K\i)--(K\nexti) coordinate[midway] (M\i);
+  }
+  \foreach \i in {0,...,5}{
+    \pgfmathtruncatemacro{\nexti}{mod(\i+1,6)}
+    \draw[annular edge] (B\i)--(K\i)--(J\i)--(M\i)--(H\i)--(K\nexti);
+    \draw[common ring] (K\i)--(M\i)--(K\nexti);
+    \draw[boundary] (B\i)--(J\i)--(H\i)--(B\nexti);
+  }
+  \foreach \P in {T,L}{
+    \foreach \i in {0,...,5}{
+      \pgfmathtruncatemacro{\nexti}{mod(\i+1,6)}
+      \draw[attachment] (\P\i)--(M\i)--(\P\nexti);
+      \ifnum\i=0\else
+        \draw[attachment] (\P\i)--(K\i);
+      \fi
+    }
+  }
+  \foreach \P in {T,L}{
+    \foreach \i in {0,...,5}{
+      \draw[spoke] (\P center)--(\P\i);
+      \ifnum\i>0
+        \pgfmathtruncatemacro{\nexti}{mod(\i+1,6)}
+        \draw[rim] (\P\i)--(\P\nexti);
+      \fi
+    }
+  }
+  \foreach \P in {T,L}{\draw[shared attachment] (\P0)--(K0);}
+  \pgfmathsetmacro{\cutpos}{2/(1+2*sqrt(3))}
+  \path (T0)--(T1) coordinate[pos=\cutpos] (cutT);
+  \path (L0)--(L1) coordinate[pos=\cutpos] (cutL);
+  \draw[black!77,line width=.35pt,dash pattern=on 1.7pt off 1.3pt]
+    (Tcenter)--(cutT)--(cutL)--(Lcenter);
+  \node[label text,fill=none,above right] at (cutT) {$R$};
+  \node[label text,left=6pt,yshift=-4.8pt] at (L0) {$(u,g_2)$};
+  \draw[switched edge] (T0)--(L1);
+  \draw[switched edge] (L0)--(T1);
+  \foreach \i in {0,...,5}{
+    \foreach \P in {B,J,H}{\fill[black] (\P\i) circle[radius=.85pt];}
+    \foreach \P in {K,M}{\fill[black] (\P\i) circle[radius=1.05pt];}
+  }
+  \filldraw[fill=white,draw=black,line width=.60pt] (K0) circle[radius=2.24pt];
+  \fill[black] (K0) circle[radius=1.0pt];
+  \foreach \idx in {0,1,2,3,4,5,center}{
+    \filldraw[fill=white,draw=black,line width=.54pt] (T\idx) circle[radius=1.47pt];
+    \begin{scope}[shift={(L\idx)}]
+      \fill[black] (0,1.80pt)--(1.80pt,0)--(0,-1.80pt)--(-1.80pt,0)--cycle;
+    \end{scope}
+  }
+  \node[label text,left=6pt,yshift=4.8pt] at (T0) {$(u,1)$};
+  \node[label text,right=3.8pt] at (T1) {$(v,1)$};
+  \node[label text,right=3.8pt] at (L1) {$(v,g_2)$};
+  \node[label text,above=2.0pt] at (Tcenter) {$(0,1)$};
+  \node[label text,below=2.0pt] at (Lcenter) {$(0,g_3)$};
+  \node[label text,left=6.0pt,yshift=5.2pt] at (K0) {$(z,1)$};
+  \path (B4)--(B5) coordinate[midway] (topside);
+  \node[font=\small,text=black,above=3pt,inner sep=1pt] at (topside) {$\pi_3^{-1}(C_3)$};
+\end{tikzpicture}
+\caption{In $X_3$, the bold edges join $(u,1)$ to $(v,g_2)$ and $(u,g_2)$ to $(v,1)$. Both marked vertices in $F_u$ are adjacent to $(z,1)$.}
+\label{fig_x3-pulled-layers}
+\end{figure}
+
+For adjacent $u,v$, let $d\colonequals k_j(u)$, $d'\colonequals k_j(v)$ and $k\colonequals\min\{d,d'\}$. By parts (2) and (3) of Construction \ref{constr_x}, the vertices $(u,q)$ and $(v,p)$ are adjacent if and only if
+\begin{equation}\label{eq:projected-labels}
+ \varphi^{d'}_k(p)=\varphi^{d}_k(q)\tau_{uv}.
+\end{equation}
+
+
+
+
+
+Let $x=(u,q)\in X_j$. For a neighbor $v$ of $u$, let $N_v(x)$ be the set of neighbors of $x$ in $F_v$. If $d=k_j(u)\geqslant k_j(v)=k$, then by \eqref{eq:projected-labels} we have
+\begin{equation}\label{eq:lower-neighbors}
+N_v(x)=\{(v,\varphi^d_k(q)\tau_{uv})\}.
+\end{equation}
+If $k_j(u)=k$ and $k_j(v)=k+1$, then
+\begin{equation}\label{eq:upper-neighbors}
+N_v(x)=\{(v,p):\varphi^{k+1}_k(p)=q\tau_{uv}\},
+ \qquad |N_v(x)|=h_k
+\end{equation}
+by Lemma \ref{lem_tower}. In particular, $N_v(x)$ is nonempty in both cases.
+
+\begin{lemma}\label{lem_graphs}
+Each $X_j$ is a finite connected graph. Its maximum degree is at most $|S|+6\cdot2^8$.
+\end{lemma}
+\begin{proof}
+By \eqref{eq:projection}, the number of vertices is $\sum_{u\in D_j}|Q_{k_j(u)}|<\infty$. To join $(u,q)$ to $(u,p)$ in one fiber, write $pq^{-1}=s_n\cdots s_1$ using Lemma \ref{lem_tower}. The successive labels are
+\begin{equation}\label{eq:cayley-path}
+q,\ s_1q,\ s_2s_1q,\ \ldots,\ s_n\cdots s_1q=p .
+\end{equation}
+Thus each fiber is connected. For adjacent $u,v\in D_j$, there is an edge from $F_u$ to $F_v$ by \eqref{eq:lower-neighbors} and \eqref{eq:upper-neighbors}. Since $D_j$ is connected, so is $X_j$.
+
+A vertex $x\in F_u$ has at most $|S|$ neighbors in $F_u$. For any $v$ adjacent to $u$, we have $|N_v(x)|\leqslant2^8$, so
+\begin{equation}\label{eq:graph-degree}
+ \deg_{X_j}(x)\leqslant |S|+\sum_{v\sim u}|N_v(x)|
+ \leqslant |S|+\deg_{D_j}(u)2^8\leqslant |S|+6\cdot2^8.
+\end{equation}
+\end{proof}
+
+\begin{lemma}\label{lem_path-fiber-distance}
+Every edge path in $D_j$ from $u$ to $v$ lifts to an edge path in $X_j$ starting at any $x\in F_u$.
+\end{lemma}
+\begin{proof}
+Write the path as $u=u_0,\ldots,u_m=v$. Let $x_0\colonequals x$. Given $x_h\in F_{u_h}$, choose $x_{h+1}\in N_{u_{h+1}}(x_h)$. Then $x_0,\ldots,x_m$ is a path of length $m$ with $x_m\in F_v$.
+\end{proof}
+
+For each $b\in C_j$, we have $F_b=\{(b,1)\}$. Give $\pi_j^{-1}(C_j)$ the edges of the induced subgraph of $X_j$. For $b,c\in C_j$, apply part (2) of Construction \ref{constr_x} at depth zero. Then $(b,1)$ and $(c,1)$ are adjacent if and only if $b$ and $c$ are adjacent in $C_j$. Hence the map
+\begin{equation}\label{eq:boundary-fiber-map}
+ \begin{aligned}
+ C_j&\longrightarrow \pi_j^{-1}(C_j),\\
+ b&\longmapsto (b,1)
+ \end{aligned}
+\end{equation}
+is a graph isomorphism.
+
+
+
+\subsection{The three disjoint unions and the boundary maps}
+
+To form the coarse disjoint unions $B,D$ and $X$, we join successive summands by edges of increasing length. We use the same joining lengths in all three unions.
+
+\begin{definition}\label{def_union}
+Let
+\begin{equation}\label{eq:disjoint-unions}
+B\colonequals\bigsqcup_{j\geqslant2}C_j,\qquad D\colonequals\bigsqcup_{j\geqslant2}D_j,\qquad
+ X\colonequals\bigsqcup_{j\geqslant2}X_j .
+\end{equation}
+
+Let $b_j\colonequals(j,0)\in C_j$ and $M_j\colonequals100+j^2$. For each $j\geqslant2$, add the following edges of length $M_j$.
+\begin{enumerate}[label=(\roman*)]
+\item in $B$, join $b_j\in C_j$ to $b_{j+1}\in C_{j+1}$;
+\item in $D$, join $b_j\in D_j$ to $b_{j+1}\in D_{j+1}$;
+\item in $X$, join $(b_j,1)\in X_j$ to $(b_{j+1},1)\in X_{j+1}$.
+\end{enumerate}
+On each vertex set in \eqref{eq:disjoint-unions}, take the distance between two vertices to be the minimum sum of edge lengths along a path between them \cite[\S\,1.8]{BM76}. The joining edges have no interior vertices (see Figure \ref{fig_joining-cycles}).
+
+The inclusions and the projection are
+\begin{equation}\label{eq:vertex-maps}
+\begin{alignedat}{3}
+ e\colon B&\longrightarrow D, &\qquad i\colon B&\longrightarrow X, &\qquad \pi\colon X&\longrightarrow D,\\
+ b&\longmapsto b, & b&\longmapsto (b,1), & (u,q)&\longmapsto u.
+\end{alignedat}
+\end{equation}
+We have $\pi\circ i=e$. For $u\in D_j$ its fiber is $\pi^{-1}(\{u\})=F_u$ and we write $k(u)\colonequals k_j(u)$.
+
+\end{definition}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,x=1cm,y=1cm]
+  \foreach \j/\cx/\radius in {2/0/.66,3/3/.99,4/6.25/1.32}{
+    \begin{scope}[shift={(\cx,-\radius)}]
+      \pgfmathtruncatemacro{\last}{\j-1}
+      \foreach \side in {0,...,5}{
+        \coordinate (A) at ({90+60*\side}:\radius);
+        \coordinate (B) at ({90+60*(\side+1)}:\radius);
+        \draw[black!70] (A) -- (B);
+        \foreach \m in {0,...,\last}{
+          \pgfmathsetmacro{\ratio}{\m/\j}
+          \fill ($(A)!\ratio!(B)$) circle[radius=.9pt];
+        }
+      }
+      \coordinate (b\j) at (0,\radius);
+      \fill (b\j) circle[radius=1.6pt];
+      \node at (0,0) {$C_{\j}$};
+    \end{scope}
+  }
+
+  \draw[thick] (b2) -- node[midway,above] {$M_2=104$} (b3);
+  \draw[thick] (b3) -- node[midway,above] {$M_3=109$} (b4);
+  \foreach \j in {2,3,4}{
+    \node[above] at (b\j) {$b_{\j}$};
+  }
+\end{tikzpicture}
+\caption{The first three cycles in $B$. The edge joining $b_j$ to $b_{j+1}$ has length $M_j=100+j^2$.}
+\label{fig_joining-cycles}
+\end{figure}
+
+\begin{lemma}\label{lem_union}
+The spaces $B,D,X$ are uniformly discrete proper coarse disjoint unions of bounded geometry.
+\begin{enumerate}[label=(\roman*)]
+\item For each $j\geqslant2$ and each pair $(Y,Y_j)\in\{(B,C_j),(D,D_j),(X,X_j)\}$, the restriction of $d_Y$ to $Y_j\times Y_j$ is the graph metric $d_{Y_j}$.
+\item The maps $e\colon B\to D$, $i\colon B\to X$ and $\pi\colon X\to D$ are proper and $1$-Lipschitz. For $b,b'\in B$,
+\begin{equation}\label{eq:boundary-metrics}
+d_X(i(b),i(b'))=d_D(e(b),e(b'))\leqslant d_B(b,b').
+\end{equation}
+
+
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+For $Y=B,D$ or $X$, let $Y_j$ be its $j$th summand. Let $p_j\colonequals b_j$ for $Y=B,D$ and $p_j\colonequals(b_j,1)$ for $Y=X$. The joining edge from $Y_j$ to $Y_{j+1}$ has endpoints $p_j,p_{j+1}$.
+
+(i) All edge lengths are positive integers, so there is a shortest path between any two vertices. If a path with both endpoints in $Y_j$ leaves $Y_j$, it passes through $p_j$ twice. Deleting the intervening edges shortens the path. Thus $d_Y(u,v)=d_{Y_j}(u,v)$ for $u,v\in Y_j$.
+
+Let $u\in Y_j$ and $v\in Y_\ell$, with $j<\ell$. To reach $v$ from $u$, we must pass through $p_j$, traverse the edges $p_mp_{m+1}$ for $j\leqslant m<\ell$, and then reach $v$ from $p_\ell$. Choosing shortest paths in $Y_j$ and $Y_\ell$ and traversing each joining edge once, we obtain
+\begin{equation}\label{eq:union-distance}
+ d_Y(u,v)=d_{Y_j}(u,p_j)+\sum_{m=j}^{\ell-1}M_m+d_{Y_\ell}(p_\ell,v).
+\end{equation}
+The minimum over $u\in Y_j$ and $v\in Y_\ell$ is attained at $(p_j,p_\ell)$. Thus
+\begin{equation}\label{eq:summand-distance}
+ d_Y(Y_j,Y_\ell)=\sum_{m=j}^{\ell-1}M_m\geqslant M_{\ell-1}=100+(\ell-1)^2.
+\end{equation}
+For $R\geqslant0$, choose $J\geqslant2$ with $M_J>R$. 
+
+If $j<\ell$ and $j+\ell\geqslant2J$, then $\ell>J$. By \eqref{eq:summand-distance}, $d_Y(Y_j,Y_\ell)>R$. By (i) and Definition \ref{def_prelim-coarse-union}, $Y$ is a coarse disjoint union.
+
+Each edge has length at least one. Thus distinct vertices have distance at least one, and a path of length at most $R$ has at most $\lfloor R\rfloor$ edges. By \eqref{eq:lattice-neighbors} and Lemma \ref{lem_graphs}, the degrees in each $Y_j$ are at most $|S|+6\cdot2^8$. At $p_j$ at most two more edges meet. Let $\Delta\colonequals |S|+6\cdot2^8+2$. From a fixed vertex there are at most $\Delta^n$ edge paths of $n$ edges. Hence
+\begin{equation}\label{eq:vertex-ball-bound}
+ \sup_{y\in Y}|B(y,R)|\leqslant\sum_{n=0}^{\lfloor R\rfloor}\Delta^n<\infty.
+\end{equation}
+Thus $Y$ has bounded geometry by Definition \ref{def_prelim-bounded-geometry}. Its closed balls are finite, hence compact.
+
+(ii) Each of $e$ and $i$ preserves the lengths of the edges in $B$. Under $\pi$, an edge in a fiber has image a single vertex. The image of every other edge is an edge of the same length. Let $f\colon Y\to Z$ be one of the maps in \eqref{eq:vertex-maps} and let $\gamma$ be a shortest edge path from $u$ to $v$ in $Y$. Then
+\begin{equation}\label{eq:union-map-lipschitz}
+ d_Z(f(u),f(v))\leqslant\operatorname{length}(f\circ\gamma)
+ \leqslant\operatorname{length}(\gamma)=d_Y(u,v).
+\end{equation}
+
+Compact subsets of the three discrete spaces are finite. Let $K\subset D$ and $L\subset X$ be finite. Since $e$ and $i$ are injective and $\pi^{-1}(\{u\})=F_u$,
+\begin{equation}\label{eq:finite-preimages}
+ \begin{gathered}
+ |e^{-1}(K)|\leqslant |K|,\qquad |i^{-1}(L)|\leqslant |L|,\\
+ \pi^{-1}(K)=\bigsqcup_{u\in K}F_u,\qquad
+ |\pi^{-1}(K)|=\sum_{u\in K}|Q_{k(u)}|<\infty.
+ \end{gathered}
+\end{equation}
+Thus $e$, $i$ and $\pi$ are proper.
+
+Let $b,b'\in B$. By Lemma \ref{lem_path-fiber-distance}, we can lift a shortest path from $e(b)$ to $e(b')$ one summand at a time. Since the endpoints and joining vertices have singleton fibers and the joining edges have matching lengths, this gives a path of the same length from $i(b)$ to $i(b')$. Equation \eqref{eq:boundary-metrics} follows from $\pi\circ i=e$ and the $1$-Lipschitz bounds for $\pi$ and $e$.
+\end{proof}
+
+
+\begin{remark}\label{rem_separated-union}
+If we take $M_j=\infty$ for all $j\geqslant 2$ in Definition \ref{def_union}, we get the separated coarse union $X_\infty$ of the graphs $X_j$ \cite[Definition 12.5.1]{WY}. Thus $d_{X_\infty}(x,y)=d_{X_j}(x,y)$ for $x,y\in X_j$, and $d_{X_\infty}(X_j,X_\ell)=\infty$ for $j\neq\ell$. For $x\in X_j$ and $0\leqslant r<\infty$, we have
+\begin{equation}
+B_{X_\infty}(x,r)=B_{X_j}(x,r)\subseteq B_X(x,r),
+\end{equation}
+so $X_\infty$ has bounded geometry by Lemma \ref{lem_union}.
+\end{remark}
+
+
+
+
+
+
+
+Let $f\colon B\hookrightarrow Y$ be either $e\colon B\hookrightarrow D$ or $i\colon B\hookrightarrow X$. The induced map at scale $r$ is
+\begin{equation}\label{eq:boundary-rips}
+\begin{aligned}
+ P_r(f)\colon P_r(B)&\longrightarrow P_r(Y),\\
+ \sum_b t_b b&\longmapsto\sum_b t_b f(b).
+ \end{aligned}
+\end{equation}
+By \eqref{eq:rips-lipschitz} with $L=1$, $P_r(f)$ is $1$-Lipschitz. It is proper by \eqref{eq:compact-preimage} and the compactness argument following it.
+
+\section{The boundary class}\label{sec_boundary}
+
+We use the oriented boundary circles to define $b\in KX_1(B)$. Each circle bounds a triangulated disc in $P_1(D)$, and we use these discs to prove $e_*b=0$. For each integer $r\geqslant1$ we construct a class in $K_1(P_r(X))$ whose image in $KX_1(X)$ is $\alpha=i_*b$.
+
+\subsection{The boundary circles and the filled discs}\label{sec_boundary-class}
+
+To specify a class in $K_1(P_1(B))$, we first identify this group with the product of the groups $K_1(|C_j|)$. By Lemma \ref{lem_union}, the metric of $B$ on $C_j$ is the cycle metric, and distinct cycles are at distance greater than one by \eqref{eq:summand-distance}. Since $C_j$ has $6j\geqslant12$ vertices, no three are pairwise adjacent. Thus
+\begin{equation}\label{eq:scale-one-boundary}
+ P_1(B)=\bigsqcup_{j\geqslant2}|C_j|.
+\end{equation}
+
+Let $U$ be an open subset of a second-countable locally compact Hausdorff space $Y$. Let $Y^+$ and $U^+$ be their one-point compactifications. For $q=0,1$, restriction from $Y$ to $U$ is induced by the collapse map \cite[Convention 6.4.13]{WY}
+\begin{equation}\label{eq:component-collapse}
+ \begin{aligned}
+ r_U\colon Y^+&\longrightarrow U^+,\\
+ y&\longmapsto\begin{cases}y,&y\in U,\\ \infty,&y\in Y^+\setminus U.\end{cases}
+ \end{aligned}
+\end{equation}
+For an open set $V\subset U$ and a compact set $K\subset U$, the inverse images
+\begin{equation}\label{eq:collapse-preimages}
+ r_U^{-1}(V)=V,\qquad r_U^{-1}(U^+\setminus K)=Y^+\setminus K
+\end{equation}
+are open in $Y^+$. Hence $r_U$ is continuous. Under the identification of locally finite $K$-homology with reduced $K$-homology of the one-point compactification, we write
+\begin{equation}\label{eq:restriction}
+ \begin{aligned}
+ (r_U)_*\colon K_q(Y)&\longrightarrow K_q(U),\\
+ z&\longmapsto z|_U .
+ \end{aligned}
+\end{equation}
+
+\begin{proposition}[{\cite[Theorem 6.4.20]{WY}}]\label{prop:component-restriction}
+Let $Y\colonequals\coprod_{j\geqslant1}Y_j$ be a topological disjoint union of second-countable locally compact Hausdorff spaces. For $q=0,1$ the map
+\begin{equation}\label{eq:component-product}
+ \begin{aligned}
+ K_q(Y)&\longrightarrow\prod_{j\geqslant1}K_q(Y_j),\\
+ z&\longmapsto (z|_{Y_j})_{j\geqslant1}
+ \end{aligned}
+\end{equation}
+is an isomorphism.
+\end{proposition}
+
+\begin{example}[The oriented circle class]\label{ex:circle-generator}
+
+
+
+We orient $S^1$ counterclockwise and write $z=e^{i\theta}$, where $\theta\in\R/2\pi\Z$. For the generator $[S^1]\in K_1(S^1)$, we take the class of the Dirac operator $-i\,d/d\theta$ \cite[\S\,4, equation (4)]{W20Bott}. In Appendix \ref{app_boundary-index}, we give a family of unitaries representing this class.
+
+\end{example}
+
+
+
+We number the vertices of $C_j$ counterclockwise as $v_0,\ldots,v_{6j-1}$, starting with the oriented edge $v_0v_1$ that crosses $R$. Let $v_{6j}\colonequals v_0$. For each integer $0\leqslant h<6j$ and each $0\leqslant t\leqslant1$, define
+\begin{equation}\label{eq:circle-parameter}
+ \begin{aligned}
+ \gamma_j\colon S^1&\longrightarrow|C_j|,\\
+ e^{2\pi i(h+t)/(6j)}&\longmapsto(1-t)v_h+tv_{h+1}.
+ \end{aligned}
+\end{equation}
+On each of the $6j$ closed arcs, $\gamma_j$ parametrizes one edge of $C_j$. At the common endpoint $e^{2\pi ih/(6j)}$, the value of $\gamma_j$ on each arc is $v_h$. Thus $\gamma_j$ is a continuous bijection. Since $S^1$ is compact and $|C_j|$ is Hausdorff, it is a homeomorphism. Let $[C_j]\colonequals (\gamma_j)_*[S^1]\in K_1(|C_j|)$. By Proposition \ref{prop:component-restriction}, there is a unique $\beta\in K_1(P_1(B))$ such that for every $j\geqslant2$,
+\begin{equation}\label{eq:circle-classes}
+ \beta|_{|C_j|}=(r_{|C_j|})_*\beta=[C_j].
+\end{equation}
+Let $b\colonequals c_{P_1(B)}(\beta)\in KX_1(B)$.
+
+\begin{lemma}\label{lem_base-filling}
+For the inclusion $e\colon B\hookrightarrow D$, we have
+\begin{equation}\label{eq:boundary-fills}
+ \begin{aligned}
+ (P_1(e))_*&\colon K_1(P_1(B))\longrightarrow K_1(P_1(D)),
+ & (P_1(e))_*\beta&=0,\\
+ e_*&\colon KX_1(B)\longrightarrow KX_1(D),
+ & e_*b&=0 .
+ \end{aligned}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+By \eqref{eq:summand-distance}, distinct summands $D_j$ and $D_\ell$ are at distance greater than one. Hence $P_1(D)$ is the topological disjoint union of the $P_1(D_j)$.
+
+By \eqref{eq:lattice-neighbors}, the six neighbors of a vertex in the full triangular lattice form a hexagon with no diagonals. A simplex of $P_1(D_j)$ containing that vertex can contain at most two of its neighbors, and these must be consecutive on the hexagon. It follows that every triangle is elementary and there are no higher-dimensional simplices. Conversely, the vertices of each elementary triangle in $W_j$ are pairwise adjacent in $D_j$. The affine extension of $u\mapsto L(u)$ on each simplex therefore identifies $P_1(D_j)$ with the triangulated disc $W_j$.
+
+Each $W_j$ is convex and hence contractible. By homotopy invariance, $K_1(W_j)\cong K_1(\{0\})=0$. By Proposition \ref{prop:component-restriction},
+\begin{equation}\label{eq:disc-vanishing}
+ K_1(P_1(D))\cong\prod_{j\geqslant2}K_1(W_j)=0,\qquad
+ (P_1(e))_*\beta=0 .
+\end{equation}
+By \eqref{eq:coarse-pushforward}, we obtain
+\begin{equation}\label{eq:filling-limit}
+ e_*b=e_*c_{P_1(B)}(\beta)
+      =c_{P_1(D)}\bigl((P_1(e))_*\beta\bigr)=0 .
+\end{equation}
+\end{proof}
+
+\subsection{The class in coarse \texorpdfstring{$K$}{K}-homology}\label{sec_candidate}
+
+To prove that $\alpha$ has infinite order, we shall work in $K_1(P_r(X))$ for each integer $r\geqslant1$. For integers $s\geqslant r\geqslant1$, let $i_{sr}\colon P_r(X)\hookrightarrow P_s(X)$ be the scale inclusion. Define
+\begin{equation}\label{eq:boundary-at-scale}
+ \begin{aligned}
+ i_r&\colonequals i_{r1}\circ P_1(i)\colon P_1(B)\longrightarrow P_r(X),\\
+ \alpha_r&\colonequals(i_r)_*\beta\in K_1(P_r(X)).
+ \end{aligned}
+\end{equation}
+The scale inclusions $i_{sr}$ are continuous and proper by Proposition \ref{app_metric-properties}. Since $i_{sr}\circ i_r=i_s$, we have $(i_{sr})_*\alpha_r=(i_s)_*\beta=\alpha_s$. Under the canonical maps to the direct limit,
+\begin{equation}\label{eq:boundary-limit}
+ c_{P_r(X)}(\alpha_r)=i_*c_{P_1(B)}(\beta)=i_*b=\alpha\in KX_1(X).
+\end{equation}
+
+\section{Vanishing of \texorpdfstring{$\mu_X(\alpha)$}{the assembly image of alpha}}
+\label{sec_averaging}
+
+By Lemma \ref{lem_base-filling}, $e_*b=0$ in $KX_1(D)$. We use averaging over the fibers of $\pi\colon X\to D$ to prove $\mu_X(i_*b)=0$, following OpenAI \cite{OAI}.
+
+For $Y\in\{B,D,X\}$ let $H_Y\colonequals\ell^2(Y)\otimes H_0$. We construct an isometry $V\colon H_D\to H_X$ onto the subspace of functions constant on each fiber of $\pi$. We prove that $\Phi(T)\colonequals VTV^*$ belongs to $C^*(X)$ for every $T\in C^*(D)$.
+
+\subsection{Averaging on the fibers}\label{sec_averaging-map}
+
+To construct the isometry, we normalize the characteristic function of each fiber. For $u\in D$, let
+\begin{equation}\label{eq:fiber-vector}
+\xi_u\colonequals\frac{1}{\sqrt{|F_u|}}\sum_{x\in F_u}\delta_x\in\ell^2(X).
+\end{equation}
+These vectors have norm one and pairwise disjoint supports. For $u\in D$ and $h\in H_0$, define $V$ on elementary tensors by
+\begin{equation}\label{eq:averaging-isometry}
+ \begin{aligned}
+ V\colon H_D&\longrightarrow H_X,\\
+ \delta_u\otimes h&\longmapsto \xi_u\otimes h.
+ \end{aligned}
+\end{equation}
+Since the $\xi_u$ are orthonormal, $V$ extends to an isometry and
+\begin{equation}\label{eq:averaging-image}
+V(H_D)=\bigoplus_{u\in D}(\C\xi_u\otimes H_0).
+\end{equation}
+For $u\in D$, $x\in F_u$, $\eta\in H_D$ and $\zeta\in H_X$, we have
+\begin{equation}\label{eq:averaging-formula}
+(V\eta)(x)=\frac{\eta(u)}{\sqrt{|F_u|}},\qquad
+ (V^*\zeta)(u)=\frac{1}{\sqrt{|F_u|}}\sum_{y\in F_u}\zeta(y).
+\end{equation}
+Let $p$ be the orthogonal projection in $\ell^2(X)$ onto the closed span of the $\xi_u$. For every $f\in\ell^2(X)$, $u\in D$ and $x\in F_u$, we have by \eqref{eq:averaging-formula}
+\begin{equation}\label{eq:averaging}
+ V^*V=1_{H_D},\qquad VV^*=p\otimes 1_{H_0},\qquad
+ (pf)(x)=\frac{1}{|F_u|}\sum_{y\in F_u}f(y).
+\end{equation}
+Let $T\in\mathcal B(H_D)$. For $u,v\in D$, $x\in F_u$ and $y\in F_v$, the matrix entry of $VTV^*$ is
+\begin{equation}\label{eq:averaged-entries}
+(VTV^*)_{xy}=\frac{T_{uv}}{\sqrt{|F_u|\,|F_v|}}.
+\end{equation}
+If $T_{uu}\ne0$, then $(VTV^*)_{xy}\ne0$ for all $x,y\in F_u$. In particular, $\operatorname{prop}(VTV^*)\geqslant\operatorname{diam}_X(F_u)$.
+
+\subsection{The spectral gap on the fibers}\label{sec_laplacian}
+
+We now approximate $p$ by polynomials in the Laplacian of the left action of $\Gamma=\mathrm{SL}_3(\Z)$. A polynomial of degree $n$ in this Laplacian has propagation at most $n$ on all of $X$.
+
+For a Hilbert space $H$, let $\mathcal U(H)$ be its unitary group. For $u\in D$ and $\gamma\in\Gamma$, let $\bar\gamma$ be the reduction of $\gamma$ in $Q_{k(u)}$. For each $(u,q)\in X$, define the left action $\lambda\colon \Gamma\to\mathcal U(\ell^2(X))$ by
+\begin{equation}\label{eq:left-action}
+\lambda(\gamma)\delta_{(u,q)}\colonequals \delta_{(u,\bar\gamma q)}.
+\end{equation}
+For the symmetric generating set $S$ of Lemma \ref{lem_tower}, define the bounded operator $\Delta_S$ on $\ell^2(X)$ by
+\begin{equation}\label{eq:group-laplacian}
+\Delta_S\colonequals\sum_{s\in S}(1-\lambda(s))
+ =\frac12\sum_{s\in S}(1-\lambda(s))^*(1-\lambda(s)).
+\end{equation}
+
+
+
+
+Let $G$ be a finite connected simple graph with vertex set $V$ and edge set $E$. We equip $V$ with counting measure. Following \cite[Definition 13.2.2]{WY}, we define the unnormalised graph Laplacian $\Delta_G$ on $\ell^2(V)$ by
+\begin{equation}\label{eq:graph-laplacian}
+ (\Delta_G f)(x)=\sum_{y:\,\{x,y\}\in E}\bigl(f(x)-f(y)\bigr),\qquad f\in\ell^2(V),\quad x\in V.
+\end{equation}
+
+
+
+As in \cite[Construction 13.2.6]{WY}, the sum in \eqref{eq:group-laplacian} is over the generating set $S$. Suppose $k(u)=1$, and let $G$ be the subgraph induced by $F_u$. Since $I_3+E_{ab}$ and $I_3-E_{ab}$ are congruent modulo $2$, each of the six neighbors of $x=(u,q)$ in $G$ occurs twice in the sum over $S$. Thus for $f\in\ell^2(F_u)$ we have
+\begin{equation}
+\begin{aligned}
+(\Delta_S f)(x)
+&=\sum_{s\in S}\bigl(f(x)-f(u,\bar s^{-1}q)\bigr)\\
+&=2\sum_{\substack{y\in F_u\\y\sim x}}\bigl(f(x)-f(y)\bigr)=2(\Delta_G f)(x).
+\end{aligned}
+\end{equation}
+By \eqref{eq:group-laplacian} and $\|1-\lambda(s)\|\leqslant2$, we have $0\leqslant\Delta_S\leqslant2|S|\,1_{\ell^2(X)}$. By Construction \ref{constr_x}, $d_X((u,q),(u,\bar s q))\leqslant1$ for every $(u,q)\in X$ and $s\in S$. Thus $\operatorname{prop}(\Delta_S)\leqslant1$.
+
+
+
+
+Following \cite[Definitions 1.1.1 and 1.1.3]{BHV}, we say that a discrete group $\Lambda$ has \emph{Kazhdan's property $(T)$} if there are a finite set $F\subseteq\Lambda$ and a number $\varepsilon>0$ with the following property. Let $\sigma\colon\Lambda\to\mathcal U(H)$ be a unitary representation. If there is a unit vector $\xi\in H$ such that $\|\sigma(s)\xi-\xi\|<\varepsilon$ for every $s\in F$, then there is a nonzero invariant vector $\eta\in H$. Here invariance means that $\sigma(g)\eta=\eta$ for every $g\in\Lambda$.
+
+
+
+
+
+
+
+
+\begin{lemma}\label{lem_spectral}
+There is $c>0$ such that $\operatorname{spec}(\Delta_S)\subset\{0\}\cup[c,2|S|]$. For each integer $n\geqslant1$, let $p_n\colonequals(1-\Delta_S/(2|S|))^n$. Then
+\begin{equation}\label{eq:uniform-averaging}
+ \operatorname{prop}(p_n)\leqslant n,\qquad
+ \|p_n-p\|\leqslant \left(1-\frac{c}{2|S|}\right)^n.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For $f\in\ell^2(X)$,
+\begin{equation}\label{eq:laplacian-form}
+\langle\Delta_S f,f\rangle=\frac{1}{2}\sum_{s\in S}\|\lambda(s)f-f\|^2.
+\end{equation}
+Thus $f\in\ker\Delta_S$ if and only if $\lambda(s)f=f$ for every $s\in S$. On $F_u$ we have $(\lambda(s)f)(u,q)=f(u,\bar s^{-1}q)$. By Lemma \ref{lem_tower}, the images of $S$ generate $Q_{k(u)}$. Thus $\ker\Delta_S$ consists of the functions that are constant on each fiber. By \eqref{eq:averaging},
+\begin{equation}\label{eq:laplacian-nullspace}
+\begin{aligned}
+ \ker\Delta_S&=p\ell^2(X),\\
+ H_\perp\colonequals(\ker\Delta_S)^\perp
+ &=\ker p=\left\{f\in\ell^2(X):\sum_{x\in F_u} f(x)=0\ \text{for every }u\in D\right\}.
+\end{aligned}
+\end{equation}
+Left multiplication by $\bar\gamma$ permutes the elements of each $Q_{k(u)}$, so $\lambda(\gamma)H_\perp=H_\perp$ for every $\gamma\in\Gamma$. The restriction of $\lambda$ to $H_\perp$ has no nonzero invariant vector.
+
+
+
+The group $\Gamma=\mathrm{SL}_3(\Z)$ has property $(T)$ \cite[Theorem 4.2.5]{BHV}, \cite{Kaz67}. Let $\kappa\colonequals\kappa(\Gamma,S)$ be the Kazhdan constant of $\Gamma$ with respect to $S$ \cite[Remark 1.1.4]{BHV}. Since $S$ generates $\Gamma$, we have $\kappa>0$ by \cite[Proposition 1.3.2(i)]{BHV}. Applying the definition of $\kappa$ to the restriction of $\lambda$ to $H_\perp$, we obtain for every $f\in H_\perp$
+\begin{equation}\label{eq:kazhdan-inequality}
+ \max_{s\in S}\|\lambda(s)f-f\|\geqslant\kappa\|f\|.
+\end{equation}
+It follows from \eqref{eq:laplacian-form} that
+\begin{equation}\label{eq:gap-estimate}
+\langle\Delta_S f,f\rangle
+ \geqslant\frac{1}{2}\max_{s\in S}\|\lambda(s)f-f\|^2
+ \geqslant\frac{1}{2}\kappa^2\|f\|^2 .
+\end{equation}
+
+Let $c\colonequals\kappa^2/2$. The restriction $\Delta_S|_{H_\perp}\colon H_\perp\to H_\perp$ is self-adjoint. By \eqref{eq:gap-estimate} and the upper bound on $\Delta_S$,
+\begin{equation}\label{eq:gap-restriction}
+ \operatorname{spec}(\Delta_S|_{H_\perp})\subset[c,2|S|],\qquad
+ \operatorname{spec}(\Delta_S)=\{0\}\cup\operatorname{spec}(\Delta_S|_{H_\perp}).
+\end{equation}
+On $\ker\Delta_S$, both $p_n$ and $p$ are the identity. On $H_\perp$, we have $p|_{H_\perp}=0$. By the continuous functional calculus,
+\begin{equation}\label{eq:projection-limit}
+ \|p_n-p\|=\|p_n|_{H_\perp}\|
+ =\sup_{t\in\operatorname{spec}(\Delta_S|_{H_\perp})}
+ \left(1-\frac{t}{2|S|}\right)^n
+ \leqslant\left(1-\frac{c}{2|S|}\right)^n.
+\end{equation}
+In the expansion of $p_n$, each term is a scalar multiple of a product of at most $n$ operators $\lambda(s)$. Each factor has propagation at most one by Construction \ref{constr_x}. Thus $\operatorname{prop}(p_n)\leqslant n$.
+\end{proof}
+
+\subsection{Operators between fibers}\label{sec_transport}
+
+In \S\,\ref{sec_boundary-maps}, we will tensor each matrix entry $T_{uv}$ of an operator on $H_D$ with a contraction $O_{uv}$ such that $O_{uv}\xi_v=\xi_u$. We construct $O_{uv}$ along a shortest path from $v$ to $u$.
+
+\begin{lemma}\label{lem_edge-properties}
+For all $u,v\in D$ there is an operator $O_{uv}\colon \ell^2(F_v)\to\ell^2(F_u)$ with
+\begin{equation}\label{eq:transport-bounds}
+\|O_{uv}\|\leqslant1,\qquad O_{uv}\xi_v=\xi_u,\qquad
+ \operatorname{prop}(O_{uv})\leqslant d_D(u,v).
+\end{equation}
+For the propagation bound, we regard $O_{uv}$ as an operator on $\ell^2(X)$ that vanishes on $\ell^2(X\setminus F_v)$ and takes values in $\ell^2(F_u)$.
+\end{lemma}
+
+\begin{proof}
+Let $u,v$ be adjacent in $D_j$, with $k(u)\geqslant k(v)$. For each $x\in F_u$, let $r_{vu}(x)$ be its unique neighbor in $F_v$. By \eqref{eq:projected-labels},
+\begin{equation}\label{eq:edge-reduction-map}
+ \begin{aligned}
+ r_{vu}\colon F_u&\longrightarrow F_v,\\
+ (u,q)&\longmapsto\bigl(v,\varphi^{k(u)}_{k(v)}(q)\tau_{uv}\bigr).
+ \end{aligned}
+\end{equation}
+If $k(u)=k(v)$, then $r_{vu}$ is a bijection. If $k(u)=k(v)+1$, every fiber of $r_{vu}$ has $h_{k(v)}$ points by \eqref{eq:kernel-bound}. In either case let $m\colonequals |F_u|/|F_v|$. Then $|r_{vu}^{-1}(\{y\})|=m$ for every $y\in F_v$.
+
+For $f\in\ell^2(F_v)$ let $O_{uv}f\colonequals m^{-1/2}f\circ r_{vu}$. Let $O_{vu}\colonequals O_{uv}^*\colon \ell^2(F_u)\to\ell^2(F_v)$. For $y\in F_v$ and $x\in F_u$ we have
+\begin{align}
+ O_{uv}\delta_y&=\frac{1}{\sqrt m}\sum_{x\in r_{vu}^{-1}(\{y\})}\delta_x,\label{eq:edge-lift}\\
+ O_{vu}\delta_x&=\frac{1}{\sqrt m}\delta_{r_{vu}(x)}.\label{eq:edge-adjoint}
+\end{align}
+For distinct $y\in F_v$ the vectors in \eqref{eq:edge-lift} are orthogonal unit vectors. Thus $O_{uv}$ is an isometry. Every $x\in F_u$ is adjacent to $r_{vu}(x)$, so both operators have propagation at most one. By \eqref{eq:fiber-vector} and \eqref{eq:edge-lift},
+\begin{equation}\label{eq:constant-vectors}
+O_{uv}\xi_v=\frac{1}{\sqrt{m|F_v|}}\sum_{x\in F_u}\delta_x=\xi_u,
+ \qquad O_{vu}\xi_u=O_{uv}^*O_{uv}\xi_v=\xi_v .
+\end{equation}
+
+The edge from $v=b_j$ to $u=b_{j+1}$ has length $M_j$. Both fibers are singletons. Let $O_{uv}\delta_{(v,1)}\colonequals\delta_{(u,1)}$ and $O_{vu}\colonequals O_{uv}^*$. Both operators have propagation $M_j$.
+
+For $u\ne v$, choose a shortest edge path $v=v_0,\ldots,v_l=u$ in $D$ and let
+\begin{equation}\label{eq:path-transport}
+O_{uv}\colonequals O_{v_l v_{l-1}}\cdots O_{v_1v_0}.
+\end{equation}
+By \eqref{eq:constant-vectors}, $O_{uv}\xi_v=\xi_u$. Each factor has norm at most one and propagation at most the length of its edge. So $\|O_{uv}\|\leqslant1$ and $\operatorname{prop}(O_{uv})\leqslant d_D(u,v)$. For $u=v$, let $O_{uu}\colonequals1_{\ell^2(F_u)}$.
+\end{proof}
+
+\subsection{Conjugation on the Roe algebra}\label{sec_boundary-maps}
+
+Let $T$ be locally compact and of finite propagation on $H_D$. We construct an operator $T'$ of finite propagation on $H_X$ such that $T'V=VT$. Since $VTV^*=T'(p\otimes1_{H_0})$, we approximate $VTV^*$ in norm by the operators $T'(p_n\otimes1_{H_0})$.
+
+\begin{proposition}\label{prop_transfer}
+Conjugation by $V$ defines a $*$-homomorphism
+\begin{equation}\label{eq:transfer-map}
+ \begin{aligned}
+ \Phi\colon C^*(D)&\longrightarrow C^*(X),\\
+ T&\longmapsto VTV^*.
+ \end{aligned}
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Let $T$ be a locally compact operator on $H_D$ with $\operatorname{prop}(T)\leqslant R$. By \S\,\ref{sec_roe-assembly}, $T_{uv}$ is compact on $H_0$ for every $u,v\in D$. Also $T_{uv}=0$ if $v\notin B_D(u,R)$. In the decomposition $H_X=\bigoplus_{u\in D}(\ell^2(F_u)\otimes H_0)$, define $T'$ on finitely supported vectors by
+\begin{equation}\label{eq:lift-components}
+\begin{aligned}
+ O_{uv}\otimes T_{uv}\colon \ell^2(F_v)\otimes H_0&\longrightarrow\ell^2(F_u)\otimes H_0,\\
+ (T'\zeta)_u&\colonequals\sum_{v\in B_D(u,R)}(O_{uv}\otimes T_{uv})\zeta_v.
+\end{aligned}
+\end{equation}
+By Lemma \ref{lem_edge-properties}, $\|O_{uv}\|\leqslant1$. Since $J_u$ and $J_v$ in \eqref{eq:matrix-entry} are isometries, $\|T_{uv}\|=\|J_u^*TJ_v\|\leqslant\|T\|$. Applying the Cauchy--Schwarz inequality to the at most $N_R(D)$ terms in \eqref{eq:lift-components}, we obtain
+\begin{equation}\label{eq:lift-norm}
+\|(T'\zeta)_u\|^2
+ \leqslant N_R(D)\|T\|^2\sum_{v\in B_D(u,R)}\|\zeta_v\|^2.
+\end{equation}
+Summing \eqref{eq:lift-norm} over $u$, we obtain
+\begin{equation}\label{eq:lift-counting}
+ \begin{aligned}
+ \|T'\zeta\|^2
+ &\leqslant N_R(D)\|T\|^2\sum_{u\in D}\sum_{v\in B_D(u,R)}\|\zeta_v\|^2\\
+ &= N_R(D)\|T\|^2\sum_{v\in D}|B_D(v,R)|\,\|\zeta_v\|^2\\
+ &\leqslant N_R(D)^2\|T\|^2\|\zeta\|^2 .
+ \end{aligned}
+\end{equation}
+Thus $T'$ extends to a bounded operator on $H_X$ with $\|T'\|\leqslant N_R(D)\|T\|$.
+
+For $x\in F_u$ and $y\in F_v$ the entry $T'_{xy}=(O_{uv})_{xy}T_{uv}$ is compact. If $T'_{xy}\ne0$, then
+\begin{equation}\label{eq:lift-propagation}
+d_X(x,y)\leqslant d_D(u,v)\leqslant R
+\end{equation}
+by Lemma \ref{lem_edge-properties} and the propagation of $T$. In particular $T'$ has propagation at most $R$.
+
+For $v\in D$ and $h\in H_0$, we use $O_{uv}\xi_v=\xi_u$ to compute
+\begin{equation}\label{eq:intertwining}
+\begin{aligned}
+ T'V(\delta_v\otimes h)
+ &=\sum_{u\in B_D(v,R)}O_{uv}\xi_v\otimes T_{uv}h\\
+ &=\sum_{u\in B_D(v,R)}\xi_u\otimes T_{uv}h
+ =VT(\delta_v\otimes h).
+\end{aligned}
+\end{equation}
+By \eqref{eq:averaging}, $VTV^*=T'VV^*=T'(p\otimes1_{H_0})$.
+
+The operator $T'(p_n\otimes1_{H_0})$ has propagation at most $R+n$. For $x,y\in X$ its entry is
+\begin{equation}\label{eq:compact-entries}
+\bigl(T'(p_n\otimes1_{H_0})\bigr)_{xy}
+ =\sum_{z\in B_X(x,R)\cap B_X(y,n)} (p_n)_{zy}T'_{xz}.
+\end{equation}
+Both balls are finite and each $T'_{xz}$ is compact. Thus every entry in \eqref{eq:compact-entries} is compact. By the argument at \eqref{eq:finite-rows} and the finite propagation bound, $T'(p_n\otimes1_{H_0})$ belongs to $C^*(X)$. Since $VTV^*=T'(p\otimes1_{H_0})$, we obtain from Lemma \ref{lem_spectral}
+\begin{equation}\label{eq:compression-limit}
+ \bigl\|T'(p_n\otimes1_{H_0})-VTV^*\bigr\|
+ \leqslant N_R(D)\|T\|\left(1-\frac{c}{2|S|}\right)^n\longrightarrow0 .
+\end{equation}
+Thus $VTV^*\in C^*(X)$ for every locally compact $T$ of finite propagation. Since $\|VTV^*\|\leqslant\|T\|$, the same inclusion holds for all $T\in C^*(D)$ by norm closure. For $T_1,T_2\in C^*(D)$, we have
+\begin{equation}\label{eq:conjugation}
+(VT_1V^*)(VT_2V^*)=VT_1T_2V^*,\qquad
+ (VT_1V^*)^*=VT_1^*V^*.\qedhere
+\end{equation}
+\end{proof}
+
+\subsection{The assembly image of the boundary class}
+
+We compare the maps on Roe algebra $K$-theory induced by the inclusions $e\colon B\hookrightarrow D$ and $i\colon B\hookrightarrow X$. For every $z\in B$ we have $F_{e(z)}=\{i(z)\}$.
+
+\begin{proof}[Proof of Proposition \ref{thm_vanishing}]
+Let $E\colon H_B\to H_D$ and $I\colon H_B\to H_X$ be the inclusion isometries. For $z\in B$ and $h\in H_0$, they are given by
+\begin{equation}\label{eq:inclusion-isometries}
+E(\delta_z\otimes h)\colonequals\delta_{e(z)}\otimes h,\qquad
+ I(\delta_z\otimes h)\colonequals\delta_{i(z)}\otimes h.
+\end{equation}
+By \eqref{eq:fiber-vector}, $\xi_{e(z)}=\delta_{i(z)}$. Thus $VE(\delta_z\otimes h)=I(\delta_z\otimes h)$ by \eqref{eq:averaging-isometry}. For every $T\in C^*(B)$ we obtain
+\begin{equation}\label{eq:boundary-averaging}
+ VE=I,\qquad \Phi(ETE^*)=ITI^*.
+\end{equation}
+
+For $T\in C^*(B)$, let $\Ad_E(T)\colonequals ETE^*\in C^*(D)$ and $\Ad_I(T)\colonequals ITI^*\in C^*(X)$. By Proposition \ref{app_assembly}, the following diagram commutes.
+\begin{equation}\label{eq:assembly-diagram}
+\begin{tikzpicture}[x=1cm,y=1cm,baseline=(current bounding box.center),>=Stealth]
+\node (d) at (0,0) {$KX_1(D)$}; \node (b) at (4,0) {$KX_1(B)$}; \node (x) at (8,0) {$KX_1(X)$};
+\node (dd) at (0,-1.4) {$K_1(C^*(D))$}; \node (bb) at (4,-1.4) {$K_1(C^*(B))$}; \node (xx) at (8,-1.4) {$K_1(C^*(X))$};
+\draw[->] (b)--node[above] {$e_*$} (d); \draw[->] (b)--node[above] {$i_*$} (x);
+\draw[->] (d)--node[left] {$\mu_D$} (dd); \draw[->] (b)--node[left] {$\mu_B$} (bb); \draw[->] (x)--node[right] {$\mu_X$} (xx);
+\draw[->] (bb)--node[below] {$(\Ad_E)_*$} (dd); \draw[->] (bb)--node[below] {$(\Ad_I)_*$} (xx);
+\end{tikzpicture}
+\end{equation}
+We have $\alpha=i_*b$ by \S\,\ref{sec_candidate} and $e_*b=0$ by Lemma \ref{lem_base-filling}. Using \eqref{eq:boundary-averaging} and the two squares of \eqref{eq:assembly-diagram}, we obtain
+\begin{equation}\label{eq:index-vanishing}
+\begin{aligned}
+ \mu_X(\alpha)
+  &=(\Ad_I)_*\mu_B(b)
+   =\Phi_*(\Ad_E)_*\mu_B(b)\\
+  &=\Phi_*\mu_D(e_*b)=0.
+\end{aligned}\qedhere
+\end{equation}
+\end{proof}
+
+\section{The infinite order of \texorpdfstring{$\alpha$}{alpha}}\label{sec_persistence}
+
+If $n\alpha=0$ for some $n\in\Z$, then $n\alpha_r=0$ at some integer scale $r\geqslant1$ by \eqref{eq:scale-kernel}. To rule this out for $n\ne0$, we construct a map $f_r\colon P_r(X_j)\to S^1$ at each integer scale. Its composite with the boundary inclusion $|C_j|\hookrightarrow P_r(X_j)$ has degree one. The choice of $j$ depends on $r$, since $P_r(X_j)$ is a simplex for $r\geqslant\diam(X_j)$.
+
+For the diagonal matrices used in the original construction, OpenAI proved the following result \cite[Proposition 4.1]{OAI}. Here we use the matrices in \eqref{eq:holonomy}.
+
+\begin{proposition}\label{prop_persistence}
+Let $r\geqslant1$ be an integer and let $\alpha_r$ be the boundary class in \eqref{eq:boundary-at-scale}. There is a homomorphism
+\begin{equation}\label{eq:detecting-map}
+ \lambda_r\colon K_1(P_r(X))\longrightarrow\Z,\qquad \lambda_r(\alpha_r)=1.
+\end{equation}
+\end{proposition}
+
+\subsection{Closed paths of bounded length}\label{sec_short-charge}
+
+To define a cocycle on $P_r(X_j)$, we shall count crossings along paths of at most $r$ edges in $X_j$. Three such paths around a Rips triangle form a closed path of length at most $3r$. We prove that for each integer $A\geqslant1$ and all sufficiently large $j$, every closed path in $X_j$ of length at most $A$ has crossing count zero.
+
+\begin{definition}\label{def_charge}
+Let $\gamma=((u_0,q_0),\ldots,(u_n,q_n))$ be an edge path in $X_j$. Its \emph{signed crossing count} is
+\begin{equation}\label{eq:path-crossing-count}
+ m(\gamma)\colonequals a(\pi_j\gamma)
+ =\sum_{h=0}^{n-1}a(u_h,u_{h+1}).
+\end{equation}
+Here $a$ is the edge count in \eqref{eq:oriented-edge-count}. On an edge inside a fiber, $u_h=u_{h+1}$ and $a(u_h,u_{h+1})=0$.
+\end{definition}
+
+Let $\gamma^{-1}$ be the reverse path. When $\eta$ starts at the last vertex of $\gamma$, let $\gamma*\eta$ be their concatenation. Since $a(v,u)=-a(u,v)$,
+\begin{equation}\label{eq:add-crossings}
+m(\gamma^{-1})=-m(\gamma),\qquad m(\gamma*\eta)=m(\gamma)+m(\eta).
+\end{equation}
+
+
+
+
+\begin{lemma}\label{lem_crossing-winding}
+Let $\gamma=(u_0,\ldots,u_n)$ be a closed lattice path. Let $\eta\colon[0,n]\to\C$ be linear on each interval $[h,h+1]$, with $\eta(h)=L(u_h)$. If $\eta$ avoids the origin, then $a(\gamma)=\operatorname{wind}(\eta,0)$.
+\end{lemma}
+
+
+
+\begin{proof}
+The unit vector on $R$ is $(2+i)/\sqrt{5}$. By path lifting for the circle \cite[Proposition 1.30]{Hatcher}, we choose a continuous lift $\widetilde\eta\colon[0,n]\to\R$ such that
+\begin{equation}\label{eq:continuous-argument}
+ \frac{\eta(t)}{|\eta(t)|}=\frac{2+i}{\sqrt{5}}e^{2\pi i\widetilde\eta(t)}.
+\end{equation}
+Thus $\eta(t)\in R$ if and only if $\widetilde\eta(t)\in\Z$.
+
+
+
+
+Recall that no lattice vertex is on $R$, and each edge meets $R$ at most once. On a step that misses $R$, the floor of $\widetilde\eta$ is constant. As $s$ increases through an integer, the point $\frac{2+i}{\sqrt{5}}e^{2\pi i s}$ crosses $R$ from the half-plane $y<x/2$ into the half-plane $y>x/2$. This is the positive direction in \eqref{eq:oriented-edge-count}. Thus $\lfloor\widetilde\eta\rfloor$ increases by one at a positive crossing and decreases by one at a negative crossing. For each integer $0\leqslant h<n$, we therefore have
+\begin{equation}\label{eq:argument-jump}
+ \lfloor\widetilde\eta(h+1)\rfloor-\lfloor\widetilde\eta(h)\rfloor=a(u_h,u_{h+1}).
+\end{equation}
+
+Since $\eta(n)=\eta(0)$, we have $\widetilde\eta(n)-\widetilde\eta(0)\in\Z$. This integer is the winding number $\operatorname{wind}(\eta,0)$. Summing \eqref{eq:argument-jump} over the steps, we obtain
+\begin{equation}\label{eq:winding-count}
+\begin{aligned}
+ a(\gamma)
+ &=\lfloor\widetilde\eta(n)\rfloor-\lfloor\widetilde\eta(0)\rfloor\\
+ &=\widetilde\eta(n)-\widetilde\eta(0)=\operatorname{wind}(\eta,0).
+ \end{aligned}
+\end{equation}
+\end{proof}
+
+
+
+
+
+
+
+\begin{lemma}\label{lem_crossing-depth}
+Let $\gamma=((u_0,q_0),\ldots,(u_n,q_n))$ be a closed edge path of length $n$ in $X_j$. If $\rho(u_t)>\lfloor n/2\rfloor$ at some vertex of $\gamma$, then $m(\gamma)=0$.
+\end{lemma}
+
+
+
+
+
+\begin{proof}
+For each projected vertex $u_h$, let $z_h\colonequals L(u_h)$, where $L$ is the coordinate map in \eqref{eq:lattice-coordinates}. By the definition of $\rho$, at least one of the six linear functionals $L(a,b)\mapsto \pm a,\pm b,\pm(a+b)$ takes the value $\rho(u_t)$ at $z_t$. Let $f\colon\R^2\to\R$ be such a functional. For every $0\leqslant h<n$, we have $|f(z_{h+1})-f(z_h)|\leqslant1$.
+
+There are two paths along $\gamma$ from its $t$th vertex to its $h$th vertex. Their lengths are $|h-t|$ and $n-|h-t|$. Thus
+\begin{equation}\label{eq:half-plane}
+f(z_h)\geqslant f(z_t)-\min\{|h-t|,n-|h-t|\}
+       \geqslant\rho(u_t)-\lfloor n/2\rfloor\geqslant1 .
+\end{equation}
+Let $\eta\colon[0,n]\to\R^2$ be the polygonal loop with vertices $z_0,\ldots,z_n$ in this order. By \eqref{eq:half-plane} and linearity, each segment of $\eta$ is in the half-plane $H\colonequals\{z\in\R^2:f(z)\geqslant1\}$ (Figure \ref{fig_half_plane_crossings}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1.25cm,y=1.25cm,font=\small,>=Stealth]
+  \begin{scope}
+    \clip (-.75,-.56) rectangle (5.2,3.04);
+    \fill[black!6] ({1+.6/sqrt(3)},-.6)--(5.25,-.6)--(5.25,3.08)--({1-3.08/sqrt(3)},3.08)--cycle;
+    \draw[gray] ({1+.6/sqrt(3)},-.6)--({1-3.08/sqrt(3)},3.08);
+  \end{scope}
+  \node at (.48,2.65) {$f\geqslant1$};
+  \node[below left] at (1.17,-.29) {$f=1$};
+  \draw[gray,densely dashed] (-.74,-.37)--(0,0);
+  \draw[->] (0,0)--(5,2.5) node[above left] {$R$};
+  \fill (0,0) circle[radius=1.25pt] node[above left] {$0$};
+  \coordinate (A) at (4,{sqrt(3)});
+  \coordinate (B) at (3.5,{1.5*sqrt(3)});
+  \coordinate (C) at (2.5,{1.5*sqrt(3)});
+  \coordinate (D) at (2,{sqrt(3)});
+  \coordinate (E) at (2.5,{.5*sqrt(3)});
+  \coordinate (F) at (3.5,{.5*sqrt(3)});
+  \draw[thick] (A)--(B)--(C)--(D)--(E)--(F)--cycle;
+  \foreach \p in {A,B,C,D,E,F}{\fill (\p) circle[radius=1.2pt];}
+  \draw[thick,->] (3.38,{1.5*sqrt(3)})--(2.90,{1.5*sqrt(3)});
+  \draw[thick,->] (2.64,{.5*sqrt(3)})--(3.12,{.5*sqrt(3)});
+  \foreach \c in {6,10}{
+    \pgfmathsetmacro{\crossx}{\c*sqrt(3)/(2*sqrt(3)+1)}
+    \draw[fill=white] (\crossx,{\crossx/2}) circle[radius=1.8pt];
+  }
+  \node at (2.07,.88) {$-1$};
+  \node at (4.26,1.83) {$+1$};
+\end{tikzpicture}
+\caption{A closed lattice path in the half-plane $f\geqslant1$, where $f(L(a,b))=a+b$. Its two crossings of $R$ have signs $-1$ and $+1$.}
+\label{fig_half_plane_crossings}
+\end{figure}
+
+Since $H$ is convex, the map
+\begin{equation}\label{eq:half-plane-homotopy}
+ \begin{aligned}
+ [0,n]\times[0,1]&\longrightarrow H,\\
+ (v,s)&\longmapsto(1-s)\eta(v)+s z_0
+ \end{aligned}
+\end{equation}
+is a homotopy from $\eta$ to the constant loop at $z_0$. 
+
+Since $0\notin H$, we have $\operatorname{wind}(\eta,0)=0$. By \eqref{eq:path-crossing-count} and Lemma \ref{lem_crossing-winding}, $m(\gamma)=a(\pi_j\gamma)=\operatorname{wind}(\eta,0)=0$.
+\end{proof}
+
+For $w\in\Gamma$, let $|w|_S$ be the least number of elements of $S$ whose product is $w$. The empty product has length zero. Each edge in a fiber of depth $\ell\geqslant1$ changes the label by left multiplication by the image of some $s\in S$. Hence a path of at most $A$ edges in this fiber takes $q$ to $\bar wq$, where $w\in\Gamma$, $|w|_S\leqslant A$ and $\bar w$ is the image of $w$ in $Q_\ell$. For an edge from $F_u$ to $F_v$ with $u\ne v$, we reduce both labels to the smaller depth. By \eqref{eq:projected-labels}, the terminal label is then the initial label multiplied on the right by $\tau_{uv}$.
+
+\begin{lemma}\label{lem_trace}
+For each integer $A\geqslant1$ there is an integer $N(A)\geqslant1$ with the following property. Let $m\in\Z$ and $w\in\Gamma$ satisfy $0<|m|\leqslant A$ and $|w|_S\leqslant A$. Then for every integer $\ell\geqslant N(A)$ we have
+\begin{equation}\label{eq:trace}
+ \tr(g_\ell^m)\not\equiv\tr(w)\pmod{2^\ell}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Let $n\colonequals|m|$ and $F_{n,w}\colonequals 3^{2n}+(1-\tr(w))3^n+1$. By \eqref{eq:holonomy}, the trace of $g_\ell^m$ is $3^n+3^{-n}+1$ modulo $2^\ell$. Multiplication by $3^n$ is invertible modulo $2^\ell$, so
+\begin{equation}\label{eq:trace-congruence}
+ \tr(g_\ell^m)\equiv\tr(w)\pmod{2^\ell}
+ \quad\Longleftrightarrow\quad
+ 2^\ell\mid F_{n,w}.
+\end{equation}
+Since $n\geqslant1$, we have $F_{n,w}\equiv1\pmod3$. In particular $F_{n,w}\ne0$.
+
+There are finitely many words in the finite set $S$ of length at most $A$. Choose $N(A)\geqslant1$ so that
+\begin{equation}\label{eq:trace-threshold}
+2^{N(A)}>\max_{1\leqslant n\leqslant A,\ |w|_S\leqslant A}|F_{n,w}|.
+\end{equation}
+For $\ell\geqslant N(A)$ we have $0<|F_{n,w}|<2^\ell$, so $2^\ell$ cannot divide $F_{n,w}$.
+\end{proof}
+
+\begin{lemma}\label{lem_small-loops}
+Let $A\geqslant1$ be an integer. If $j-\lfloor A/2\rfloor\geqslant N(A)$, then $m(\gamma)=0$ for every closed edge path of length at most $A$ in $X_j$.
+\end{lemma}
+
+\begin{proof}
+Suppose $m(\gamma)\ne0$ and let $n\leqslant A$ be the length of $\gamma$. Let $\ell\colonequals N(A)$. By Lemma \ref{lem_crossing-depth}, for every $h\in\{0,\ldots,n\}$ we have
+\begin{equation}\label{eq:common-depth}
+k_j(u_h)=j-\rho(u_h)\geqslant j-\lfloor n/2\rfloor\geqslant\ell.
+\end{equation}
+Reduce each $q_h$ to $\bar q_h\colonequals\varphi^{k_j(u_h)}_\ell(q_h)\in Q_\ell$ and each $s\in S$ to $\bar s\in Q_\ell$. On an edge inside a fiber, we have $q_{h+1}=s q_h$ for some $s\in S$ by part (1) of Construction \ref{constr_x}. This holds in either direction since $S=S^{-1}$. On an edge between distinct fibers, reduce \eqref{eq:projected-labels} to $Q_\ell$, using $\varphi^k_\ell(g_k)=g_\ell$ for $k\geqslant\ell$. We obtain
+\begin{equation}\label{eq:reduced-recurrence}
+\bar q_{h+1}=
+ \begin{cases}
+ \bar s\bar q_h,&u_{h+1}=u_h,\ q_{h+1}=s q_h,\\
+ \bar q_h g_\ell^{a(u_h,u_{h+1})},&u_{h+1}\ne u_h.
+ \end{cases}
+\end{equation}
+For the edges inside fibers, choose $s_1,\ldots,s_d\in S$ in the order of traversal. Let $w\colonequals s_d\cdots s_1$, with reduction $\bar w\in Q_\ell$. Left and right multiplications commute. Iterating \eqref{eq:reduced-recurrence} and using $q_n=q_0$, we obtain
+\begin{equation}\label{eq:conjugacy}
+\begin{aligned}
+ \bar q_0=\bar q_n
+ &=\bar w\,\bar q_0g_\ell^{\sum_{h=0}^{n-1}a(u_h,u_{h+1})}
+ =\bar w\,\bar q_0g_\ell^{m(\gamma)},\\
+ g_\ell^{m(\gamma)}&=\bar q_0^{-1}\bar w^{-1}\bar q_0.
+\end{aligned}
+\end{equation}
+Conjugate matrices have the same trace. Hence
+\begin{equation}\label{eq:path-trace}
+\tr(g_\ell^{m(\gamma)})\equiv\tr(w^{-1})\pmod{2^\ell}.
+\end{equation}
+Since $S=S^{-1}$, we have $|w^{-1}|_S\leqslant d\leqslant A$. Also $0<|m(\gamma)|\leqslant n\leqslant A$. This contradicts Lemma \ref{lem_trace} applied to $w^{-1}$ and $m(\gamma)$.
+\end{proof}
+
+\subsection{An integral cocycle and a map to the circle}\label{sec:circle-map}
+
+For each oriented edge $xy$ of $P_r(X_j)$ we shall count crossings along a path in $X_j$ from $x$ to $y$. We prove that any two such paths of length at most $r$ have the same count. We then define $f_r$ on each simplex in barycentric coordinates.
+
+Fix an integer $r\geqslant1$. Let $j$ be any integer satisfying
+\begin{equation}\label{eq:choice-of-j}
+j\geqslant\max\{3,N(3r)+\lfloor3r/2\rfloor\}.
+\end{equation}
+By Lemma \ref{lem_small-loops}, every closed path of length at most $3r$ in $X_j$ has crossing count zero. We also have $j-1\geqslant r$. By \eqref{eq:summand-distance},
+\begin{equation}\label{eq:isolated-component}
+ d_X(X_j,X\setminus X_j)=\min\{M_{j-1},M_j\}=100+(j-1)^2>r.
+\end{equation}
+By \eqref{eq:rips-component}, $P_r(X_j)$ is open and closed in $P_r(X)$. It is compact because $X_j$ is finite.
+
+Let $b$ be an integer-valued function on the oriented edges of a simplicial complex, with $b(y,x)=-b(x,y)$. Following \cite[Chapter 3]{Hatcher}, we call $b$ an \emph{integral simplicial $1$-cocycle} if for each oriented triangle $xyz$ we have
+\begin{equation}\label{eq:triangle-cocycle}
+ b(x,y)+b(y,z)+b(z,x)=0.
+\end{equation}
+For an oriented edge $xy$ of $P_r(X_j)$ we have $d_{X_j}(x,y)\leqslant r$. Choose an edge path $\gamma_{xy}$ from $x$ to $y$ of length at most $r$ in $X_j$ and define
+\begin{equation}\label{eq:rips-edge-cocycle}
+b_r(x,y)\colonequals m(\gamma_{xy}),\qquad b_r(x,x)\colonequals 0.
+\end{equation}
+
+\begin{lemma}\label{lem_rips-charge}
+The integers $b_r(x,y)$ are independent of the chosen paths and define an integral simplicial $1$-cocycle on $P_r(X_j)$.
+\end{lemma}
+
+\begin{proof}
+Let $\eta$ be another path from $x$ to $y$ of length at most $r$. The closed path $\gamma_{xy}*\eta^{-1}$ has length at most $2r$. By Lemma \ref{lem_small-loops} and \eqref{eq:add-crossings},
+\begin{equation}\label{eq:path-independence}
+m(\gamma_{xy})-m(\eta)=m(\gamma_{xy}*\eta^{-1})=0.
+\end{equation}
+
+For the edge from $y$ to $x$, choose $\gamma_{xy}^{-1}$. Then $b_r(y,x)=-b_r(x,y)$. For each triangle $xyz$ the closed path $\gamma_{xy}*\gamma_{yz}*\gamma_{zx}$ has length at most $3r$. By Lemma \ref{lem_small-loops},
+\begin{equation}\label{eq:triangle-sum}
+b_r(x,y)+b_r(y,z)+b_r(z,x)=m(\gamma_{xy}*\gamma_{yz}*\gamma_{zx})=0.\qedhere
+\end{equation}
+\end{proof}
+
+On each simplex $\sigma$ with vertices $x_0,\ldots,x_d$, consider the map
+\begin{equation}\label{eq:affine-circle-map}
+\begin{aligned}
+ \sigma&\longrightarrow S^1,\\
+ \sum_{h=0}^d t_hx_h&\longmapsto
+ \exp\!\left(2\pi i\sum_{h=0}^d t_h b_r(x_0,x_h)\right).
+\end{aligned}
+\end{equation}
+By the cocycle identity \eqref{eq:triangle-cocycle} and $\sum_h t_h=1$,
+\begin{equation}\label{eq:base-vertex}
+ \begin{aligned}
+ \sum_{h=0}^d t_h b_r(x_a,x_h)
+ &=\sum_{h=0}^d t_h\bigl(b_r(x_0,x_h)-b_r(x_0,x_a)\bigr)\\
+ &=\sum_{h=0}^d t_h b_r(x_0,x_h)-b_r(x_0,x_a).
+ \end{aligned}
+\end{equation}
+Since $b_r(x_0,x_a)\in\Z$, the exponential in \eqref{eq:affine-circle-map} is independent of the chosen vertex.
+
+Let $\tau$ be a nonempty common face of two simplices, and choose a vertex $x_0$ of $\tau$. For $p\in\tau$, write $p=\sum_{h=0}^k t_hx_h$ using the vertices of $\tau$. Its barycentric coordinates at all other vertices are zero. Thus on either simplex the value of \eqref{eq:affine-circle-map} at $p$ is $\exp(2\pi i\sum_{h=0}^k t_h b_r(x_0,x_h))$.
+
+By \eqref{eq:rips-coordinate-limits}, the barycentric coordinates are continuous. Hence \eqref{eq:affine-circle-map} is continuous on each simplex. By the pasting lemma for a finite closed cover, we obtain a continuous map $f_r\colon P_r(X_j)\to S^1$. Since $P_r(X_j)$ is compact, $f_r$ is proper and induces $(f_r)_*\colon K_1(P_r(X_j))\to K_1(S^1)$.
+
+\subsection{The degree on the boundary and the order of the class}\label{sec_main-proof}
+
+Let $r$ and $j$ be as in \eqref{eq:choice-of-j}. On each boundary edge disjoint from $R$, the map $f_r$ has constant value $1$. We compute its restriction to the edge crossing $R$ and show that $f_r\circ\iota_{j,r}\circ\gamma_j$ is homotopic to the identity on $S^1$.
+
+\begin{proof}[Proof of Proposition \ref{prop_persistence}]
+Consider the boundary inclusion $i_r\colon P_1(B)\to P_r(X)$ in \eqref{eq:boundary-at-scale}. On $|C_j|$ we use its restriction $\iota_{j,r}\colon |C_j|\hookrightarrow P_r(X_j)$.
+
+For an oriented boundary edge $uv$, take the single edge $i(u)i(v)$ as the path in \eqref{eq:rips-edge-cocycle}. By \eqref{eq:affine-circle-map}, for $0\leqslant t\leqslant1$,
+\begin{equation}\label{eq:boundary-edge-map}
+\begin{aligned}
+ b_r(i(u),i(v))&=a(u,v),\\
+ (f_r\circ\iota_{j,r})((1-t)u+tv)&=e^{2\pi i t a(u,v)}.
+\end{aligned}
+\end{equation}
+
+In the counterclockwise ordering of \eqref{eq:circle-parameter}, only $v_0v_1$ crosses $R$. By Lemma \ref{lem_crossing},
+\begin{equation}\label{eq:positive-crossing}
+a(v_h,v_{h+1})=
+ \begin{cases}
+ 1,&h=0,\\
+ 0,&1\leqslant h<6j.
+ \end{cases}
+\end{equation}
+For $0\leqslant\tau\leqslant1$, let $F(\tau)\colonequals\min\{6j\tau,1\}$. By \eqref{eq:circle-parameter} and \eqref{eq:boundary-edge-map},
+\begin{equation}\label{eq:boundary-composite}
+(f_r\circ\iota_{j,r}\circ\gamma_j)(e^{2\pi i\tau})=e^{2\pi i F(\tau)}.
+\end{equation}
+Since $F(0)=0$ and $F(1)=1$, we can join this map to the identity by the homotopy
+\begin{equation}\label{eq:degree-one-homotopy}
+\begin{aligned}
+ H\colon S^1\times[0,1]&\longrightarrow S^1,\\
+(e^{2\pi i\tau},s)&\longmapsto \exp\bigl(2\pi i((1-s)F(\tau)+s\tau)\bigr).
+\end{aligned}
+\end{equation}
+At $\tau=0$ and $\tau=1$ the exponential equals $1$ for all $s$. Thus the formula defines a continuous map on $S^1\times[0,1]$, and $H$ is proper since this space is compact. We have $H(\cdot,0)=f_r\circ\iota_{j,r}\circ\gamma_j$ and $H(\cdot,1)=\operatorname{id}_{S^1}$. Thus $\deg(f_r\circ\iota_{j,r}\circ\gamma_j)=\deg(\operatorname{id}_{S^1})=1$ \cite[\S\,2.2]{Hatcher}.
+
+By homotopy invariance and $[C_j]=(\gamma_j)_*[S^1]$,
+\begin{equation}\label{eq:circle-image}
+(f_r)_*(\iota_{j,r})_*[C_j]
+ =(f_r\circ\iota_{j,r}\circ\gamma_j)_*[S^1]=[S^1].
+\end{equation}
+
+For every $k\geqslant2$ we have $i_r(|C_k|)\subset P_r(X_k)$, so $i_r^{-1}(P_r(X_j))=|C_j|$. We use the restriction maps of \eqref{eq:restriction} for these two open sets,
+\begin{equation}\label{eq:boundary-restrictions}
+ \begin{aligned}
+ (r_{|C_j|})_* &\colon K_1(P_1(B))\longrightarrow K_1(|C_j|),\\
+ (r_{P_r(X_j)})_* &\colon K_1(P_r(X))\longrightarrow K_1(P_r(X_j)).
+ \end{aligned}
+\end{equation}
+
+Extend $i_r$ and $\iota_{j,r}$ to the one-point compactifications by sending $\infty$ to $\infty$. By the definition of the collapse maps in \eqref{eq:component-collapse},
+\begin{equation}\label{eq:collapse-map}
+\begin{aligned}
+ r_{P_r(X_j)}\circ i_r^+=\iota_{j,r}^+\circ r_{|C_j|}\colon 
+ P_1(B)^+&\longrightarrow P_r(X_j)^+,\\
+ p&\longmapsto\begin{cases}
+ \iota_{j,r}(p),&p\in|C_j|,\\
+ \infty,&p\notin|C_j|.
+ \end{cases}
+\end{aligned}
+\end{equation}
+Apply the induced maps to $\beta\in K_1(P_1(B))$. By \eqref{eq:boundary-at-scale} and \eqref{eq:circle-classes},
+\begin{equation}\label{eq:boundary-restriction}
+ \alpha_r|_{P_r(X_j)}
+ =\bigl((i_r)_*\beta\bigr)|_{P_r(X_j)}
+ =(\iota_{j,r})_*\bigl(\beta|_{|C_j|}\bigr)
+ =(\iota_{j,r})_*[C_j].
+\end{equation}
+
+
+
+With the generator in Example \ref{ex:circle-generator}, we identify $K_1(S^1)$ with $\Z$ by $n[S^1]\mapsto n$. The composite of $(r_{P_r(X_j)})_*$, $(f_r)_*$ and this isomorphism is
+\begin{equation}\label{eq:degree-homomorphism}
+\begin{aligned}
+ \lambda_r\colon K_1(P_r(X))&\longrightarrow\Z,\\
+ z&\longmapsto n\quad\text{where }(f_r)_*(z|_{P_r(X_j)})=n[S^1].
+\end{aligned}
+\end{equation}
+By \eqref{eq:boundary-restriction} and \eqref{eq:circle-image},
+\begin{equation}\label{eq:boundary-degree}
+ \lambda_r(\alpha_r)[S^1]=(f_r)_*(\iota_{j,r})_*[C_j]=[S^1].
+\end{equation}
+Thus $\lambda_r(\alpha_r)=1$.
+\end{proof}
+
+\begin{proof}[Proof of Proposition \ref{thm_infinite_order}]
+Let $n\in\Z$ and suppose $n\alpha=0$. By \eqref{eq:boundary-limit}, $n\alpha_1\in\ker c_{P_1(X)}$. Choose an integer $s\geqslant1$ by \eqref{eq:scale-kernel} so that
+\begin{equation}\label{eq:zero-at-scale}
+0=(i_{s1})_*(n\alpha_1)=n\alpha_s.
+\end{equation}
+By Proposition \ref{prop_persistence},
+\begin{equation}\label{eq:detected-multiple}
+0=\lambda_s(n\alpha_s)=n\lambda_s(\alpha_s)=n.\qedhere
+\end{equation}
+\end{proof}
+
+\begin{proof}[Proof of Theorem \ref{thm_main}]
+By Lemmas \ref{lem_graphs} and \ref{lem_union}, $X$ is a uniformly discrete coarse disjoint union of finite connected graphs of uniformly bounded degree. In particular, $X$ has bounded geometry.
+
+For an abelian group $G$, identify $G\otimes_{\Z}\Q$ with the localization of $G$ at the nonzero integers. For $x\in G$, the element $x\otimes1$ corresponds to $x/1$. By the definition of equality of fractions,
+\begin{equation}\label{eq:torsion-kernel}
+ x\otimes1=0\quad\Longleftrightarrow\quad nx=0\ \text{for some integer }n\geqslant1.
+\end{equation}
+By Proposition \ref{thm_infinite_order}, $n\alpha\ne0$ for every integer $n\geqslant1$. Taking $G=KX_1(X)$ and $x=\alpha$ in \eqref{eq:torsion-kernel}, we obtain $\alpha\otimes1\ne0$. By Proposition \ref{thm_vanishing},
+\begin{equation}\label{eq:index-kernel}
+ (\mu_X\otimes\operatorname{id}_{\Q})(\alpha\otimes1)=\mu_X(\alpha)\otimes1=0.
+\end{equation}
+Thus $0\ne\alpha\otimes1\in\ker(\mu_X\otimes\operatorname{id}_{\Q})$.
+\end{proof}
+
+\section{The boundary shift}\label{sec:boundary-shift}
+
+In this section, we describe an explicit path of unitaries in $C^*(X)^+$ from a representative of $\mu_X(\alpha)$ to the identity.
+
+\subsection{The index on the boundary circles}\label{sec_boundary-shift}
+
+We use the periodic derivative on each boundary circle to compute $\mu_B(b)$.
+
+We number the vertices $u_0,\ldots,u_{6j-1}$ of $C_j$ clockwise from $u_0\colonequals\gamma_j(1)$, with indices modulo $6j$. Fix a unit vector $h_0\in H_0$ and let $P_0$ be the orthogonal projection onto $\C h_0$. Let $S_B$ be the counterclockwise shift on $\ell^2(B)$ and let $u_B$ act on $H_B$ by
+\begin{align}
+ S_B\delta_{u_h}&\colonequals\delta_{u_{h-1}},\label{eq:shift}\\
+ u_B&\colonequals 1_{H_B}+(S_B-1_{\ell^2(B)})\otimes P_0.\label{eq:boundary-unitary}
+\end{align}
+The operator $u_B$ is the shift on $\ell^2(B)\otimes\C h_0$ and the identity on $\ell^2(B)\otimes h_0^\perp$. The entries of $u_B-1_{H_B}$ have rank at most one and vanish at distances greater than one. So $u_B$ is a unitary in $C^*(B)^+$.
+
+\begin{lemma}\label{lem_boundary-shift-index}
+With the generator in Example \ref{ex:circle-generator}, the coarse index of $b$ is
+\begin{equation}\label{eq:shift-index}
+ \mu_B(b)=[u_B^*]=-[u_B]\in K_1(C^*(B)).
+\end{equation}
+\end{lemma}
+
+
+
+\begin{proof}
+Let $P\colonequals P_1(B)$ and let $j_1\colon B\hookrightarrow P$ be the vertex inclusion. On $|C_j|$ we use the clockwise coordinate $x$ modulo $6j$. The point $(1-t)u_h+t u_{h+1}$ has coordinate $x=h+t$ for $0\leqslant t\leqslant1$.
+
+We use Lebesgue measure $dx$ in this coordinate. Define $\mathcal D_j\colonequals-i\,d/dx$ on $L^2(|C_j|,dx)$ with domain $H^1(\R/(6j\Z))$. On $L^2(P)$ let $\mathcal D\colonequals\bigoplus_{j\geqslant2}\mathcal D_j$, with $\operatorname{Dom}(\mathcal D)$ as in \eqref{eq:sum-domain}. Let $g$ be the function defined by \eqref{eq:index-function}. By Definition \ref{def_prelim-assembly} and Lemma \ref{lem_boundary-index-lift},
+\begin{equation}\label{eq:boundary-index-image}
+ (j_1)_*\mu_B(b)=\operatorname{Ind}_P(\beta)=[g(\mathcal D)].
+\end{equation}
+Since $(j_1)_*\colon K_1(C^*(B))\to K_1(C^*(P))$ is an isomorphism, it suffices to prove $(j_1)_*[u_B^*]=[g(\mathcal D)]$.
+
+Identify $H_0$ with $L^2(0,1)$ so that $h_0$ is the constant function $1$. For $f=(f_j)_{j\geqslant2}\in\bigoplus_{j\geqslant2}L^2(|C_j|)$, let
+\begin{equation}\label{eq:boundary-cut}
+ \begin{aligned}
+ J\colon L^2(P)&\longrightarrow \ell^2(B)\otimes L^2(0,1),\\
+ f&\longmapsto \bigl(t\mapsto f_j(h+t)\bigr)_{j,h}.
+ \end{aligned}
+\end{equation}
+The open edges cover $P$ up to the vertices, which have measure zero. Thus
+\begin{equation}\label{eq:cut-norm}
+ \|Jf\|^2=\sum_{j\geqslant2}\sum_{h=0}^{6j-1}\int_0^1 |f_j(h+t)|^2\,dt
+ =\|f\|_{L^2(P)}^2.
+\end{equation}
+Given $\eta=(\eta_{j,h})_{j,h}\in\ell^2(B)\otimes L^2(0,1)$, define $f_j(h+t)\colonequals\eta_{j,h}(t)$ for almost every $t\in(0,1)$. The sum in \eqref{eq:cut-norm} is $\|\eta\|^2$, so $f\in L^2(P)$ and $Jf=\eta$. Hence $J$ is unitary.
+
+For $\eta\in L^2(0,1)$, the function $J^*(\delta_{u_h}\otimes\eta)$ is supported on $[u_h,u_{h+1}]$, at distance at most one from $j_1(u_h)$. Thus $J^*$ covers $j_1$ and $(j_1)_*=(\Ad_{J^*})_*$ \cite[Definitions 5.1.11 and 5.1.14]{WY}.
+
+Fix $j$ and let $N\colonequals6j$. For each $m\in\Z$, let $e_m(x)\colonequals N^{-1/2}e^{2\pi imx/N}$. By mean square convergence of Fourier series \cite[Chapter 3, Theorem 1.1]{SS03} and density of the continuous functions in $L^2(|C_j|)$, the functions $e_m$ form an orthonormal basis.
+
+Since $\mathcal D_je_m=(2\pi m/N)e_m$, we have by \eqref{eq:index-function}
+\begin{equation}\label{eq:circle-index-sum}
+ (g(\mathcal D_j)-1)e_m=
+ \begin{cases}
+ (e^{-2\pi im/N}-1)e_m,&1\leqslant m<N,\\
+ 0,&m\leqslant0\text{ or }m\geqslant N.
+ \end{cases}
+\end{equation}
+
+Let $\theta_{j,k}\colonequals2\pi k/N$ for $0\leqslant k<N$. Let $v_{j,k}\in\ell^2(B)$ have value $N^{-1/2}e^{ih\theta_{j,k}}$ at $u_h\in C_j$ and zero off $C_j$. The vectors $v_{j,0},\ldots,v_{j,N-1}$ form an orthonormal basis of $\ell^2(C_j)$. For $0<t<1$ we have
+\begin{equation}\label{eq:boundary-basis}
+ e_k(h+t)=v_{j,k}(u_h)e^{i\theta_{j,k} t},\qquad
+ (S_B^*v_{j,k})(u_h)=v_{j,k}(u_{h-1})=e^{-i\theta_{j,k}}v_{j,k}(u_h).
+\end{equation}
+Let $P_\theta$ be the orthogonal projection in $L^2(0,1)$ onto the span of $t\mapsto e^{i\theta t}$. In particular, $P_0$ projects onto the constant functions. By \eqref{eq:boundary-cut} and \eqref{eq:boundary-basis}, $Je_k=v_{j,k}\otimes e^{i\theta_{j,k} t}$, where $e_k$ is extended by zero off $|C_j|$.
+
+By \eqref{eq:circle-index-sum}, $g(\mathcal D_j)-1$ vanishes on the orthogonal complement of $e_1,\ldots,e_{N-1}$ in $L^2(|C_j|)$. Comparing with \eqref{eq:boundary-unitary}, for $0\leqslant k<N$ and $\eta\in L^2(0,1)$ we obtain
+\begin{equation}\label{eq:shift-restrictions}
+ \begin{aligned}
+ (Jg(\mathcal D)J^*-1_{H_B})(v_{j,k}\otimes\eta)
+   &=(e^{-i\theta_{j,k}}-1)v_{j,k}\otimes P_{\theta_{j,k}}\eta,\\
+ (u_B^*-1_{H_B})(v_{j,k}\otimes\eta)
+   &=(e^{-i\theta_{j,k}}-1)v_{j,k}\otimes P_0\eta .
+ \end{aligned}
+\end{equation}
+
+
+We join $P_{\theta_{j,k}}$ to $P_0$ by $s\mapsto P_{(1-s)\theta_{j,k}}$. To carry out this homotopy on all the circles, let $0\leqslant\theta\leqslant2\pi$ and define
+\begin{equation}\label{eq:boundary-shift-symbol}
+ \begin{aligned}
+ w\colon [0,1]\times S^1&\longrightarrow\mathcal K(H_0),\\
+ (s,e^{i\theta})&\longmapsto(e^{-i\theta}-1)P_{(1-s)\theta}.
+ \end{aligned}
+\end{equation}
+For $\theta,\phi\in\R$ we have
+\begin{equation}\label{eq:interval-projections}
+ \|P_\theta-P_\phi\|\leqslant2\|e^{i\theta t}-e^{i\phi t}\|_2\leqslant2|\theta-\phi|.
+\end{equation}
+At both $\theta=0$ and $\theta=2\pi$ the coefficient $e^{-i\theta}-1$ vanishes. Thus $w$ is well defined and norm continuous on $[0,1]\times S^1$.
+
+By Lemma \ref{lem_boundary-symbol}, $w$ defines a norm-continuous path $A_s\in C^*(B)$. Let $U_s\colonequals1_{H_B}+A_s$. Since $S_Bv_{j,k}=e^{i\theta_{j,k}}v_{j,k}$, for every $j\geqslant2$, $0\leqslant k<6j$ and $\eta\in H_0$ we have
+\begin{equation}\label{eq:shift-homotopy}
+ U_s(v_{j,k}\otimes\eta)=v_{j,k}\otimes\bigl((1-P_{(1-s)\theta_{j,k}})+e^{-i\theta_{j,k}}P_{(1-s)\theta_{j,k}}\bigr)\eta.
+\end{equation}
+The operator in parentheses is unitary, since $P_{(1-s)\theta_{j,k}}$ is an orthogonal projection and $|e^{-i\theta_{j,k}}|=1$. By Lemma \ref{lem_boundary-symbol}, $U_s$ is unitary on $H_B$.
+
+By \eqref{eq:shift-restrictions}, $U_0=Jg(\mathcal D)J^*$ and $U_1=u_B^*$. Conjugating by $J^*$, we obtain $[g(\mathcal D)]=(j_1)_*[u_B^*]$. By \eqref{eq:boundary-index-image} and injectivity of $(j_1)_*$, we have $\mu_B(b)=[u_B^*]$. Finally $[u_B^*]=-[u_B]$ by \eqref{eq:k1-sum}.
+
+\end{proof}
+
+\subsection{A homotopy for the boundary shift}\label{sec_boundary-shift-homotopy}
+
+We first construct a homotopy from $1+E(u_B-1)E^*$ to the identity on $H_D$ using three permutations of finite order. To obtain a homotopy for the representative of $\mu_X(\alpha)$, we then take adjoints and apply the unital extension of $\Phi$. 
+
+We orient each elementary triangle counterclockwise. Each interior edge occurs in opposite directions in the boundaries of its two incident triangles. Each boundary edge occurs once, in the counterclockwise direction on $C_j$.
+
+For each vertex $u$, choose orthonormal vectors $h_{\sigma,u}\in H_0$, one for each triangle $\sigma$ containing $u$. If $u\in C_j$, take $h_{\sigma,u}=h_0$ for the unique triangle $\sigma$ with the outgoing counterclockwise boundary edge at $u$. For each oriented edge $u\to v$ in the counterclockwise boundary of $\sigma$, let
+\begin{equation}\label{eq:directed-edges}
+ a_{uv}\colonequals\delta_u\otimes h_{\sigma,u}.
+\end{equation}
+We define $T_0,T_1,T_2\colon H_D\to H_D$ on the vectors $a_{uv}$. On the orthogonal complement of their closed span, let $T_0=T_1=T_2=1$.
+
+\begin{construction}[Three permutations]\label{construction_triangle-permutations}
+Let $(u,v,w)$ be the vertices of a triangle in counterclockwise order.
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item Define the rotation $T_1$ on this triangle by
+\begin{equation}\label{eq:face-permutation}
+ T_1a_{uv}\colonequals a_{vw},\qquad T_1a_{vw}\colonequals a_{wu},\qquad T_1a_{wu}\colonequals a_{uv}.
+\end{equation}
+\item For $T_2$, exchange the two directions on each interior edge and fix the boundary vectors. Thus
+\begin{equation}\label{eq:edge-permutation}
+ T_2a_{uv}\colonequals\begin{cases}
+ a_{vu},&\{u,v\}\text{ is an interior edge},\\
+ a_{uv},&\{u,v\}\text{ is a boundary edge}.
+ \end{cases}
+\end{equation}
+\item To define $T_0$ on $a_{vw}$, use the third vertex $u$ of the triangle $(u,v,w)$. If $u\to v$ is a boundary edge, let $v'$ be the next counterclockwise boundary vertex after $v$. Define
+\begin{equation}\label{eq:vertex-permutation}
+ T_0a_{vw}\colonequals\begin{cases}
+ a_{vu},&\{u,v\}\text{ is an interior edge},\\
+ a_{vv'},&\{u,v\}\text{ is a boundary edge}.
+ \end{cases}
+\end{equation}
+\end{enumerate}
+\end{construction}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=.94cm,y=.94cm,>=Stealth,font=\small,line join=round]
+\begin{scope}
+\coordinate (u) at (-1,0); \coordinate (v) at (1,0);
+\coordinate (w) at (0,1.732); \coordinate (d) at (0,-1.732);
+\draw (u)--(w)--(v)--(d)--cycle; \draw (u)--(v);
+\draw[->] (-.57,.13)--(.51,.13); \draw[->] (.57,-.13)--(-.51,-.13);
+\draw[->] (.82,.312)--(.47,.918);
+\fill (u) circle (1.5pt) node[left] {$u$};
+\fill (v) circle (1.5pt) node[right] {$v$};
+\fill (w) circle (1.5pt) node[above] {$w$};
+\fill (d) circle (1.5pt) node[below] {$z$};
+\end{scope}
+\begin{scope}[xshift=5.1cm,yshift=-.48cm]
+\coordinate (u) at (-1.56,0); \coordinate (v) at (0,0); \coordinate (r) at (1.56,0);
+\coordinate (w) at (-.78,1.351); \coordinate (b) at (.78,1.351);
+\draw (u)--(w)--(b)--(r); \draw (w)--(v)--(b); \draw (u)--(r);
+\draw[->] (-1.32,0)--(-.66,0); \draw[->] (.27,0)--(.95,0);
+\draw[->] (-.13,.225)--(-.49,.849);
+\fill (u) circle (1.5pt) node[below] {$u$};
+\fill (v) circle (1.5pt) node[below] {$v$};
+\fill (r) circle (1.5pt) node[below] {$v'$};
+\fill (w) circle (1.5pt) node[above] {$w$};
+\fill (b) circle (1.5pt);
+\end{scope}
+\end{tikzpicture}
+\caption{The two cases in \eqref{eq:vertex-permutation}. On the left, $T_0a_{vw}=a_{vu}$ for the interior edge $uv$. On the right, $T_0a_{vw}=a_{vv'}$ for the boundary edge $uv$.}\label{fig_triangle-boundary}
+\end{figure}
+
+\begin{lemma}\label{lem_triangle-factorization}
+The three permutations in Construction \ref{construction_triangle-permutations} define unitaries in $C^*(D)^+$. With $E\colon H_B\to H_D$ as in \eqref{eq:inclusion-isometries}, we have
+\begin{equation}\label{eq:factorization}
+ U\colonequals1+E(u_B-1)E^*=T_0T_1T_2.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+At each vertex $v$, we order the incident triangles $\sigma_1,\ldots,\sigma_d$ counterclockwise. At a boundary vertex we start with the triangle containing the outgoing boundary edge. For each $m$, let $w_m$ be the vertex after $v$ in the counterclockwise boundary of $\sigma_m$. With $w_{d+1}\colonequals w_1$, we have $T_0a_{vw_m}=a_{vw_{m+1}}$ for every $1\leqslant m\leqslant d$ by \eqref{eq:vertex-permutation}. The two cases are drawn in Figure \ref{fig_triangle-boundary}.
+
+There are six incident triangles at an interior vertex, three in the interior of a side, and two at a corner. By \eqref{eq:face-permutation} and \eqref{eq:edge-permutation},
+\begin{equation}\label{eq:triangle-orders}
+ T_0^6=T_1^3=T_2^2=1,\qquad
+ \propagation(T_0)=0,\qquad \propagation(T_1),\propagation(T_2)\leqslant1 .
+\end{equation}
+Each operator permutes the vectors $a_{uv}$ and fixes the orthogonal complement of their closed span. For a fixed $u$ there are at most six vectors $a_{uv}$. Hence each entry of $T_l-1$ has rank at most six. By \eqref{eq:triangle-orders} and \S\,\ref{sec_roe-assembly}, $T_l\in C^*(D)^+$ for $l=0,1,2$.
+
+Consider $a_{uv}$ for a triangle $(u,v,w)$ in counterclockwise order. If $uv$ is interior, let $(v,u,z)$ be the adjacent triangle, also in counterclockwise order. If $uv$ is on the boundary, let $v'$ be the next counterclockwise boundary vertex after $v$. From \eqref{eq:face-permutation}--\eqref{eq:vertex-permutation} we obtain
+\begin{equation}\label{eq:edge-product}
+\begin{array}{c|ccc}
+ & T_2a_{uv} & T_1T_2a_{uv} & T_0T_1T_2a_{uv} \\ \hline
+ uv\text{ interior} & a_{vu} & a_{uz} & a_{uv} \\
+ uv\text{ on the boundary} & a_{uv} & a_{vw} & a_{vv'}
+\end{array}
+\end{equation}
+On a boundary edge, $a_{uv}=\delta_u\otimes h_0$ and $a_{vv'}=\delta_v\otimes h_0$. Since $u,v$ are consecutive in counterclockwise order, $S_B\delta_u=\delta_v$. By \eqref{eq:edge-product}, the product $T_0T_1T_2$ fixes every interior edge vector. By construction it also fixes the orthogonal complement of the closed span of all the $a_{uv}$. Thus
+\begin{equation}\label{eq:product-restriction}
+ (T_0T_1T_2)E=Eu_B,\qquad (T_0T_1T_2)|_{E(H_B)^\perp}=1_{E(H_B)^\perp}.
+\end{equation}
+Since $EE^*$ projects onto $E(H_B)$, we obtain $T_0T_1T_2=Eu_BE^*+(1-EE^*)=U$.
+\end{proof}
+
+\begin{proposition}\label{prop_triangle-contraction}
+There is a norm-continuous path of unitaries $H(t)\in C^*(D)^+$, $0\leqslant t\leqslant3$, with
+\begin{equation}\label{eq:homotopy-endpoints}
+ H(0)=U,\qquad H(3)=1,\qquad \propagation(H(t))\leqslant2 .
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Let $\zeta\colonequals e^{2\pi i/6}$. Since $T_0^6=1$, its spectrum is contained in $\{1,\zeta,\ldots,\zeta^5\}$. For $0\leqslant k,h<6$ and $f\in H_D$ with $T_0f=\zeta^h f$, we have
+\begin{equation}\label{eq:vertex-projections}
+ \begin{aligned}
+ \Pi_k&\colonequals\frac{1}{6}\sum_{m=0}^5\zeta^{-km}T_0^m,\\
+ \Pi_k f&=\frac{1}{6}\sum_{m=0}^5\zeta^{(h-k)m} f=
+ \begin{cases} f,& h=k,\\ 0,&h\ne k.\end{cases}
+ \end{aligned}
+\end{equation}
+Thus $\Pi_k$ is the orthogonal projection onto $\ker(T_0-\zeta^k1_{H_D})$.
+
+For each $k$ choose $\theta_k\in(-\pi,\pi]$ with $e^{i\theta_k}=\zeta^k$. Let
+\begin{equation}\label{eq:triangle-logarithms}
+ A_0\colonequals\sum_{k=0}^5\theta_k\Pi_k,\qquad
+ A_1\colonequals\frac{2\pi i}{3\sqrt3}(T_1^2-T_1),\qquad
+ A_2\colonequals\frac{\pi}{2}(1-T_2).
+\end{equation}
+On the $\zeta^k$-eigenspace of $T_0$, the operator $A_0$ is multiplication by $\theta_k$. Let $\omega\colonequals e^{2\pi i/3}$. On the eigenspaces of $T_1$ for $1,\omega,\overline\omega$, respectively, $A_1$ acts by $0,2\pi/3,-2\pi/3$ since $\omega^2-\omega=-i\sqrt3$. On the eigenspaces of $T_2$ for $1,-1$, the corresponding values of $A_2$ are $0,\pi$.
+
+Since these scalars are real, $A_l^*=A_l$ for $l=0,1,2$. The identities $e^{i\theta_k}=\zeta^k$, $e^{2\pi i/3}=\omega$ and $e^{i\pi}=-1$ give $e^{iA_l}=T_l$. The polynomial defining each $A_l$ vanishes at $1$. It follows from $T_l-1\in C^*(D)$ that $A_l\in C^*(D)$.
+
+Define
+\begin{equation}\label{eq:triangle-path}
+ H(t)\colonequals
+ \begin{cases}
+ T_0T_1 e^{i(1-t)A_2},&0\leqslant t\leqslant1,\\
+ e^{i(2-t)A_0}T_1,&1\leqslant t\leqslant2,\\
+ e^{i(3-t)A_1},&2\leqslant t\leqslant3.
+ \end{cases}
+\end{equation}
+Each expression in \eqref{eq:triangle-path} is norm continuous on its interval. At $t=1$ we have $T_0T_1=e^{iA_0}T_1$, and at $t=2$ we have $T_1=e^{iA_1}$. Thus $H$ is norm continuous and
+\begin{equation}\label{eq:path-endpoints}
+ H(0)=U,\qquad H(1)=T_0T_1,\qquad H(2)=T_1,\qquad H(3)=1.
+\end{equation}
+For $s\in\R$, $e^{isA_0}$ preserves each $\delta_v\otimes H_0$. The operator $e^{isA_1}$ preserves the span of $a_{uv},a_{vw},a_{wu}$ on each triangle. The operator $e^{isA_2}$ preserves the span of $a_{uv},a_{vu}$ on each interior edge and fixes each boundary vector. All three operators equal the identity on the orthogonal complement of the closed span of the edge vectors. Thus
+\begin{equation}\label{eq:factor-propagation}
+ \propagation(e^{isA_0})=0,\qquad
+ \propagation(e^{isA_1})\leqslant1,\qquad
+ \propagation(e^{isA_2})\leqslant1.
+\end{equation}
+By \eqref{eq:triangle-path}, $\propagation(H(t))\leqslant2$ for every $t\in[0,3]$.
+\end{proof}
+
+Let $\Phi^+\colon C^*(D)^+\to C^*(X)^+$ be the unital extension of $\Phi$. For $0\leqslant t\leqslant3$, let $\widetilde H(t)\colonequals\Phi^+(H(t)^*)$. This is a norm-continuous path of unitaries in $C^*(X)^+$. Since $VE=I$, we have
+\begin{equation}\label{eq:lifted-path}
+ \begin{aligned}
+ \widetilde H(t)&=1+V(H(t)^*-1)V^*,\\
+ \widetilde H(0)&=1+I(u_B^*-1)I^*,\qquad \widetilde H(3)=1 .
+ \end{aligned}
+\end{equation}
+By Lemma \ref{lem_boundary-shift-index} and naturality for $i$, $[\widetilde H(0)]=(\Ad_I)_*[u_B^*]=\mu_X(\alpha)$.
+
+
+
+
+\section{Geometric property \texorpdfstring{$(T)$}{(T)} and coarse assembly}\label{sec_geometric-property-t}
+
+
+
+
+In \S\,\ref{sec_averaging} we used property $(T)$ of $\operatorname{SL}_3(\Z)$ to obtain a uniform spectral gap on the fibers of $\pi$. We now show that $(X_j)$ is an expander but does not have geometric property $(T)$. We then enlarge the graphs so that the new sequence has geometric property $(T)$ and the same boundary circles still give a counterexample to rational injectivity.
+
+
+
+
+
+\subsection{Expanders and geometric property \texorpdfstring{$(T)$}{(T)}}\label{sec:graph-spectral-gaps}
+
+
+
+We recall two spectral gap conditions for a sequence of finite graphs. For a finite connected simple graph $G=(V,E)$, let $\Delta_G$ be the graph Laplacian defined by \eqref{eq:graph-laplacian}. Its quadratic form is
+\begin{equation}\label{eq:geo-graph-energy}
+ \mathcal E_G(f)\colonequals\langle\Delta_G f,f\rangle=\sum_{\{x,y\}\in E}|f(x)-f(y)|^2,\qquad f\in\ell^2(V).
+\end{equation}
+
+Consider a sequence of finite connected simple graphs of uniformly bounded degree. Let $V_j$ be the vertex set of the $j$th graph and assume that $|V_j|\to\infty$. Let $\Delta_j$ denote the graph Laplacian on $\ell^2(V_j)$ and $\mathcal E_j$ its quadratic form.
+
+The sequence is an \emph{expander} if there is a constant $c>0$ such that $\operatorname{spec}(\Delta_j)\subseteq\{0\}\cup[c,\infty)$ for every $j$ \cite[Definition 5.6.2]{NY}, \cite[Definition 13.2.5]{WY}.\footnote{For regular graphs, Lubotzky defines expansion in terms of the outer vertex boundary \cite[Definition 1.1.1]{Lubotzky}.}
+
+Since each graph is connected, it follows from \cite[Lemma 13.2.3(iii)]{WY} that
+\begin{equation}\label{eq:geo-laplacian-kernel}
+ \ker(\Delta_j)=\{b\,\mathbf{1}_{V_j}:b\in\C\},
+\end{equation}
+where $\mathbf{1}_{V_j}(x)=1$ for every $x\in V_j$. So the spectral gap condition is equivalent to the following Poincar\'e inequality. There is a constant $C>0$ such that for every $j$ and every $f\in\ell^2(V_j)$,
+\begin{equation}\label{eq:geo-poincare}
+ \min_{b\in\C}\sum_{x\in V_j}|f(x)-b|^2\leqslant C\,\mathcal E_j(f).
+\end{equation}
+We obtain the minimum by taking $b=|V_j|^{-1}\sum_{x\in V_j}f(x)$. Then $f-b$ is orthogonal to the constants, so we may take $C=1/c$. Conversely, let $f$ be a unit eigenvector of $\Delta_j$ with eigenvalue $\lambda>0$. Since $f$ is orthogonal to the constants, we have $1\leqslant C\mathcal E_j(f)=C\lambda$ by \eqref{eq:geo-poincare}.
+
+We equip each $V_j$ with its graph metric and assign distance $\infty$ to vertices in distinct graphs. Let $\mathcal A$ be the algebraic uniform Roe algebra of the sequence \cite[\S\,1]{Winkel}. Its elements are the bounded operators $T=\bigoplus_j T_j$ on $\bigoplus_j\ell^2(V_j)$ with $\sup_j\operatorname{prop}(T_j)<\infty$. Let $\Delta=\bigoplus_j\Delta_j$. Since the graphs have uniformly bounded degree, the operators $\Delta_j$ are uniformly bounded in norm \cite[Lemma 13.2.3(iv)]{WY}. Each $\Delta_j$ has propagation at most one, so $\Delta\in\mathcal A$.
+
+The sequence has \emph{geometric property $(T)$} if there is a constant $c>0$ such that
+\begin{equation}\label{eq:geo-max-gap}
+ \operatorname{spec}\bigl(\pi(\Delta)\bigr)\subseteq\{0\}\cup[c,\infty)
+\end{equation}
+for every unital $*$-representation $\pi$ of $\mathcal A$ on a Hilbert space \cite[Proposition 5.2]{WYGeoT}, \cite[Definition 1.1]{Winkel}. The maximal uniform Roe algebra is the completion of $\mathcal A$ for the norm $\|T\|_{\max}\colonequals\sup_\pi\|\pi(T)\|$ \cite[Definition 7.1]{WYGeoT}. Equivalently, the spectrum of $\Delta$ in the maximal uniform Roe algebra has a gap above zero.
+
+The norm closure of $\mathcal A$ in its representation on $\bigoplus_j\ell^2(V_j)$ is the reduced uniform Roe algebra. Assume that the sequence has geometric property $(T)$. By \eqref{eq:geo-max-gap} applied to this representation, $\operatorname{spec}(\Delta)\subseteq\{0\}\cup[c,\infty)$ for some $c>0$. Each $\Delta_j$ is a direct summand of $\Delta$, so the same inclusion holds for $\operatorname{spec}(\Delta_j)$. Thus the sequence is an expander.
+
+
+
+
+
+
+\subsection{The reduced and maximal spectra of the graph Laplacian}
+\label{sec:geo-original-graphs}
+
+
+
+To prove that $(X_j)$ is an expander, we compare each function on $X_j$ with its mean on the central fiber.
+
+
+For $u\in D_j$, give the fiber $F_u=\{u\}\times Q_{k_j(u)}$ the edges it inherits from $X_j$. In particular, $F_0=\{0\}\times Q_j$. 
+
+\begin{lemma}\label{lem:geo-central-mean}
+There is a constant $C>0$ such that for every $j\geqslant2$ and every $f\in\ell^2(X_j)$,
+\begin{equation}\label{eq:geo-full-gap}
+ \sum_{x\in X_j}|f(x)-b_0|^2\leqslant C\,\mathcal E_j(f),
+ \qquad b_0\colonequals\frac{1}{|F_0|}\sum_{x\in F_0}f(x).
+\end{equation}
+\end{lemma}
+
+
+
+\begin{proof}
+We first estimate the sum of $|f|^2$ outside $F_0$. For each $u\in D_j\setminus\{0\}$, we choose a neighbor $p(u)$ on a shortest path from $u$ to $0$. By \eqref{eq:disc-distance}, $\rho(p(u))=\rho(u)-1$, so $k_j(p(u))=k_j(u)+1$.
+
+Let $v\colonequals p(u)$ and $k\colonequals k_j(u)$. Each vertex of $F_v$ has a unique neighbor in $F_u$.
+For $y\in F_u$, its neighbors in $F_v$ form the set $N_v(y)$. By \eqref{eq:upper-neighbors} and \eqref{eq:kernel-bound}, $|N_v(y)|=h_k\geqslant168$.
+
+The sets $N_v(y)$ for $y\in F_u$ form a partition of $F_v$. For $x\in N_v(y)$, we have
+\begin{equation}\label{eq:geo-edge-bound}
+ |f(y)|^2\leqslant 2\bigl(|f(y)|-|f(x)|\bigr)^2+2|f(x)|^2.
+\end{equation}
+When we sum this inequality over $u$, $y$, and $x$, each edge $\{x,y\}$ occurs at most once, since the base vertex of $x$ is closer to $0$ than that of $y$. Also, each $u$ with $p(u)=v$ is one of the at most six neighbors of $v$ in $D_j$. Thus
+\begin{equation}\label{eq:geo-sum-outside-fiber}
+ \begin{aligned}
+ 168\sum_{y\notin F_0}|f(y)|^2
+ &\leqslant \sum_{u\ne0}\sum_{y\in F_u}
+   \underbrace{|N_{p(u)}(y)|}_{\geqslant 168}\,|f(y)|^2\\
+ &\leqslant 2\mathcal E_j(|f|)
+   +2\sum_{u\ne0}\sum_{x\in F_{p(u)}}|f(x)|^2\\
+ &=2\mathcal E_j(|f|)
+   +2\sum_{v\in D_j}
+   \underbrace{\#\{u\ne0:p(u)=v\}}_{\leqslant 6}
+   \sum_{x\in F_v}|f(x)|^2\\
+ &\leqslant 2\mathcal E_j(|f|)+12\|f\|_2^2.
+ \end{aligned}
+\end{equation}
+Since $\sum_{y\notin F_0}|f(y)|^2=\|f\|_2^2-\sum_{y\in F_0}|f(y)|^2$, we obtain
+\begin{equation}\label{eq:geo-central-reduction}
+ 156\|f\|_2^2\leqslant168\sum_{x\in F_0}|f(x)|^2+2\mathcal E_j(|f|).
+\end{equation}
+
+We next estimate the sum over $F_0$ in \eqref{eq:geo-central-reduction}. We identify $\ell^2(F_0)$ with the functions in $\ell^2(X)$ that vanish outside $F_0$. For $s\in S$, let $\bar s$ be its reduction in $Q_j$. Since $j\geqslant2$, the generators in \eqref{eq:generators} are distinct and different from the identity modulo $2^j$. Thus for each $q\in Q_j$, the vertices $(0,\bar s^{-1}q)$, $s\in S$, are the neighbors of $(0,q)$ in $F_0$, each occurring once. By \eqref{eq:group-laplacian} and \eqref{eq:graph-laplacian}, for $h\in\ell^2(F_0)$ we have
+\begin{equation}\label{eq:geo-central-laplacian}
+ \bigl((\Delta_S|_{\ell^2(F_0)})h\bigr)(0,q)
+ =\sum_{s\in S}\bigl(h(0,q)-h(0,\bar s^{-1}q)\bigr)
+ =(\Delta_{F_0}h)(0,q).
+\end{equation}
+
+Let $g\colonequals f|_{F_0}-b_0\mathbf1_{F_0}$. Since $b_0$ is the mean of $f$ on $F_0$, we have
+\begin{equation}\label{eq:geo-central-mean-zero}
+ \sum_{x\in F_0}g(x)=\sum_{x\in F_0}f(x)-|F_0|b_0=0.
+\end{equation}
+On every other fiber $g$ vanishes, so $g\perp\ker\Delta_S$ by \eqref{eq:laplacian-nullspace}. For the constant $c>0$ in Lemma \ref{lem_spectral}, we have $c\|g\|_2^2\leqslant\langle\Delta_S g,g\rangle$. On each edge $\{x,y\}$ of $F_0$, we have $g(x)-g(y)=f(x)-f(y)$. Thus $\langle\Delta_S g,g\rangle=\mathcal E_{F_0}(f|_{F_0})$ by \eqref{eq:geo-graph-energy}.
+
+Since $g$ is orthogonal to $\mathbf1_{F_0}$, we obtain
+\begin{equation}\label{eq:geo-central-fiber}
+ \begin{aligned}
+ \sum_{x\in F_0}|f(x)|^2
+ &=\underbrace{\sum_{x\in F_0}|f(x)-b_0|^2}_{=\|g\|_2^2}
+   +|F_0|\,|b_0|^2\\
+ &\leqslant c^{-1}\mathcal E_{F_0}(f|_{F_0})+|F_0|\,|b_0|^2.
+ \end{aligned}
+\end{equation}
+Substituting \eqref{eq:geo-central-fiber} into \eqref{eq:geo-central-reduction}, we obtain
+\begin{equation}\label{eq:geo-inward-energy}
+ 156\|f\|_2^2\leqslant
+ 168\bigl(c^{-1}\mathcal E_{F_0}(f|_{F_0})+|F_0|\,|b_0|^2\bigr)
+ +2\mathcal E_j(|f|).
+\end{equation}
+
+Apply \eqref{eq:geo-inward-energy} to the function $x\mapsto f(x)-b_0$ on $X_j$. Its mean on $F_0$ is zero. For every edge $\{x,y\}$ of $X_j$, we have
+\begin{equation}\label{eq:geo-reverse-triangle}
+ \bigl||f(x)-b_0|-|f(y)-b_0|\bigr|
+ \leqslant |(f(x)-b_0)-(f(y)-b_0)|
+ =|f(x)-f(y)|.
+\end{equation}
+Since $E(F_0)\subseteq E(X_j)$, we obtain
+\begin{equation}\label{eq:geo-centered-energy}
+ \begin{aligned}
+ 156\sum_{x\in X_j}|f(x)-b_0|^2
+ &\leqslant 168c^{-1}
+   \underbrace{\mathcal E_{F_0}((f-b_0)|_{F_0})}_{=\mathcal E_{F_0}(f|_{F_0})}
+   +2\underbrace{\mathcal E_j(|f-b_0|)}_{\leqslant\mathcal E_j(f)}\\
+ &\leqslant (168c^{-1}+2)\mathcal E_j(f).
+ \end{aligned}
+\end{equation}
+Thus we may take $C\colonequals(168c^{-1}+2)/156$ in \eqref{eq:geo-full-gap}.
+\end{proof}
+
+To show that the spectrum of $\Delta$ in the maximal uniform Roe algebra has no gap above zero, we twist the graph Laplacians using the signed crossing count from \S\,\ref{sec_short-charge}. For distinct vertices $x,y\in X_j$, let $\gamma_{xy}$ be a shortest edge path from $x$ to $y$. Choose these paths so that $\gamma_{yx}=\gamma_{xy}^{-1}$. For the matrix entry in row $x$ and column $y$, let $c_j(x,y)\colonequals m(\gamma_{yx})$, where $m$ is the signed crossing count in Definition \ref{def_charge}. Let $c_j(x,x)\colonequals0$. By \eqref{eq:add-crossings}, we have $c_j(y,x)=-c_j(x,y)$.
+
+
+
+
+For $0\leqslant\theta\leqslant\pi$, let $\Delta_j(\theta)$ be the operator on $\ell^2(X_j)$ whose matrix entries are
+\begin{equation}\label{eq:geo-twisted-laplacian}
+ \Delta_j(\theta)(x,y)\colonequals e^{i\theta c_j(x,y)}\Delta_j(x,y),\qquad x,y\in X_j.
+\end{equation}
+Since $c_j(y,x)=-c_j(x,y)$, we have $\Delta_j(\theta)(y,x)=\overline{\Delta_j(\theta)(x,y)}$ by \eqref{eq:geo-twisted-laplacian}. Thus $\Delta_j(\theta)$ is self-adjoint. For $f\in\ell^2(X_j)$, we use \eqref{eq:graph-laplacian} and $c_j(x,x)=0$ to compute
+\begin{equation}\label{eq:geo-twisted-energy}
+ \begin{aligned}
+ \mathcal E_j^\theta(f)&\colonequals\langle\Delta_j(\theta)f,f\rangle\\
+ &=\sum_{\{x,y\}\in E(X_j)}
+ \bigl(|f(x)|^2+|f(y)|^2-2\operatorname{Re}(\overline{f(x)}e^{i\theta c_j(x,y)}f(y))\bigr)\\
+ &=\sum_{\{x,y\}\in E(X_j)}|f(x)-e^{i\theta c_j(x,y)}f(y)|^2 .
+ \end{aligned}
+\end{equation}
+On each edge $\{x,y\}$, we have $\bigl||f(x)|-|f(y)|\bigr|\leqslant|f(x)-e^{i\theta c_j(x,y)}f(y)|$. Thus $\mathcal E_j(|f|)\leqslant\mathcal E_j^\theta(f)$ by \eqref{eq:geo-graph-energy}.
+
+
+
+
+
+
+
+
+
+\begin{lemma}\label{lem:geo-twisted-eigenvalues}
+There is a constant $\delta>0$ such that for every $j\geqslant2$ the least eigenvalue of $\Delta_j(\theta)$ takes every value in $[0,\delta]$ as $\theta$ varies in $[0,\pi]$.
+\end{lemma}
+
+\begin{proof}
+Let $j\geqslant2$. For $0\leqslant\theta\leqslant\pi$, the least eigenvalue of $\Delta_j(\theta)$ is
+\begin{equation}\label{eq:geo-least-eigenvalue}
+\lambda_j(\theta)\colonequals\min_{\|f\|_2=1}\mathcal E_j^\theta(f).
+\end{equation}
+By \eqref{eq:geo-twisted-energy}, $\lambda_j(\theta)\geqslant0$. Since $\Delta_j(0)\mathbf1_{X_j}=0$, we have $\lambda_j(0)=0$.
+
+
+
+
+
+We next bound $\lambda_j(\pi)$ from below. Let $f\in\ell^2(X_j)$ and let $b_0$ be its mean on $F_0$. For each edge $\{x,y\}$ of $F_0$, the path $\gamma_{yx}$ consists of the single edge from $y$ to $x$. Since $\pi_j(y)=\pi_j(x)=0$, we have $c_j(x,y)=a(0,0)=0$ by \eqref{eq:path-crossing-count}. Hence $\mathcal E_{F_0}(f|_{F_0})\leqslant\mathcal E_j^\pi(f)$ by \eqref{eq:geo-twisted-energy}. We also have $\mathcal E_j(|f|)\leqslant\mathcal E_j^\pi(f)$. By \eqref{eq:geo-inward-energy}, it suffices to prove that $|F_0|\,|b_0|^2\leqslant C\mathcal E_j^\pi(f)$ for some $C>0$ independent of $j$ and $f$.
+
+Let $u\colonequals(1,0)$ and $v\colonequals(0,1)$. By \eqref{eq:oriented-edge-count}, $a(0,u)=a(0,v)=0$. Also $a(u,v)=1$ by Figure \ref{fig_edge-cross}. At $\theta=\pi$, the term in \eqref{eq:geo-twisted-energy} for an edge $\{x,y\}$ joining $F_0$ to $F_u$ or $F_v$ is $|f(x)-f(y)|^2$. For an edge joining $F_u$ to $F_v$, the term is $|f(x)+f(y)|^2$, since $e^{i\pi}=e^{-i\pi}=-1$.
+
+
+The depths at $0,u,v$ are $j,j-1,j-1$, respectively. Let $N\colonequals|F_0|=|Q_j|$ and $n\colonequals|F_u|=|F_v|=|Q_{j-1}|$. By \eqref{eq:edge-reduction-map}, $r_{vu}\colon F_u\to F_v$ is a bijection. For $w\in\{u,v\}$ and $y\in F_w$, there are $256$ vertices $x\in F_0$ with $r_{w0}(x)=y$ by \eqref{eq:kernel-bound}, since $j-1\geqslant1$. Thus $N=256n$ and
+\begin{equation}\label{eq:geo-triangle-count}
+ \begin{aligned}
+ \sum_{x\in F_0}f(r_{w0}(x))&=256\sum_{y\in F_w}f(y),\qquad w\in\{u,v\},\\
+ \sum_{y\in F_u}f(r_{vu}(y))&=\sum_{z\in F_v}f(z).
+ \end{aligned}
+\end{equation}
+By \eqref{eq:geo-triangle-count},
+\begin{equation}\label{eq:geo-triangle-sum}
+ \begin{aligned}
+ &\sum_{w\in\{u,v\}}\sum_{x\in F_0}\bigl(f(x)-f(r_{w0}(x))\bigr)
+   +256\sum_{y\in F_u}\bigl(f(y)+f(r_{vu}(y))\bigr)\\
+ &=2\sum_{x\in F_0}f(x)
+   -256\sum_{w\in\{u,v\}}\sum_{y\in F_w}f(y)
+   +256\sum_{w\in\{u,v\}}\sum_{y\in F_w}f(y)
+ =2Nb_0.
+ \end{aligned}
+\end{equation}
+In the first sum of \eqref{eq:geo-triangle-sum}, each edge determines its endpoint $x\in F_0$ and the fiber $F_w$ of its other endpoint. Each edge in the second sum joins $F_u$ to $F_v$ and determines its endpoint $y\in F_u$. Thus the squared terms below occur on distinct edges in \eqref{eq:geo-twisted-energy}. By Cauchy--Schwarz, we obtain
+\begin{equation}\label{eq:geo-triangle-energy}
+ \begin{aligned}
+ 4N^2|b_0|^2
+ &\leqslant (2N\cdot1^2+n\cdot256^2)
+    \biggl(\sum_{w\in\{u,v\}}\sum_{x\in F_0}
+      |f(x)-f(r_{w0}(x))|^2
+      +\sum_{y\in F_u}|f(y)+f(r_{vu}(y))|^2\biggr)\\
+ &\leqslant \underbrace{(2N+256^2n)}_{=\,2N+256N=258N}
+    \mathcal E_j^\pi(f),\\
+ N|b_0|^2
+ &\leqslant \frac{258}{4}\mathcal E_j^\pi(f)
+  =\frac{129}{2}\mathcal E_j^\pi(f).
+ \end{aligned}
+\end{equation}
+
+Let $c>0$ be the constant in Lemma \ref{lem_spectral}. By \eqref{eq:geo-inward-energy} and \eqref{eq:geo-triangle-energy}, we obtain
+\begin{equation}\label{eq:geo-pi-gap}
+ \begin{aligned}
+ 156\|f\|_2^2
+ &\leqslant 168\Bigl(c^{-1}\mathcal E_j^\pi(f)
+    +\underbrace{N|b_0|^2}_{\leqslant(129/2)\mathcal E_j^\pi(f)}\Bigr)
+    +2\mathcal E_j^\pi(f)\\
+ &\leqslant \bigl(168(c^{-1}+129/2)+2\bigr)\mathcal E_j^\pi(f).
+ \end{aligned}
+\end{equation}
+Let $\delta\colonequals156/\bigl(168(c^{-1}+129/2)+2\bigr)$. This constant is positive and independent of $j$. Taking the minimum over $\|f\|_2=1$ in \eqref{eq:geo-pi-gap}, we obtain $\lambda_j(\pi)\geqslant\delta$ by \eqref{eq:geo-least-eigenvalue}.
+
+It remains to check that $\lambda_j$ is continuous. Let $\theta,\phi\in[0,\pi]$. For every unit vector $f\in\ell^2(X_j)$, we have
+\begin{equation}\label{eq:geo-energy-comparison}
+ \bigl|\mathcal E_j^\theta(f)-\mathcal E_j^\phi(f)\bigr|
+ =\bigl|\langle(\Delta_j(\theta)-\Delta_j(\phi))f,f\rangle\bigr|
+ \leqslant\|\Delta_j(\theta)-\Delta_j(\phi)\|.
+\end{equation}
+The right hand side of \eqref{eq:geo-energy-comparison} is independent of $f$. Thus, by \eqref{eq:geo-least-eigenvalue},
+\begin{equation}\label{eq:geo-eigenvalue-comparison}
+ |\lambda_j(\theta)-\lambda_j(\phi)|
+ \leqslant\|\Delta_j(\theta)-\Delta_j(\phi)\|.
+\end{equation}
+By \eqref{eq:geo-twisted-laplacian}, each matrix entry of $\Delta_j(\theta)$ is continuous in $\theta$. Since $X_j$ is finite, $\Delta_j(\theta)$ is continuous in operator norm. Hence $\lambda_j$ is continuous. Since $\lambda_j(0)=0$ and $\lambda_j(\pi)\geqslant\delta$, for every $\lambda\in[0,\delta]$ there is a $\theta\in[0,\pi]$ with $\lambda_j(\theta)=\lambda$ by the intermediate value theorem.
+\end{proof}
+
+
+
+To show that the spectrum of $\Delta$ in the maximal uniform Roe algebra contains $[0,\delta]$, we adapt the construction in the proof of \cite[Proposition 2.2]{Winkel}.
+
+
+
+
+\begin{lemma}\label{lem:geo-crossing-representation}
+For each $j\geqslant2$ let $\theta_j\in[0,\pi]$. Assume that $\lambda$ is an eigenvalue of $\Delta_j(\theta_j)$ for infinitely many $j$. Then $\lambda$ belongs to the spectrum of $\Delta=\bigoplus_j\Delta_j$ in the maximal uniform Roe algebra.
+\end{lemma}
+
+\begin{proof}
+Let $H\colonequals\bigoplus_{j\geqslant2}\ell^2(X_j)$, and let $\mathcal A$ be the algebraic uniform Roe algebra of the separated coarse union $X_\infty$. For $T=\bigoplus_jT_j\in\mathcal A$, let
+\begin{equation}\label{eq:geo-phase-representation}
+ T_j^{(\theta_j)}(x,y)\colonequals e^{i\theta_j c_j(x,y)}T_j(x,y),\qquad x,y\in X_j.
+\end{equation}
+The matrix $\bigoplus_{j\geqslant2}T_j^{(\theta_j)}$ has the same support as $T$, so it has finite propagation. Its entries satisfy $|T_j^{(\theta_j)}(x,y)|=|T_j(x,y)|\leqslant\|T\|$. By Remark \ref{rem_separated-union}, $X_\infty$ has bounded geometry. Hence this matrix defines a bounded operator on $H=\ell^2(X_\infty)$ by \cite[Exercise 5.4.6(i)]{WY}. We define
+\begin{equation}\label{eq:geo-phase-map}
+ \begin{aligned}
+ \Psi_0\colon\mathcal A&\longrightarrow\mathcal B(H),\\
+ T&\longmapsto\bigoplus_{j\geqslant2}T_j^{(\theta_j)}.
+ \end{aligned}
+\end{equation}
+By \eqref{eq:geo-phase-representation}, $\Psi_0$ is linear. Since $c_j(x,x)=0$, we have $\Psi_0(1)=1$. Since $c_j(y,x)=-c_j(x,y)$, we have
+\begin{equation}\label{eq:geo-phase-adjoint}
+ (T_j^*)^{(\theta_j)}(x,y)
+ =e^{i\theta_j c_j(x,y)}\overline{T_j(y,x)}
+ =\overline{T_j^{(\theta_j)}(y,x)},
+\end{equation}
+so $\Psi_0(T^*)=\Psi_0(T)^*$.
+
+Let $T,U\in\mathcal A$. Choose an integer $R\geqslant1$ such that $\propagation(T)+\propagation(U)\leqslant R$. For each vertex $x$, let $\gamma_{xx}$ be the path of length zero at $x$. For all sufficiently large $j$, any two edge paths in $X_j$ of length at most $R$ with the same initial and terminal vertices have the same signed crossing count, by Lemma \ref{lem_small-loops} and \eqref{eq:path-independence}. 
+
+
+For such $j$, let $x,y,z\in X_j$ satisfy $T_j(x,y)U_j(y,z)\ne0$. Then
+$d_{X_j}(z,x)\leqslant d_{X_j}(z,y)+d_{X_j}(y,x)\leqslant R$.
+Thus $\gamma_{zy}*\gamma_{yx}$ and $\gamma_{zx}$ are paths from $z$ to $x$ of length at most $R$. By \eqref{eq:add-crossings},
+\begin{equation}\label{eq:geo-crossing-additivity}
+ c_j(y,z)+c_j(x,y)
+ =m(\gamma_{zy}*\gamma_{yx})
+ =m(\gamma_{zx})
+ =c_j(x,z).
+\end{equation}
+Hence for all $x,z\in X_j$,
+\begin{equation}\label{eq:geo-phase-product}
+ \begin{aligned}
+ (T_j^{(\theta_j)}U_j^{(\theta_j)})(x,z)
+ &=\sum_{y\in X_j}e^{i\theta_j(c_j(x,y)+c_j(y,z))}T_j(x,y)U_j(y,z)\\
+ &=e^{i\theta_j c_j(x,z)}(T_jU_j)(x,z)
+ =(T_jU_j)^{(\theta_j)}(x,z).
+ \end{aligned}
+\end{equation}
+Thus $\Psi_0(T)\Psi_0(U)-\Psi_0(TU)$ vanishes on all but finitely many summands $\ell^2(X_j)$. Since each $X_j$ is finite, this operator has finite rank.
+
+Let $q$ be the quotient map
+\begin{equation}\label{eq:geo-quotient-map}
+ \begin{aligned}
+ q\colon\mathcal B(H)&\longrightarrow\mathcal B(H)/\mathcal K(H),\\
+ D&\longmapsto D+\mathcal K(H).
+ \end{aligned}
+\end{equation}
+Since $q$ vanishes on operators of finite rank, the map
+\begin{equation}\label{eq:geo-quotient-homomorphism}
+ \begin{aligned}
+ \Psi\colon\mathcal A&\longrightarrow\mathcal B(H)/\mathcal K(H),\\
+ T&\longmapsto q(\Psi_0(T))
+ \end{aligned}
+\end{equation}
+is a unital $*$-homomorphism. Since the maximal uniform Roe algebra is the universal $C^*$-completion of $\mathcal A$, $\Psi$ extends to this completion.
+
+By \eqref{eq:geo-phase-representation} and \eqref{eq:geo-twisted-laplacian}, we have
+\begin{equation}\label{eq:geo-twisted-eigenspaces}
+ \begin{aligned}
+ \Psi_0(\Delta)
+ &=\bigoplus_{j\geqslant2}\Delta_j(\theta_j),\\
+ \ker\bigl(\Psi_0(\Delta)-\lambda1_H\bigr)
+ &=\bigoplus_{j\geqslant2}
+   \ker\bigl(\Delta_j(\theta_j)-\lambda1_{\ell^2(X_j)}\bigr).
+ \end{aligned}
+\end{equation}
+Infinitely many of the eigenspaces in the second line are nonzero, so $\ker(\Psi_0(\Delta)-\lambda1_H)$ is infinite dimensional.
+
+By Atkinson's theorem \cite[Example 2.8.3]{WY}, an operator invertible modulo $\mathcal K(H)$ has finite-dimensional kernel. Hence $\Psi(\Delta-\lambda1)=q(\Psi_0(\Delta)-\lambda1_H)$ is not invertible. Since a unital homomorphism preserves invertibility, $\lambda$ belongs to the spectrum of $\Delta$ in the maximal uniform Roe algebra.
+\end{proof}
+
+
+
+
+
+
+
+
+
+
+
+
+\begin{proposition}\label{prop:geo-original-graphs}
+The sequence $(X_j)_{j\geqslant2}$ of graphs in Construction \ref{constr_x} is an expander and does not have geometric property $(T)$.
+\end{proposition}
+
+\begin{proof}
+By Lemma \ref{lem_graphs}, the $X_j$ are finite connected graphs of uniformly bounded degree. Since $F_0=\{0\}\times Q_j$, we have $|V(X_j)|\geqslant |Q_j|\to\infty$ by \eqref{eq:kernel-bound}. For $f\in\ell^2(X_j)$, let $b_0$ be its mean on $F_0$. By Lemma \ref{lem:geo-central-mean},
+\begin{equation}\label{eq:geo-original-poincare}
+ \min_{b\in\C}\sum_{x\in X_j}|f(x)-b|^2
+ \leqslant\sum_{x\in X_j}|f(x)-b_0|^2
+ \leqslant C\,\mathcal E_j(f).
+\end{equation}
+Thus $(X_j)$ is an expander by \eqref{eq:geo-poincare}.
+
+By Lemma \ref{lem:geo-twisted-eigenvalues}, there is a constant $\delta>0$ such that for each $\lambda\in[0,\delta]$ and each $j\geqslant2$ we can choose $\theta_j\in[0,\pi]$ with $\lambda_j(\theta_j)=\lambda$. Hence the spectrum of $\Delta$ in the maximal uniform Roe algebra contains $[0,\delta]$ by Lemma \ref{lem:geo-crossing-representation}. Thus this spectrum has no gap above zero, so $(X_j)$ does not have geometric property $(T)$ by \S\,\ref{sec:graph-spectral-gaps}.
+\end{proof}
+
+
+
+\subsection{The boundary class in the enlarged graphs}
+\label{sec:geo-enlargement}
+
+We prove Theorem \ref{thm:geo-enlargement}. We construct each $Y_j$ on the vertex set of a finite Cayley graph. Each $Y_j$ contains $X_j$ as a subgraph and admits a $1$-Lipschitz retraction onto $X_j$.
+
+
+
+
+\begin{lemma}\label{lem:geo-finite-retraction}
+Let $F$ and $G$ be nonempty finite connected simple graphs. Assume that $\diam(G)\geqslant 2(|V(F)|-1)$. We can add at most $|E(F)|$ edges to $G$ to obtain a graph $Y$ containing a copy of $F$. For the inclusion $\iota\colon F\hookrightarrow Y$, there is a $1$-Lipschitz map $p\colon Y\to F$ with $p\circ\iota=\mathrm{id}_F$.
+\end{lemma}
+
+\begin{proof}
+We first choose an edge path in $F$ that visits every vertex and has length at most $\diam(G)$. Let $T$ be a spanning tree of $F$ and $w_0$ a vertex of $T$. Starting at $w_0$, we move to an unvisited neighbor in $T$ whenever possible. If there is no unvisited neighbor, we stop if we are at $w_0$ and take one step toward $w_0$ otherwise.
+
+
+
+
+Let $w_0,\ldots,w_L$ be the successive vertices. When we stop, no edge of $T$ joins a visited vertex to an unvisited vertex. Since $T$ is connected and spans $F$, we have visited every vertex of $F$. We use each edge of $T$ once to reach a new vertex and once to return toward $w_0$. Thus $L=2|E(T)|=2(|V(F)|-1)\leqslant\diam(G)$, where the second equality follows from \cite[Theorem 2.2]{BM76}.
+
+For $k>L$ let $w_k\colonequals w_L$. Then $d_F(w_k,w_{k+1})\leqslant1$ for every $k\geqslant0$. Let $g_0,\ldots,g_L$ be the first $L+1$ vertices of a shortest path of length $\diam(G)$. Define
+\begin{equation}\label{eq:geo-retraction}
+ \begin{aligned}
+ p\colon V(G)&\longrightarrow V(F),\\
+ g&\longmapsto w_{d_G(g_0,g)}.
+ \end{aligned}
+\end{equation}
+For $0\leqslant k\leqslant L$, we have $d_G(g_0,g_k)=k$, so $p(g_k)=w_k$. For each $x\in V(F)$, let $\iota(x)$ be the first $g_k$ with $w_k=x$. Then $p(\iota(x))=x$, so $\iota$ is injective.
+
+Let $Y$ be the graph with vertex set $V(G)$ and edge set
+\begin{equation}\label{eq:geo-enlarged-edge-set}
+ E(Y)\colonequals E(G)\cup\bigl\{\{\iota(x),\iota(x')\}:\{x,x'\}\in E(F)\bigr\}.
+\end{equation}
+Thus $\iota$ identifies $F$ with a subgraph of $Y$, and we have added at most $|E(F)|$ edges.
+
+Let $\{g,g'\}\in E(G)$. By the triangle inequality,
+\begin{equation}
+ \bigl|d_G(g_0,g)-d_G(g_0,g')\bigr|\leqslant d_G(g,g')=1.
+\end{equation}
+So the distances $d_G(g_0,g)$ and $d_G(g_0,g')$ are equal or consecutive integers. If they are equal, then $p(g)=p(g')$ by \eqref{eq:geo-retraction}. Otherwise, $p(g)$ and $p(g')$ are consecutive terms of $(w_k)$. Since $d_F(w_k,w_{k+1})\leqslant1$ for every $k\geqslant0$, we have $d_F(p(g),p(g'))\leqslant1$ in either case.
+
+
+
+For an added edge $\{\iota(x),\iota(x')\}$, we have $\{x,x'\}\in E(F)$, so $d_F(p(\iota(x)),p(\iota(x')))=d_F(x,x')=1$. For $y,y'\in V(Y)$, choose a shortest path $y=y_0,\ldots,y_m=y'$ in $Y$. By the triangle inequality in $F$, we have
+\begin{equation}
+ d_F(p(y),p(y'))
+ \leqslant \sum_{k=1}^{m}d_F\bigl(p(y_{k-1}),p(y_k)\bigr)
+ \leqslant m
+ =d_Y(y,y').
+\end{equation}
+Thus $p\colon Y\to F$ is $1$-Lipschitz.
+\end{proof}
+
+\begin{proposition}\label{prop:geo-added-edges}
+Let $(G_j)$ be a sequence of finite connected simple graphs of uniformly bounded degree with $|V(G_j)|\to\infty$. Assume that $(G_j)$ has geometric property $(T)$. For each $j$, add edges to $G_j$ on the same vertex set and call the new graph $Y_j$. If the degrees in the $Y_j$ are uniformly bounded and $|E(G_j)|/|E(Y_j)|\to1$, then $(Y_j)$ has geometric property $(T)$.
+\end{proposition}
+
+\begin{proof}
+By \S\,\ref{sec:graph-spectral-gaps}, $(G_j)$ is an expander. Choose $C>0$ so that \eqref{eq:geo-poincare} holds for every $G_j$. Since $V(Y_j)=V(G_j)$ and $E(G_j)\subseteq E(Y_j)$, for $f\in\ell^2(V(Y_j))$ we have
+\begin{equation}\label{eq:geo-enlarged-poincare}
+ \begin{aligned}
+ \min_{b\in\C}\sum_{x\in V(Y_j)}|f(x)-b|^2
+ &\leqslant C\sum_{\{x,y\}\in E(G_j)}|f(x)-f(y)|^2\\
+ &\leqslant C\sum_{\{x,y\}\in E(Y_j)}|f(x)-f(y)|^2 .
+ \end{aligned}
+\end{equation}
+Thus $(Y_j)$ is an expander.
+
+For each $j$, use $G_j$ as a common subgraph of $G_j$ and $Y_j$. It contains every vertex of $Y_j$, and $|E(G_j)|/|E(Y_j)|\to1$ by hypothesis. Thus $(G_j)$ and $(Y_j)$ are approximately isomorphic by \cite[Definition 1.5]{Winkel}. By \cite[Theorem B]{Winkel}, $(Y_j)$ has geometric property $(T)$.
+\end{proof}
+
+\begin{lemma}\label{lem:geo-congruence-enlargement}
+There is a sequence $(Y_j)_{j\geqslant2}$ of finite connected graphs of uniformly bounded degree such that $X_j$ is a subgraph of $Y_j$ for each $j$. The sequence $(Y_j)$ has geometric property $(T)$. For each $j$, there is a $1$-Lipschitz map $p_j\colon Y_j\to X_j$ such that $p_j\circ\jmath_j=\mathrm{id}_{X_j}$, where $\jmath_j\colon X_j\hookrightarrow Y_j$ is the inclusion.
+
+There are integers $2\leqslant\ell_2<\ell_3<\cdots$ such that each $Y_j$ is obtained from the Cayley graph $G_j$ of $Q_{\ell_j}$ with respect to $S$ by adding at most $|E(X_j)|$ edges.
+\end{lemma}
+
+
+\begin{proof}
+For $k\geqslant2$, let $\diam(Q_k)$ be the diameter of the Cayley graph of $Q_k$ used in \S\,\ref{sec_fibers}. By Lemma \ref{lem_tower}, the reductions of $S$ generate $Q_k$, so this graph is connected. Every vertex is at distance at most $\diam(Q_k)$ from the identity. Since each vertex has at most $|S|$ neighbors, we obtain as in \eqref{eq:vertex-ball-bound}
+\begin{equation}\label{eq:geo-cayley-diameter}
+ |Q_k|\leqslant\sum_{m=0}^{\diam(Q_k)}|S|^m.
+\end{equation}
+By \eqref{eq:kernel-bound}, $|Q_{k+1}|=2^8|Q_k|$ for $k\geqslant1$, so $|Q_k|\to\infty$. It follows from \eqref{eq:geo-cayley-diameter} that $\diam(Q_k)\to\infty$. Each graph contains a spanning tree with $|Q_k|-1$ edges, so the number of edges also goes to infinity.
+
+This allows us to choose integers $2\leqslant\ell_2<\ell_3<\cdots$ so that, for each $j\geqslant2$, the Cayley graph $G_j$ of $Q_{\ell_j}$ satisfies
+\begin{equation}\label{eq:geo-diameter-condition}
+ \diam(G_j)\geqslant 2(|V(X_j)|-1),
+ \qquad
+ |E(G_j)|\geqslant j|E(X_j)|.
+\end{equation}
+By Lemma \ref{lem_graphs}, $X_j$ is finite and connected. Using the first inequality in \eqref{eq:geo-diameter-condition}, we apply Lemma \ref{lem:geo-finite-retraction} with $F=X_j$ and $G=G_j$. We add at most $|E(X_j)|$ edges to $G_j$ to obtain a graph $Y_j$ containing a copy of $X_j$.
+
+The graph $Y_j$ contains $G_j$ and has the same vertex set. Thus $Y_j$ is connected and $|V(Y_j)|=|Q_{\ell_j}|\to\infty$. By \eqref{eq:geo-enlarged-edge-set}, every added edge belongs to the copy of $X_j$. At each vertex of $Y_j$, at most $|S|$ edges of $G_j$ and at most $\max_{x\in V(X_j)}\deg_{X_j}(x)$ added edges meet. Since the degrees in $X_j$ are uniformly bounded by Lemma \ref{lem_graphs}, the degrees in $Y_j$ are also uniformly bounded.
+
+Since $E(G_j)\subseteq E(Y_j)$, we obtain
+\begin{equation}\label{eq:geo-edge-ratio}
+ \begin{aligned}
+ 0\leqslant 1-\frac{|E(G_j)|}{|E(Y_j)|}
+ &=\frac{|E(Y_j)\setminus E(G_j)|}{|E(Y_j)|}
+ \leqslant\frac{|E(X_j)|}{|E(Y_j)|}\\
+ &\leqslant
+ \underbrace{\frac{|E(X_j)|}{|E(G_j)|}\leqslant\frac1j}
+ _{\text{by }\eqref{eq:geo-diameter-condition}}.
+ \end{aligned}
+\end{equation}
+
+It remains to check that $(G_j)$ has geometric property $(T)$. For $k\geqslant2$, the reduction map from $\Gamma=\operatorname{SL}_3(\Z)$ to $Q_k$ is surjective by Lemma \ref{lem_tower}. Its kernel is
+\begin{equation}\label{eq:geo-congruence-kernel}
+ \Gamma_k\colonequals\{A\in\Gamma:A\equiv I_3\pmod{2^k}\}.
+\end{equation}
+Thus $\Gamma_k$ is a normal subgroup of finite index and $\Gamma/\Gamma_k\cong Q_k$. Since $2^{\ell_j}$ divides $2^{\ell_{j+1}}$, we have $\Gamma_{\ell_{j+1}}\subseteq\Gamma_{\ell_j}$. If $A\in\bigcap_{j\geqslant2}\Gamma_{\ell_j}$, then every entry of $A-I_3$ is divisible by $2^{\ell_j}$ for every $j$. Since $\ell_j\to\infty$, each entry is zero. Thus $\bigcap_{j\geqslant2}\Gamma_{\ell_j}=\{I_3\}$.
+
+As in \S\,\ref{sec_fibers}, inversion $q\mapsto q^{-1}$ identifies $G_j$ with the Cayley graph of $\Gamma/\Gamma_{\ell_j}$ in \cite[Definition 7.2]{WYGeoT}. The group $\Gamma$ has property $(T)$ from the proof of Lemma \ref{lem_spectral}. Hence $(G_j)$ has geometric property $(T)$ by \cite[Theorem 7.1]{WYGeoT}. By \eqref{eq:geo-edge-ratio} and Proposition \ref{prop:geo-added-edges}, $(Y_j)$ has geometric property $(T)$.
+\end{proof}
+
+
+
+
+Let $Y\colonequals\bigsqcup_{j\geqslant2}V(Y_j)$. For $x\in X_j$ and $y\in Y_j$, define
+\begin{equation}\label{eq:geo-union-maps}
+ \begin{alignedat}{2}
+ \jmath\colon X&\longrightarrow Y, &\qquad p\colon Y&\longrightarrow X,\\
+ x&\longmapsto\jmath_j(x), & y&\longmapsto p_j(y).
+ \end{alignedat}
+\end{equation}
+Recall from Definition \ref{def_union} that the edge joining $(b_j,1)$ to $(b_{j+1},1)$ in $X$ has length $M_j$. For each $j\geqslant2$, let $a_j\colonequals\jmath(b_j,1)\in V(Y_j)$. We join $a_j$ to $a_{j+1}$ by an edge of the same length $M_j$ and equip $Y$ with the corresponding path metric.
+
+
+
+
+\begin{lemma}\label{lem:geo-union-retraction}
+The space $Y$ is a uniformly discrete coarse disjoint union of the graphs $Y_j$ and has bounded geometry. The inclusion $\jmath\colon X\hookrightarrow Y$ is isometric, and $p\colon Y\to X$ is a $1$-Lipschitz retraction. Both maps are proper. On coarse $K$-homology we have
+\begin{equation}\label{eq:geo-class-retraction}
+ p_*\circ\jmath_*=\mathrm{id}_{KX_1(X)}.
+\end{equation}
+
+\end{lemma}
+
+
+
+
+
+\begin{proof}
+For each $j$, every edge of $X_j$ is an edge of $Y_j$, so the inclusion $\jmath_j\colon X_j\hookrightarrow Y_j$ is $1$-Lipschitz for the graph metrics. By Lemma \ref{lem:geo-congruence-enlargement}, $p_j\colon Y_j\to X_j$ is $1$-Lipschitz and $p_j\circ\jmath_j=\mathrm{id}_{X_j}$. Thus $p\circ\jmath=\mathrm{id}_X$.
+
+Since $a_j=\jmath(b_j,1)$, we have $p(a_j)=(b_j,1)$ for every $j$. Thus each map takes the endpoints of a joining edge to the endpoints of the corresponding joining edge of the same length $M_j$. By the same argument in \eqref{eq:union-map-lipschitz}, we see that $\jmath$ and $p$ are $1$-Lipschitz. For $x,x'\in X$, 
+\begin{equation}\label{eq:geo-union-isometry}
+ d_X(x,x')=d_X(p(\jmath(x)),p(\jmath(x')))
+ \leqslant d_Y(\jmath(x),\jmath(x'))
+ \leqslant d_X(x,x').
+\end{equation}
+Thus $\jmath$ is isometric.
+
+The joining edges meet $Y_j$ only at $a_j$. Thus $d_Y(y,z)=d_{Y_j}(y,z)$ for all $y,z\in Y_j$. For $j<\ell$, every path from $Y_j$ to $Y_\ell$ crosses the edge from $a_{\ell-1}$ to $a_\ell$. Hence $d_Y(Y_j,Y_\ell)\geqslant M_{\ell-1}$. Since $\ell>(j+\ell)/2$ and $M_{\ell-1}\to\infty$ as $\ell\to\infty$, $Y$ is a coarse disjoint union by Definition \ref{def_prelim-coarse-union}.
+
+Every edge has length at least one, so $Y$ is uniformly discrete. The degrees in the graphs $Y_j$ are uniformly bounded by Lemma \ref{lem:geo-congruence-enlargement}, and at most two joining edges meet each vertex. Thus $N_R(Y)<\infty$ for every $R\geqslant0$ by the counting argument in \eqref{eq:vertex-ball-bound}, so $Y$ has bounded geometry.
+
+
+Bounded subsets of $X$ and $Y$ are finite. By \eqref{eq:geo-union-maps}, the inverse image of a finite set under either map is contained in finitely many finite summands. Thus $\jmath$ and $p$ are proper. Since both are $1$-Lipschitz, they are coarse. By functoriality of coarse $K$-homology \cite[\S\,4.6.1]{EWZ}, we obtain
+\begin{equation}\label{eq:geo-coarse-retraction-calculation}
+ p_*\circ\jmath_*=(p\circ\jmath)_*
+ =(\mathrm{id}_X)_*
+ =\mathrm{id}_{KX_1(X)}.
+\end{equation}
+\end{proof}
+
+
+
+
+
+\begin{proof}[Proof of Theorem \ref{thm:geo-enlargement}]
+Choose the graphs $Y_j$ of Lemma \ref{lem:geo-congruence-enlargement} and let $\jmath$ and $p$ be the maps in \eqref{eq:geo-union-maps}. By Lemma \ref{lem:geo-union-retraction}, $Y$ is a coarse disjoint union of the $Y_j$ and $\jmath$ is a proper isometric inclusion.
+
+Assume that $n\jmath_*\alpha=0$ for some $n\in\Z$. By \eqref{eq:geo-class-retraction}, $0=p_*(n\jmath_*\alpha)=n\alpha$. Since $\alpha$ has infinite order by Proposition \ref{thm_infinite_order}, we have $n=0$.
+
+Let $J\colon H_X\to H_Y$ be the covering isometry in \eqref{eq:covering-isometry} for $f=\jmath$. By \eqref{eq:naturality} and Proposition \ref{thm_vanishing},
+\begin{equation}\label{eq:geo-assembly}
+ \mu_Y(\jmath_*\alpha)=(\Ad_J)_*(\mu_X(\alpha))=0\quad\text{in }K_1(C^*(Y)).
+\end{equation}
+\end{proof}
+
+
+
+
+Apply $(\Ad_J)^+$ to the path in \eqref{eq:lifted-path}. By \eqref{eq:unital-extension}, we obtain the norm-continuous path of unitaries in $C^*(Y)^+$ given by
+\begin{equation}\label{eq:geo-enlarged-path}
+ U(t)\colonequals 1+J(\widetilde H(t)-1)J^*,
+ \qquad 0\leqslant t\leqslant3.
+\end{equation}
+By \eqref{eq:covering-image}, $JH_X$ consists of the functions in $H_Y$ that vanish outside $\jmath(X)$. For $\xi\in H_X$ and $\eta\in(JH_X)^\perp$, we have $J^*J\xi=\xi$ and $J^*\eta=0$. Hence
+\begin{equation}
+ \begin{aligned}
+ U(t)J\xi &= J\xi+J(\widetilde H(t)-1)\xi=J\widetilde H(t)\xi,\\
+ U(t)\eta &= \eta+J(\widetilde H(t)-1)J^*\eta=\eta.
+ \end{aligned}
+\end{equation}
+
+Let $I\colon H_B\to H_X$ be the inclusion isometry in \eqref{eq:inclusion-isometries}. By \eqref{eq:lifted-path},
+\begin{equation}\label{eq:geo-enlarged-path-endpoints}
+ \begin{aligned}
+ U(0)&=1+(JI)(u_B^*-1)(JI)^*,\\
+ U(3)&=1.
+ \end{aligned}
+\end{equation}
+By the calculation following \eqref{eq:lifted-path} and by \eqref{eq:geo-assembly},
+\begin{equation}
+ [U(0)]=(\Ad_J)_*[\widetilde H(0)]
+       =(\Ad_J)_*(\mu_X(\alpha))
+       =\mu_Y(\jmath_*\alpha).
+\end{equation}
+
+
+
+
+\begin{remark}
+Let $G$ be a coarse disjoint union of the Cayley graphs $G_j$ of the quotients $\Gamma/\Gamma_{\ell_j}$, where $\Gamma=\operatorname{SL}_3(\Z)$ and the subgroups $\Gamma_{\ell_j}$ are defined by \eqref{eq:geo-congruence-kernel}. By \cite[Example 2.4]{CWW}, $G$ admits a fibred coarse embedding into $\operatorname{SL}_3(\R)/\operatorname{SO}(3)$. Since the $G_j$ have uniformly bounded degree, the coarse assembly map for $G$ is injective by \cite[Theorem 1.1]{CWW}.
+
+The sequences $(G_j)$ and $(Y_j)$ are approximately isomorphic and both have geometric property $(T)$. By Theorem \ref{thm:geo-enlargement} and \eqref{eq:torsion-kernel}, we have
+\begin{equation}
+ 0\ne(\jmath_*\alpha)\otimes 1\in\ker(\mu_Y\otimes\operatorname{id}_{\Q})
+\end{equation}
+in degree one.
+\end{remark}
+
+
+
+
+
+
+
+
+\appendix
+\section{Rips complexes, naturality and the circle index}\label{app:proofs}
+
+We prove that the vertex inclusion $Y\hookrightarrow P_r(Y)$ is a coarse equivalence. We then prove naturality of coarse assembly for the boundary inclusions $e\colon B\hookrightarrow D$ and $i\colon B\hookrightarrow X$.
+
+For the signed index formula $\mu_B(b)=[u_B^*]$, we represent $\beta\in K_1(P_1(B))$ by the family of unitaries in \eqref{eq:local-index}. 
+
+\subsection{Metric properties of Rips complexes}\label{app_rips}
+
+For $q=0,1$, we use the vertex inclusion $Y\hookrightarrow P_r(Y)$ to identify $K_q(C^*(Y))$ with $K_q(C^*(P_r(Y)))$. For $r\leqslant s$, we need the inclusion $P_r(Y)\hookrightarrow P_s(Y)$ to be continuous and proper so that it induces a map on locally finite $K$-homology. We use the semi-spherical metric of Definition \ref{def:rips-metric}.
+
+\begin{proposition}\label{app_metric-properties}
+Let $Y$ be a nonempty uniformly discrete metric space of bounded geometry. For $r\geqslant0$, the space $P_r(Y)$ is proper and has its simplicial topology. Every bounded subset of $P_r(Y)$ is contained in $P_r(F)$ for some finite $F\subset Y$. For $0\leqslant r\leqslant s$, the inclusions
+\begin{equation}\label{eq:rips-inclusions}
+ Y=P_0(Y)\xrightarrow{\ j_r^Y\ }P_r(Y)
+ \xrightarrow{\ i_{sr}^Y\ }P_s(Y)
+\end{equation}
+are continuous proper coarse equivalences.
+\end{proposition}
+
+\begin{proof}
+Since the balls of positive integer radius about a fixed vertex cover $Y$ and are finite by \S\,\ref{sec:coarse-maps}, $Y$ is countable. The Rips complex $P_r(Y)$ is proper by \cite[Proposition 7.2.11(i)]{WY}. For $y\in Y$ and $R\geqslant0$, we have \cite[Lemma 7.2.9]{WY}
+\begin{equation}\label{eq:rips-support-ball}
+ B_{P_r(Y)}(j_r^Y(y),R)\subset
+ P_r\bigl(B_Y(y,(R+2)(r+1))\bigr).
+\end{equation}
+Every bounded subset of $P_r(Y)$ is contained in such a ball. The complex on the right has finitely many vertices.
+
+For finite $F\subset Y$, let $p_n=\sum_{w\in F}t_{n,w}w$ and $p=\sum_{w\in F}t_ww$ be points in $P_r(F)$. By \cite[Lemma 7.2.10]{WY}, \begin{equation}\label{eq:rips-coordinate-limits}
+ \lim_{n\to\infty}d_{P_r(Y)}(p_n,p)=0
+ \quad\Longleftrightarrow\quad
+ \lim_{n\to\infty}t_{n,w}=t_w\ \text{for each }w\in F.
+\end{equation}
+Thus the metric topology on $P_r(F)$ is its simplicial topology. By \eqref{eq:rips-support-ball}, every convergent sequence and its limit belong to a single finite subcomplex. It follows that a subset of $P_r(Y)$ is closed for the metric if and only if its intersection with each simplex is closed. This is the definition of the simplicial topology.
+
+By \cite[Proposition 7.2.11(ii)]{WY}, $i_{sr}^Y$ is a homeomorphism onto its image and a coarse equivalence. For a compact set $K\subset P_s(Y)$, the set $(i_{sr}^Y)^{-1}(K)$ is closed by continuity. It is bounded because $K$ is bounded and $i_{sr}^Y$ is coarse. Since $P_r(Y)$ is proper, $(i_{sr}^Y)^{-1}(K)$ is compact. Since $P_0(Y)=Y$ and $j_r^Y=i_{r0}^Y$, the vertex inclusion is also continuous, proper and a coarse equivalence.
+\end{proof}
+
+\subsection{Homomorphisms between Roe algebras}\label{app_roe}
+
+Let $f\colon Y\hookrightarrow Z$ be a proper $L$-Lipschitz inclusion of nonempty uniformly discrete spaces of bounded geometry, with $L\geqslant1$. To prove naturality of assembly, we describe the maps $KX_q(Y)\to KX_q(Z)$ and $K_q(C^*(Y))\to K_q(C^*(Z))$ induced by $f$. 
+
+For $r\geqslant0$ define
+\begin{equation}\label{eq:induced-rips-map}
+ \begin{aligned}
+ P_r(f)\colon P_r(Y)&\longrightarrow P_{Lr}(Z),\\
+ \sum_y t_y y&\longmapsto\sum_y t_y f(y).
+ \end{aligned}
+\end{equation}
+If $E$ is the vertex set of a simplex in $P_r(Y)$, then $\diam f(E)\leqslant L\diam E\leqslant Lr$. Let $\sigma$ and $\tau$ be the simplices on $E$ and $f(E)$. Since $f$ is injective, $P_r(f)$ preserves barycentric coordinates on $\sigma$. By \eqref{eq:spherical-distance}, for $p,q\in\sigma$ we have
+\begin{equation}\label{eq:rips-simplex-isometry}
+ d_{\tau}\bigl(P_r(f)(p),P_r(f)(q)\bigr)=d_\sigma(p,q).
+\end{equation}
+For vertices $y,y'\in Y$, we have $d_Z(f(y),f(y'))\leqslant Ld_Y(y,y')$. Apply these bounds to the lengths in \eqref{eq:semi-spherical} and take the infimum. For $p,q\in P_r(Y)$, we obtain
+\begin{equation}\label{eq:rips-lipschitz}
+d_{P_{Lr}(Z)}(P_r(f)(p),P_r(f)(q))\leqslant Ld_{P_r(Y)}(p,q).
+\end{equation}
+
+If $K\subset P_{Lr}(Z)$ is compact, choose a finite $E\subset Z$ with $K\subset P_{Lr}(E)$ by Proposition \ref{app_metric-properties}. For $p=\sum_y t_y y$, the coefficient of $f(y)$ in $P_r(f)(p)$ is $t_y$ since $f$ is injective. Thus
+\begin{equation}\label{eq:compact-preimage}
+P_r(f)^{-1}(K)\subset P_r\bigl(f^{-1}(E)\bigr).
+\end{equation}
+The set $f^{-1}(E)$ is finite. By continuity, $P_r(f)^{-1}(K)$ is closed in the compact complex $P_r(f^{-1}(E))$, so it is compact. If $A\subset P_{Lr}(Z)$ is bounded, then $\overline A$ is compact by Proposition \ref{app_metric-properties}. Hence $P_r(f)^{-1}(A)\subset P_r(f)^{-1}(\overline A)$ is bounded. By \eqref{eq:rips-lipschitz}, $P_r(f)$ is continuous and coarse.
+
+For $s\geqslant r$ we have $P_s(f)i^Y_{sr}=i^Z_{Ls,Lr}P_r(f)$. For $q=0,1$, let $f_*$ be the direct limit of the homomorphisms $P_r(f)_*\colon K_q(P_r(Y))\to K_q(P_{Lr}(Z))$. For $z\in K_q(P_r(Y))$ we obtain
+\begin{equation}\label{eq:coarse-pushforward}
+\begin{aligned}
+ f_*\colon KX_q(Y)&\longrightarrow KX_q(Z),\\
+ c_{P_r(Y)}(z)&\longmapsto c_{P_{Lr}(Z)}\bigl(P_r(f)_*z\bigr).
+\end{aligned}
+\end{equation}
+
+Let $H_Y$ and $H_Z$ be the modules of \S\,\ref{sec_roe-assembly}. Let $F$ be the isometry defined on elementary tensors by
+\begin{equation}\label{eq:covering-isometry}
+ \begin{aligned}
+ F\colon H_Y&\longrightarrow H_Z,\\
+ \delta_y\otimes h&\longmapsto\delta_{f(y)}\otimes h.
+ \end{aligned}
+\end{equation}
+The support of $F$ is the graph $\{(f(y),y):y\in Y\}$, so $F$ covers $f$ \cite[Definition 5.1.11]{WY}. For $\zeta\in H_Z$ and $y\in Y$,
+\begin{equation}\label{eq:covering-image}
+ \begin{aligned}
+ \operatorname{im}F&=\{\zeta\in H_Z:\zeta(z)=0\ \text{for every }z\in Z\setminus f(Y)\},\\
+ (F^*\zeta)(y)&=\zeta(f(y)).
+ \end{aligned}
+\end{equation}
+
+\begin{proposition}\label{app_assembly}
+Conjugation by $F$ defines the $*$-homomorphism
+\begin{equation}\label{eq:inclusion-conjugation}
+ \begin{aligned}
+ \Ad_F\colon C^*(Y)&\longrightarrow C^*(Z),\\
+ T&\longmapsto FTF^*.
+ \end{aligned}
+\end{equation}
+The induced map
+\begin{equation}\label{eq:roe-pushforward}
+ (\Ad_F)_*\colon K_q(C^*(Y))\longrightarrow K_q(C^*(Z))
+\end{equation}
+is independent of the choice of covering isometry for $f$. For each $b\in KX_q(Y)$, the two coarse assembly maps satisfy
+\begin{equation}\label{eq:naturality}
+ \mu_Z(f_*b)=(\Ad_F)_*(\mu_Y(b)).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+For $T\in\mathcal B(H_Y)$ and $z,w\in Z$, the entries of $FTF^*\in\mathcal B(H_Z)$ are
+\begin{equation}\label{eq:inclusion-matrix}
+(FTF^*)_{zw}=\begin{cases}
+ T_{xy},&z=f(x),\ w=f(y),\\
+ 0,&z\notin f(Y)\text{ or }w\notin f(Y).
+ \end{cases}
+\end{equation}
+If $T$ has compact entries and propagation at most $R$, each nonzero entry of $FTF^*$ is a compact operator $T_{xy}$. In this case
+\begin{equation}\label{eq:inclusion-distance}
+ d_Z(z,w)=d_Z(f(x),f(y))\leqslant Ld_Y(x,y)\leqslant LR.
+\end{equation}
+Thus $\Ad_F(C^*(Y))\subset C^*(Z)$ by norm closure. Since $F^*F=1_{H_Y}$, $\Ad_F$ is a $*$-homomorphism. For any isometry $V\colon H_Y\to H_Z$ covering $f$, we have $(\Ad_V)_*=(\Ad_F)_*$ by \cite[Lemma 5.1.12]{WY}.
+
+Let $F_r\colonequals P_r(f)\colon P_r(Y)\to P_{Lr}(Z)$. Write $(F_r)_*\colon K_q(P_r(Y))\to K_q(P_{Lr}(Z))$ for the map on $K$-homology. On Roe algebra $K$-theory let
+\begin{equation}\label{eq:rips-pushforward}
+ (F_r)_*^{\rm Roe}\colon K_q(C^*(P_r(Y)))\longrightarrow K_q(C^*(P_{Lr}(Z)))
+\end{equation}
+be the induced homomorphism. Let $j_r^Y\colon Y\hookrightarrow P_r(Y)$ and $j_{Lr}^Z\colon Z\hookrightarrow P_{Lr}(Z)$ be the vertex inclusions. We have $F_r j_r^Y=j_{Lr}^Zf$. By functoriality on Roe algebra $K$-theory \cite[Theorem 5.1.15]{WY},
+\begin{equation}\label{eq:roe-naturality}
+(F_r)_*^{\rm Roe}(j_r^Y)_*=(j_{Lr}^Z)_*(\Ad_F)_*.
+\end{equation}
+For $b\in KX_q(Y)$, choose $r$ and $z\in K_q(P_r(Y))$ with $c_{P_r(Y)}(z)=b$. Apply naturality of the higher index to the continuous coarse map $F_r$, with the trivial group action \cite[Lemma 7.1.3]{WY}. By the definition of assembly and \eqref{eq:roe-naturality},
+\begin{equation}\label{eq:index-naturality}
+\begin{aligned}
+ \mu_Z(f_*b)
+ &= (j_{Lr}^Z)_*^{-1}\operatorname{Ind}_{P_{Lr}(Z)}((F_r)_*z)\\
+ &= (j_{Lr}^Z)_*^{-1}(F_r)_*^{\rm Roe}\operatorname{Ind}_{P_r(Y)}(z)\\
+ &= (\Ad_F)_*(j_r^Y)_*^{-1}\operatorname{Ind}_{P_r(Y)}(z)
+ = (\Ad_F)_*\mu_Y(b).
+\end{aligned}
+\end{equation}
+\end{proof}
+
+\subsection{The local index on the boundary circles}\label{app_boundary-index}
+
+Let $P\colonequals P_1(B)$. We first give a unitary representative of the generator $[S^1]$ chosen in Example \ref{ex:circle-generator}. We then represent $\beta$ by a family of unitaries on the boundary circles and compute $\operatorname{Ind}_P(\beta)$ by evaluating at $a=1$.
+
+
+Let $H^1(S^1)$ be the space of periodic square integrable functions with square integrable weak derivative. Consider the self-adjoint operator
+\begin{equation}\label{eq:circle-derivative}
+ \begin{aligned}
+ D_{S^1}\colon H^1(S^1)&\longrightarrow L^2(S^1,d\theta),\\
+ \xi&\longmapsto i\,d\xi/d\theta .
+ \end{aligned}
+\end{equation}
+The Dirac operator in Example \ref{ex:circle-generator} is $-D_{S^1}$. For each integer $n$, we have $-D_{S^1}z^n=nz^n$. Let $f\in C_0(\R)$ and $a\geqslant1$. The diagonal entries of $f(D_{S^1}/a)$ in the Fourier basis are $f(-n/a)$. For fixed $a$, these entries go to zero as $|n|\to\infty$, so $f(D_{S^1}/a)$ is compact.
+
+For the Fourier transform we use $\widehat\varphi(v)\colonequals\int_{\R}\varphi(x)e^{-ivx}\,dx$. Choose a Schwartz function $\varphi$ with $\operatorname{supp}\widehat\varphi\subset[-R,R]$ for some $R>0$. The family $a\mapsto\varphi(D_{S^1}/a)$ is uniformly norm-continuous \cite[Lemma 8.2.5]{WY}. For $v\in\R$, we have $(e^{ivD_{S^1}/a}\xi)(\theta)=\xi(\theta-v/a)$, so $e^{ivD_{S^1}/a}$ has propagation at most $|v|/a$ for the arclength metric. By \cite[Corollary 8.2.3]{WY} and the norm estimate for the functional calculus,
+\begin{equation}\label{eq:circle-estimates}
+ \propagation\bigl(\varphi(D_{S^1}/a)\bigr)\leqslant R/a,\qquad
+ \sup_{a\geqslant1}\|f(D_{S^1}/a)-\varphi(D_{S^1}/a)\|
+ \leqslant\|f-\varphi\|_\infty .
+\end{equation}
+Smooth functions of compact support are dense in $C_0(\R)$. For each such function, approximate its Fourier transform in $L^1(\R)$ by smooth functions of compact support. By Fourier inversion, their inverse transforms are Schwartz functions and converge uniformly to the original function \cite[Chapter 5, Theorem 1.9]{SS03}. By Definition \ref{def_localization}, we have the $*$-homomorphism
+\begin{equation}\label{eq:circle-calculus}
+ \begin{aligned}
+ \Psi\colon C_0(\R)&\longrightarrow C_L^*(S^1),\\
+ f&\longmapsto\bigl(a\longmapsto f(D_{S^1}/a)\bigr).
+ \end{aligned}
+\end{equation}
+
+Let $h\colon\R\to S^1$ be given by $h(y)\colonequals e^{2\pi i y}$ on $[0,1]$ and $h(y)\colonequals1$ elsewhere. By \cite[\S\,4, equation (4)]{W20Bott}, the family $(h(-D_{S^1}/a))_{a\geqslant1}\in C_L^*(S^1)^+$ represents $[S^1]$.
+
+
+
+
+For the computation on the boundary circles, let
+\begin{equation}\label{eq:index-function}
+ \begin{aligned}
+ g\colon\R&\longrightarrow S^1,\\
+ x&\longmapsto\begin{cases}
+ e^{-ix},&0\leqslant x\leqslant2\pi,\\
+ 1,&\text{otherwise}.
+ \end{cases}
+ \end{aligned}
+\end{equation}
+For $x\in\R$ we have $g(x)=h(1-x/(2\pi))$. For $0\leqslant t\leqslant1$, let
+\begin{equation}\label{eq:circle-argument-homotopy}
+ b_t\colonequals1-t+\frac{t}{2\pi},\qquad H(t,x)\colonequals h(t-b_t x).
+\end{equation}
+Then
+\begin{equation}\label{eq:circle-arguments}
+ H(0,x)=h(-x),\qquad H(1,x)=g(x),\qquad
+ H(t,x)=1\quad\text{for } |x|\geqslant2\pi .
+\end{equation}
+Thus $t\mapsto H(t,\cdot)-1$ is norm continuous in $C_0(\R)$. For the unital extension $\Psi^+\colon C_0(\R)^+\to C_L^*(S^1)^+$, $t\mapsto\Psi^+(H(t,\cdot))$ is a norm continuous path of unitaries from $a\mapsto h(-D_{S^1}/a)$ to $a\mapsto g(D_{S^1}/a)$. Under \eqref{eq:local-k-homology}, we have
+\begin{equation}\label{eq:circle-generator}
+ [S^1]=\Psi_*[g]=\bigl[(g(D_{S^1}/a))_{a\geqslant1}\bigr]\in K_1(S^1).
+\end{equation}
+
+
+
+For each integer $j\geqslant2$, let $L_j\colonequals6j$. On $|C_j|$ we use the clockwise coordinate $t=h+s$ at $(1-s)u_h+s u_{h+1}$ for $0\leqslant s\leqslant1$, with $u_0=\gamma_j(1)$. On $H_j\colonequals L^2(\R/L_j\Z,dt)$ let $\mathcal D_j$ be the periodic derivative
+\begin{equation}\label{eq:derivative-domain}
+ \begin{aligned}
+ \mathcal D_j\colon H^1(\R/L_j\Z)&\longrightarrow H_j,\\
+ \xi&\longmapsto-i\xi'.
+ \end{aligned}
+\end{equation}
+On $H\colonequals L^2(P)=\bigoplus_{j\geqslant2}H_j$ let $\mathcal D\colonequals\bigoplus_{j\geqslant2}\mathcal D_j$, with
+\begin{equation}\label{eq:sum-domain}
+ \operatorname{Dom}(\mathcal D)\colonequals
+ \left\{(\xi_j)\in H:\xi_j\in H^1(\R/L_j\Z)\text{ for all }j,\
+          \sum_{j\geqslant2}\|\mathcal D_j\xi_j\|^2<\infty\right\}.
+\end{equation}
+
+\begin{lemma}\label{lem_boundary-index-lift}
+For $g$ as in \eqref{eq:index-function}, the family $U(a)\colonequals g(\mathcal D/a)$, $a\geqslant1$, is a unitary in $C_L^*(P)^+$. Under \eqref{eq:local-k-homology},
+\begin{equation}\label{eq:local-index}
+ [U]=\beta\in K_1(P),\qquad
+ \operatorname{Ind}_P(\beta)=[g(\mathcal D)]\in K_1(C^*(P)).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For $j\geqslant2$, let $\kappa_j\colonequals2\pi/L_j$. The functions $e_{j,n}(t)\colonequals L_j^{-1/2}e^{in\kappa_j t}$ for $n\in\Z$ form an orthonormal basis of $H_j$. Since $\mathcal D_j e_{j,n}=n\kappa_j e_{j,n}$, for $a\geqslant1$ and every bounded continuous $f\colon\R\to\C$ we have
+\begin{equation}\label{eq:circle-multipliers}
+ f(\mathcal D_j/a)e_{j,n}=f(n\kappa_j/a)e_{j,n},\qquad
+ \|f(\mathcal D/a)\|=\sup_{j,n}|f(n\kappa_j/a)|\leqslant\|f\|_\infty.
+\end{equation}
+
+Let $\varepsilon>0$. By the discussion preceding \eqref{eq:circle-calculus}, we may choose a Schwartz function $\varphi$ with $\|g-1-\varphi\|_\infty<\varepsilon$ and $\operatorname{supp}\widehat\varphi\subset[-R,R]$ for some $R>0$. Fix $j$ and $a$. For each integer $M\geqslant0$, let $P_{j,M}$ be the orthogonal projection in $H_j$ onto the span of the $e_{j,n}$ with $|n|\leqslant M$. Since $\varphi$ is a Schwartz function, $\varphi(n\kappa_j/a)$ goes to zero as $|n|\to\infty$. By \eqref{eq:circle-multipliers},
+\begin{equation}\label{eq:circle-tail}
+ \bigl\|\varphi(\mathcal D_j/a)-\varphi(\mathcal D_j/a)P_{j,M}\bigr\|
+ =\sup_{|n|>M}|\varphi(n\kappa_j/a)|\xrightarrow[M\to\infty]{}0 .
+\end{equation}
+Each $\varphi(\mathcal D_j/a)P_{j,M}$ has finite rank, so $\varphi(\mathcal D_j/a)$ is compact.
+
+For $h\in C_c(P)$, its support meets only finitely many circles. Both $h\varphi(\mathcal D/a)$ and $\varphi(\mathcal D/a)h$ are finite sums of compact operators. Since $C_c(P)$ is dense in $C_0(P)$, $\varphi(\mathcal D/a)$ is locally compact.
+
+For $a\geqslant1$ and $x\in\R$, we have $|\partial_a\varphi(x/a)|=a^{-1}|(x/a)\varphi'(x/a)|$. Integrating in $a$ and using \eqref{eq:circle-multipliers}, for all $a,b\geqslant1$ we obtain
+\begin{equation}\label{eq:scale-continuity}
+ \|\varphi(\mathcal D/a)-\varphi(\mathcal D/b)\|
+ \leqslant\sup_{x\in\R}|\varphi(x/a)-\varphi(x/b)|
+ \leqslant |a-b|\sup_{y\in\R}|y\varphi'(y)|.
+\end{equation}
+
+On the edge from $u_h$ to $u_{h+1}$ the spherical distance from $u_h$ to $t=h+s$ is $(2/\pi)\arctan(s/(1-s))$ for $0<s<1$ by \eqref{eq:spherical-distance}. The derivative with respect to $s$ is $2/(\pi((1-s)^2+s^2))\leqslant4/\pi$. Integrating along the arc from $t$ to $t+v$, we obtain
+\begin{equation}\label{eq:edge-speed}
+ d_P(t,t+v)\leqslant 4|v|/\pi.
+\end{equation}
+For $v\in\R$, translation by $v/a$ multiplies $e_{j,n}$ by $e^{in\kappa_jv/a}$. By Fourier inversion on this basis \cite[Proposition D.2.3]{WY}, for $\xi\in H_j$ we have
+\begin{equation}\label{eq:wave-integral}
+ \varphi(\mathcal D_j/a)\xi
+ =\frac1{2\pi}\int_{-R}^R\widehat\varphi(v)\,\xi(\,\cdot+v/a)\,dv .
+\end{equation}
+By \eqref{eq:edge-speed}, $d_P(t,t+v/a)\leqslant4R/(\pi a)$ for $|v|\leqslant R$. Thus by \eqref{eq:wave-integral} and \eqref{eq:circle-multipliers},
+\begin{equation}\label{eq:fourier-propagation}
+ \propagation\bigl(\varphi(\mathcal D/a)\bigr)\leqslant\frac{4R}{\pi a},\qquad
+ \sup_{a\geqslant1}\|U(a)-1_H-\varphi(\mathcal D/a)\|<\varepsilon.
+\end{equation}
+By Definition \ref{def_localization}, $\bigl(U(a)-1_H\bigr)_{a\geqslant1}\in C_L^*(P)$. Since $|g|=1$, $U$ is unitary.
+
+
+
+Fix $j\geqslant2$. Since $t$ increases clockwise, $\gamma_j^{-1}(t)=e^{-i\kappa_jt}$ by \eqref{eq:circle-parameter}. Let
+\begin{equation}\label{eq:circle-unitary}
+ \begin{aligned}
+ T_{\gamma_j}\colon L^2(S^1,d\theta)&\longrightarrow H_j,\\
+ \xi&\longmapsto\bigl(t\longmapsto\sqrt{\kappa_j}\,\xi(e^{-i\kappa_jt})\bigr).
+ \end{aligned}
+\end{equation}
+For $n\in\Z$, let $f_n(e^{i\theta})\colonequals(2\pi)^{-1/2}e^{in\theta}$. By \eqref{eq:circle-derivative} and \eqref{eq:circle-unitary},
+\begin{equation}\label{eq:circle-chain-rule}
+ \begin{aligned}
+ (T_{\gamma_j}f_n)(t)&=\sqrt{\kappa_j/(2\pi)}\,e^{-in\kappa_jt}=e_{j,-n}(t),\\
+ D_{S^1}f_n&=i(in)f_n=-nf_n.
+ \end{aligned}
+\end{equation}
+Since $(f_n)_{n\in\Z}$ and $(e_{j,-n})_{n\in\Z}$ are orthonormal bases, $T_{\gamma_j}$ is unitary. For $v\in C(|C_j|)$ we have $T_{\gamma_j}((v\circ\gamma_j)\xi)=vT_{\gamma_j}\xi$. Thus conjugation by $T_{\gamma_j}$ induces $(\gamma_j)_*\colon K_1(S^1)\to K_1(|C_j|)$ \cite[Definition 6.2.9]{WY}.
+
+Let $U_j(a)\colonequals U(a)|_{H_j}=g(\mathcal D_j/a)$. By \eqref{eq:circle-multipliers}, $T_{\gamma_j}^*U_j(a)T_{\gamma_j}f_n=g(-n\kappa_j/a)f_n$. By \eqref{eq:circle-chain-rule},
+\begin{equation}\label{eq:circle-rescaling}
+ T_{\gamma_j}^*U_j(a)T_{\gamma_j}=g(\kappa_j D_{S^1}/a).
+\end{equation}
+
+For $0\leqslant s\leqslant1$, let $b_s\colonequals(1-s)\kappa_j+s$. The function $(s,x)\mapsto g(b_sx)$ is continuous and equals $1$ for $x$ outside $[0,2\pi/\min\{1,\kappa_j\}]$. Thus $s\mapsto g(b_s\,\cdot)$ is a norm continuous path from $g(\kappa_j\,\cdot)$ to $g$ in $C_0(\R)^+$. Applying $\Psi^+$ to this path, we obtain
+\begin{equation}\label{eq:scale-homotopy}
+ \bigl[(g(\kappa_jD_{S^1}/a))_{a\geqslant1}\bigr]=\Psi_*[g]=[S^1].
+\end{equation}
+
+For the restriction $(r_{|C_j|})_*\colon K_1(P)\to K_1(|C_j|)$, we compress $U(a)$ to $H_j$ \cite[proof of Theorem 6.4.20]{WY}. By \eqref{eq:circle-rescaling} and \eqref{eq:scale-homotopy},
+\begin{equation}\label{eq:local-restriction}
+ (r_{|C_j|})_*[U]=[U_j]=(\gamma_j)_*[S^1]=[C_j].
+\end{equation}
+By Proposition \ref{prop:component-restriction} and \eqref{eq:circle-classes}, $[U]=\beta$. By \eqref{eq:index-evaluation}, $\operatorname{Ind}_P(\beta)=[U(1)]=[g(\mathcal D)]$.
+\end{proof}
+
+\subsection{Functions of the boundary shift}\label{app:shift-functions}
+
+In Lemma \ref{lem_boundary-shift-index}, we require $U_s-1_{H_B}\in C^*(B)$ for every $s\in[0,1]$ and norm continuity of $s\mapsto U_s$. We approximate $U_s-1_{H_B}$ by finite sums of powers of $S_B$ with compact operator coefficients.
+
+\begin{lemma}\label{lem_boundary-symbol}
+Let $w\colon[0,1]\times S^1\to\mathcal K(H_0)$ be norm continuous. For each eigenvalue $\zeta$ of the shift $S_B$ in \eqref{eq:shift}, let $E_\zeta\colonequals\ker(S_B-\zeta 1_{\ell^2(B)})$. For $s\in[0,1]$ there is a unique $A_s\in C^*(B)$ with
+\begin{equation}\label{eq:symbol-operator}
+ A_s(\xi\otimes h)=\xi\otimes w(s,\zeta)h
+\end{equation}
+for every eigenvalue $\zeta$, $\xi\in E_\zeta$ and $h\in H_0$. The path $s\mapsto A_s$ is norm continuous. For fixed $s$, if each $1_{H_0}+w(s,\zeta)$ is unitary, then $1_{H_B}+A_s$ is unitary.
+\end{lemma}
+
+\begin{proof}
+By \eqref{eq:boundary-basis}, the vectors $v_{j,k}$ with $e^{i\theta_{j,k}}=\zeta$ form an orthonormal basis of $E_\zeta$. On the orthogonal direct sum $H_B=\bigoplus_\zeta(E_\zeta\otimes H_0)$ over the eigenvalues of $S_B$, let
+\begin{equation}\label{eq:shift-eigenvectors}
+ A_s\colonequals\bigoplus_\zeta 1_{E_\zeta}\otimes w(s,\zeta).
+\end{equation}
+This direct sum has norm at most $\|w\|_\infty$ and is uniquely determined by \eqref{eq:symbol-operator}. On $E_\zeta\otimes H_0$, the operator $1_{H_B}+A_s$ acts by $1_{E_\zeta}\otimes(1_{H_0}+w(s,\zeta))$. If $1_{H_0}+w(s,\zeta)$ is unitary for each $\zeta$, then $1_{H_B}+A_s$ is the direct sum of unitaries on these subspaces. By uniform continuity of $w$,
+\begin{equation}\label{eq:symbol-continuity}
+ \|A_s-A_t\|\leqslant\sup_{z\in S^1}\|w(s,z)-w(t,z)\|\xrightarrow[t\to s]{}0.
+\end{equation}
+
+Finite sums of functions $z\mapsto a(z)K$, with $a\in C(S^1)$ and $K\in\mathcal K(H_0)$, are uniformly dense in $C(S^1,\mathcal K(H_0))$ \cite[Example 1.8.11]{WY}. Each $a$ is a uniform limit of Laurent polynomials \cite[Chapter 2, Corollary 5.4]{SS03}. Given $s\in[0,1]$ and $\varepsilon>0$, choose $d\geqslant0$ and $K_{-d},\ldots,K_d\in\mathcal K(H_0)$ so that
+\begin{equation}\label{eq:symbol-limit}
+ \left\|A_s-\sum_{n=-d}^{d}S_B^n\otimes K_n\right\|
+ \leqslant \sup_{z\in S^1}\left\|w(s,z)-\sum_{n=-d}^{d}z^nK_n\right\|<\varepsilon.
+\end{equation}
+The first inequality follows from $S_B^n\xi=\zeta^n\xi$ for $\xi\in E_\zeta$.
+
+For $h\in H_0$ and $u_l\in C_j$, with indices modulo $6j$, we have
+\begin{equation}\label{eq:polynomial-entries}
+ (S_B^n\otimes K_n)(\delta_{u_l}\otimes h)=\delta_{u_{l-n}}\otimes K_nh.
+\end{equation}
+Each entry of $S_B^n\otimes K_n$ is zero or $K_n$, and $d_B(u_l,u_{l-n})\leqslant |n|$. The sum in \eqref{eq:symbol-limit} has compact entries and propagation at most $d$, so it is locally compact by \S\,\ref{sec_roe-assembly}. By norm closure, $A_s\in C^*(B)$.
+\end{proof}
+
+\section*{Tool Use}
+
+We used ChatGPT 6 and subsequently 6.2 Astra to read the original discussion of the counterexample from September. When writing this survey, we used ChatGPT for language editing and to assist with drawing the figure, checking the references, and reviewing and proofreading some of our own proofs. We take full responsibility for the contents of this article.
+
+\begin{thebibliography}{99}
+\addcontentsline{toc}{section}{\refname}
+\raggedright
+\interlinepenalty=10000
+
+\bibitem{BHV}
+B. Bekka, P. de la Harpe, and A. Valette, \href{https://doi.org/10.1017/CBO9780511542749}{\emph{Kazhdan's Property (T)}}, New Mathematical Monographs, vol. 11, Cambridge University Press, Cambridge, 2008.
+
+\bibitem{BM76}
+J. A. Bondy and U. S. R. Murty, \href{https://doi.org/10.1007/978-1-349-03521-2}{\emph{Graph Theory with Applications}}, Macmillan, London, 1976.
+
+\bibitem{CWW}
+X. Chen, Q. Wang, and Z. Wang, \href{https://doi.org/10.1016/j.jfa.2014.10.004}{Fibred coarse embedding into non-positively curved manifolds and higher index problem}, \emph{J. Funct. Anal.} \textbf{267} (2014), no. 11, 4029--4065.
+
+\bibitem{Clarkson36}
+J. A. Clarkson, \href{https://doi.org/10.1090/S0002-9947-1936-1501880-4}{Uniformly convex spaces}, \emph{Trans. Amer. Math. Soc.} \textbf{40} (1936), no. 3, 396--414.
+
+\bibitem{DFW}
+A. N. Dranishnikov, S. C. Ferry, and S. Weinberger, \href{https://doi.org/10.4007/annals.2003.157.919}{Large Riemannian manifolds which are flexible}, \emph{Ann. of Math.} (2) \textbf{157} (2003), no. 3, 919--938.
+
+
+\bibitem{EWZ}
+A. Engel, C. Wulff, and R. Zeidler, \href{https://doi.org/10.5802/aif.3406}{Slant products on the Higson--Roe exact sequence}, \emph{Ann. Inst. Fourier (Grenoble)} \textbf{71} (2021), no. 3, 913--1021.
+
+
+\bibitem{Gromov93}
+M. Gromov, \href{https://www.ihes.fr/%7Egromov/metricinvariants/126/}{Asymptotic invariants of infinite groups}, in \emph{Geometric Group Theory}, Vol. 2 (G. A. Niblo and M. A. Roller, eds.), London Math. Soc. Lecture Note Ser., vol. 182, Cambridge University Press, Cambridge, 1993, 1--295.
+
+\bibitem{Hatcher}
+A. Hatcher, \href{https://pi.math.cornell.edu/%7Ehatcher/AT/AT.pdf}{\emph{Algebraic Topology}}, Cambridge University Press, Cambridge, 2002.
+
+\bibitem{Hig99}
+N. Higson, \href{https://www.higson.ca/unpublished-papers.html}{\emph{Counterexamples to the coarse Baum--Connes conjecture}}, unpublished note, 1999.
+
+\bibitem{HLS}
+N. Higson, V. Lafforgue, and G. Skandalis, \href{https://doi.org/10.1007/s00039-002-8249-5}{Counterexamples to the Baum--Connes conjecture}, \emph{Geom. Funct. Anal.} \textbf{12} (2002), no. 2, 330--354.
+
+\bibitem{HR95}
+N. Higson and J. Roe, \href{https://doi.org/10.1017/CBO9780511629365.008}{On the coarse Baum--Connes conjecture}, in \emph{Novikov Conjectures, Index Theorems, and Rigidity}, Vol. 2 (S. C. Ferry, A. Ranicki, and J. M. Rosenberg, eds.), London Math. Soc. Lecture Note Ser., vol. 227, Cambridge University Press, Cambridge, 1995, 227--254.
+
+\bibitem{KY06}
+G. Kasparov and G. Yu, \href{https://doi.org/10.1016/j.aim.2005.08.004}{The coarse geometric Novikov conjecture and uniform convexity}, \emph{Adv. Math.} \textbf{206} (2006), no. 1, 1--56.
+
+\bibitem{Kaz67}
+D. A. Kazhdan, \href{https://doi.org/10.1007/BF01075866}{Connection of the dual space of a group with the structure of its close subgroups}, \emph{Funct. Anal. Appl.} \textbf{1} (1967), no. 1, 63--65. Russian original in \emph{Funktsional. Anal. i Prilozhen.} \textbf{1} (1967), no. 1, 71--74.
+
+\bibitem{Lubotzky}
+A. Lubotzky, \href{https://doi.org/10.1007/978-3-0346-0332-4}{\emph{Discrete Groups, Expanding Graphs and Invariant Measures}}, Progress in Mathematics, vol. 125, Birkh\"auser, Basel, 1994.
+
+\bibitem{NY}
+P. W. Nowak and G. Yu, \href{https://doi.org/10.4171/112}{\emph{Large Scale Geometry}}, EMS Textbooks in Mathematics, European Mathematical Society, Z\"urich, 2012.
+
+\bibitem{OAI}
+OpenAI, \href{https://github.com/openai/math/blob/main/preprints/A-counterexample-to-the-coarse-Novikov-conjecture-September-23-2026/paper.pdf}{\emph{A counterexample to the coarse Novikov conjecture}}, preprint, September 23, 2026.
+
+\bibitem{Roe93}
+J. Roe, \href{https://doi.org/10.1090/memo/0497}{\emph{Coarse cohomology and index theory on complete Riemannian manifolds}}, Mem. Amer. Math. Soc. \textbf{104} (1993), no. 497.
+
+\bibitem{SW07}
+L. Shan and Q. Wang, \href{https://doi.org/10.1016/j.jfa.2007.01.006}{The coarse geometric Novikov conjecture for subspaces of non-positively curved manifolds}, \emph{J. Funct. Anal.} \textbf{248} (2007), no. 2, 448--471.
+
+
+
+\bibitem{STY}
+G. Skandalis, J.-L. Tu, and G. Yu, \href{https://doi.org/10.1016/S0040-9383(01)00004-0}{The coarse Baum--Connes conjecture and groupoids}, \emph{Topology} \textbf{41} (2002), no. 4, 807--834.
+
+\bibitem{SS03}
+E. M. Stein and R. Shakarchi, \href{https://press.princeton.edu/books/hardcover/9780691113845/fourier-analysis}{\emph{Fourier Analysis: An Introduction}}, Princeton Lectures in Analysis, vol. 1, Princeton University Press, Princeton, NJ, 2003.
+
+\bibitem{W20Bott}
+R. Willett, \href{https://doi.org/10.1090/conm/749/15079}{Bott periodicity and almost commuting matrices}, in \emph{$K$-theory in Algebra, Analysis and Topology} (G. Corti\~nas and C. A. Weibel, eds.), Contemp. Math., vol. 749, Amer. Math. Soc., Providence, RI, 2020, 379--388.
+
+\bibitem{WY12}
+R. Willett and G. Yu, \href{https://doi.org/10.1016/j.aim.2011.10.024}{Higher index theory for certain expanders and Gromov monster groups, I}, \emph{Adv. Math.} \textbf{229} (2012), no. 3, 1380--1416.
+
+\bibitem{WYGeoT}
+R. Willett and G. Yu, \href{https://doi.org/10.1007/s11401-014-0852-x}{Geometric property (T)}, \emph{Chinese Ann. Math. Ser. B} \textbf{35} (2014), no. 5, 761--800.
+
+\bibitem{WY}
+R. Willett and G. Yu, \href{https://doi.org/10.1017/9781108867351}{\emph{Higher Index Theory}}, Cambridge Studies in Advanced Mathematics, vol. 189, Cambridge University Press, Cambridge, 2020.
+
+\bibitem{WYErrata}
+R. Willett and G. Yu, \href{https://math.hawaii.edu/~rufus/Errata.pdf}{Errata to \emph{Higher Index Theory}}, December 8, 2025.
+
+\bibitem{Winkel}
+J. Winkel, \href{https://doi.org/10.4171/GGD/755}{Cycles in graphs with geometric property (T)}, \emph{Groups Geom. Dyn.} \textbf{18} (2024), no. 1, 361--377.
+
+\bibitem{Yu97}
+G. Yu, \href{https://doi.org/10.1023/A:1007766031161}{Localization algebras and the coarse Baum--Connes conjecture}, \emph{$K$-Theory} \textbf{11} (1997), no. 4, 307--318.
+
+\bibitem{Yu98}
+G. Yu, \href{https://doi.org/10.2307/121011}{The Novikov conjecture for groups with finite asymptotic dimension}, \emph{Ann. of Math.} (2) \textbf{147} (1998), no. 2, 325--355.
+
+\bibitem{Yu00}
+G. Yu, \href{https://doi.org/10.1007/s002229900032}{The coarse Baum--Connes conjecture for spaces which admit a uniform embedding into Hilbert space}, \emph{Invent. Math.} \textbf{139} (2000), no. 1, 201--240.
+
+\bibitem{YuSurvey}
+G. Yu, \href{https://doi.org/10.4171/022-2/77}{Higher index theory of elliptic operators and geometry of groups}, in \emph{Proceedings of the International Congress of Mathematicians, Madrid, 2006}, vol. II (M. Sanz-Sol\'e, J. Soria, J. L. Varona, and J. Verdera, eds.), European Mathematical Society, Z\"urich, 2006, 1623--1639.
+
+\end{thebibliography}
+
+\par\addvspace{\baselineskip}
+\noindent\begin{minipage}{\linewidth}
+\small
+Department of Mathematics, Texas A\&M University\\
+College Station, TX 77843, USA\par
+\smallskip
+\noindent\begin{tabular}{@{}l@{\quad}l@{}}
+  \textsc{Chenxi Wang} & \href{mailto:ccw@tamu.edu}{\texttt{ccw@tamu.edu}}\\
+  \textsc{Lily Zhang}  & \href{mailto:lilyzhang@tamu.edu}{\texttt{lilyzhang@tamu.edu}}
+\end{tabular}
+\end{minipage}\par
+\end{document}
+

@@ -1,0 +1,44 @@
+\NeedsTeXFormat{LaTeX2e}[2020-10-01]
+\ProvidesPackage{flag-symbol}[2026/12/04 Cached manuscript flag glyph]
+\RequirePackage{expl3,xparse}
+\ExplSyntaxOn
+\sys_if_engine_pdftex:F
+  {\PackageError{flag-symbol}{The~vector~backend~requires~pdfTeX}{Use~the~project's~checked~pdflatex~build.}}
+% The original PGF path, expressed in normalized coordinates. Geometry alone
+% is cached: ambient text/link color is inherited at each use.
+\dim_new:N\l__flag_unit_dim
+\int_new:N\l__flag_slot_int
+\int_new:N\g__flag_next_int
+\int_step_inline:nn{16}{\box_new:c{g__flag_#1_box}\dim_new:c{g__flag_#1_dim}}
+\cs_new_protected:Npn\__flag_draw:n#1{
+  \group_begin:
+  \dim_set:Nn\l__flag_unit_dim{#1}\int_zero:N\l__flag_slot_int
+  \int_step_inline:nn{16}{
+    \dim_compare:nNnT{\dim_use:c{g__flag_##1_dim}}={\l__flag_unit_dim}
+      {\int_set:Nn\l__flag_slot_int{##1}}}
+  \int_compare:nNnT{\l__flag_slot_int}={0}{
+    \int_gset:Nn\g__flag_next_int{1+\int_mod:nn{\g__flag_next_int}{16}}
+    \int_set_eq:NN\l__flag_slot_int\g__flag_next_int
+    \dim_gset_eq:cN{g__flag_\int_use:N\l__flag_slot_int _dim}\l__flag_unit_dim
+    \hbox_gset:cn{g__flag_\int_use:N\l__flag_slot_int _box}{
+      \exp_args:Ne\pdfliteral{
+        q~\dim_to_decimal_in_bp:n{\l__flag_unit_dim}~0~0~
+        \dim_to_decimal_in_bp:n{\l__flag_unit_dim}~0~0~cm~
+        1~0~0~1~.041~.08~cm~.082~w~1~J~1~j~
+        0~0~m~0~1.02~l~S~
+        .02~.96~m~.36~1.16~.64~.74~1.06~.94~c~
+        1.06~.52~l~.64~.32~.36~.74~.02~.54~c~h~f~Q}
+      \kern1.101\l__flag_unit_dim}
+    % PGF's former bounding box included the Bezier control points. Preserve
+    % those metrics, including the baseline, so surrounding formulas do not move.
+    \box_gset_ht:cn{g__flag_\int_use:N\l__flag_slot_int _box}{1.24\l__flag_unit_dim}
+    \box_gset_dp:cn{g__flag_\int_use:N\l__flag_slot_int _box}{0pt}}
+  \box_use:c{g__flag_\int_use:N\l__flag_slot_int _box}
+  \group_end:}
+\DeclareRobustCommand\flagicon{
+  \mathord{\mkern.6mu\mathchoice
+    {\__flag_draw:n{1.45ex}}{\__flag_draw:n{1.40ex}}
+    {\__flag_draw:n{1.05ex}}{\__flag_draw:n{.82ex}}\mkern.4mu}}
+\AddToHook{package/hyperref/after}{\pdfstringdefDisableCommands{\def\flagicon{flag}}}
+\ExplSyntaxOff
+\endinput

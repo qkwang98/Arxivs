@@ -1,0 +1,269 @@
+\NeedsTeXFormat{LaTeX2e}[2020-10-01]
+\ProvidesPackage{manuscript-layout}[2026/12/04 Moduli manuscript layout]
+% A visual profile over the shared research declarations; mathematical identity
+% and proof attachment remain owned by SemanTeX.
+\RequirePackage{research}
+\RequirePackage{tcolorbox,float}
+\tcbuselibrary{skins,breakable}
+\geometry{a4paper,left=20mm,right=20mm,top=20mm,bottom=20mm,headheight=14pt}
+% Restore the standard 11pt book paragraph rhythm, including inside the
+% boxes, where LaTeX's parbox setup would otherwise erase indentation.
+\newcommand{\ManuscriptParagraphs}{%
+  \setlength{\parindent}{17pt}\setlength{\parskip}{0pt plus1pt}}
+\ManuscriptParagraphs
+% Permit a final line-breaking pass on dense mathematical paragraphs. This
+% leaves ordinary spacing unchanged whenever TeX finds a satisfactory break.
+\emergencystretch=1em
+% A section heading needs room for the heading and opening lines of the next
+% framed entry. The class's ordinary two-line estimate is too small here.
+\AddToHook{cmd/section/before}{\Needspace{8\baselineskip}}
+\AddToHook{cmd/subsection/before}{\Needspace{6\baselineskip}}
+\AddToHook{cmd/subsubsection/before}{\Needspace{5\baselineskip}}
+
+% A figure belonging to a framed entry must remain inside that entry. Keep
+% ordinary floats outside frames, and preserve native captions and counters.
+\makeatletter
+\newcommand{\ManuscriptLocalFloats}{%
+  \renewcommand{\figure}[1][]{\columnwidth=\linewidth\@float{figure}[H]}%
+  \renewcommand{\table}[1][]{\columnwidth=\linewidth\@float{table}[H]}%
+  \renewenvironment{figure*}[1][]{\columnwidth=\linewidth\@float{figure}[H]}{\float@endH}%
+  \renewenvironment{table*}[1][]{\columnwidth=\linewidth\@float{table}[H]}{\float@endH}%
+}
+\makeatother
+
+\RequirePackage{fast-boxes}
+% Headings start at the text margin, with each underline only as
+% wide as its line. The 0.4pt body rule starts BELOW the heading and is
+% inset 10pt; the text follows after another 0.4em. No outer rectangle.
+\tcbset{manuscript common/.style={empty,breakable,
+  frame hidden,interior hidden,boxrule=0pt,boxsep=0pt,
+  left=0pt,right=0pt,top=0pt,bottom=0pt,
+  before upper={\ManuscriptParagraphs\ManuscriptLocalFloats},
+  before skip=8pt plus 2pt minus 2pt,after skip=7pt plus 2pt minus 2pt,
+  pad at break*=1.5pt}}
+
+\newsavebox{\ManuscriptHeadingText}
+\newsavebox{\ManuscriptHeadingBox}
+\newsavebox{\ManuscriptHeadingLine}
+\newlength{\ManuscriptStatementInset}
+\setlength{\ManuscriptStatementInset}{\dimexpr10.4pt+0.4em\relax}
+\newlength{\ManuscriptHeadingWidth}
+\newlength{\ManuscriptHeadingDrop}
+\newcount\ManuscriptStatementSerial
+\newif\ifManuscriptStatementBody
+\newcommand{\ManuscriptSavedHeadingDrop}{\csname manuscript-heading-drop-\ManuscriptStatementID\endcsname}
+% Take the paragraph lines off the vertical list, then put them back in
+% reading order with a rule under each line.
+\newcommand{\ManuscriptUnderlineHeadingLines}{%
+  \begingroup
+  \setbox\ManuscriptHeadingLine=\lastbox
+  \ifvoid\ManuscriptHeadingLine
+    \nointerlineskip
+  \else
+    \unskip\unpenalty % Remove the glue and penalty between paragraph lines.
+    \ManuscriptUnderlineHeadingLines
+    % Measure a copy without the ragged-right glue. Keep TeX's original
+    % line box, whose spaces or glyphs may have been slightly compressed.
+    \setbox\ManuscriptHeadingText=\hbox{\unhcopy\ManuscriptHeadingLine\unskip}%
+    \ManuscriptHeadingWidth=\wd\ManuscriptHeadingText\relax
+    \ifdim\ManuscriptHeadingWidth>\wd\ManuscriptHeadingLine\relax
+      \ManuscriptHeadingWidth=\wd\ManuscriptHeadingLine\relax
+    \fi
+    \copy\ManuscriptHeadingLine
+    \kern2pt
+    {\color{black}\hrule height0.4pt width\ManuscriptHeadingWidth\relax}%
+    % Include the underline when computing the gap before the next line.
+    \prevdepth=\dimexpr\dp\ManuscriptHeadingLine+2pt+0.4pt\relax
+  \fi
+  \endgroup}
+% The natural-width heading is typeset once. Unboxing lets an exceptionally
+% long heading wrap without repeating citations or hyperlink side effects.
+\newcommand{\ManuscriptStatementHead}[3]{%
+  \sbox{\ManuscriptHeadingText}{\normalfont\bfseries
+    #1\ #2\ifstrempty{#3}{}{\ (#3)}}%
+  \setlength{\ManuscriptHeadingWidth}{\wd\ManuscriptHeadingText}%
+  \ifdim\ManuscriptHeadingWidth>\dimexpr\linewidth+\ManuscriptStatementInset\relax
+    \setlength{\ManuscriptHeadingWidth}{\dimexpr\linewidth+\ManuscriptStatementInset\relax}%
+  \fi
+  \sbox{\ManuscriptHeadingBox}{\parbox[t]{\ManuscriptHeadingWidth}{%
+    \raggedright\noindent\unhbox\ManuscriptHeadingText\par
+    \ifnum\prevgraf>1
+      \lineskip=1.5pt\relax
+      \lineskiplimit=\lineskip\relax
+      \ManuscriptUnderlineHeadingLines
+    \else
+      \nobreak\vskip2pt\hrule height0.4pt width\ManuscriptHeadingWidth
+    \fi
+    \nobreak\vskip3pt}}%
+  \ManuscriptHeadingDrop=\dimexpr\ht\ManuscriptHeadingBox+\dp\ManuscriptHeadingBox-3pt\relax
+  \expandafter\xdef\csname manuscript-heading-drop-\ManuscriptStatementID\endcsname{\the\ManuscriptHeadingDrop}%
+  \hspace*{-\ManuscriptStatementInset}\usebox{\ManuscriptHeadingBox}%
+}
+\newtheoremstyle{researchstating}{0pt}{0pt}{\itshape\ManuscriptParagraphs}{}{\bfseries}{}{\newline}
+  {\ManuscriptStatementHead{#1}{#2}{#3}}
+\newtheoremstyle{researchdefining}{0pt}{0pt}{\normalfont\ManuscriptParagraphs}{}{\bfseries}{.}{.6em}{}
+\newtheoremstyle{researchremark}{6pt plus2pt minus2pt}{6pt plus2pt minus2pt}{\normalfont\ManuscriptParagraphs\ManuscriptStatementBodyfalse}{}{\itshape}{.}{.6em}{}
+
+\newcommand{\ManuscriptStatementEnvironment}[1]{%
+  \MFastEnvironment{statement}{#1}{manuscript common,
+    lines before break=4,
+    code={\ManuscriptStatementBodytrue\global\advance\ManuscriptStatementSerial by1
+      \edef\ManuscriptStatementID{\the\ManuscriptStatementSerial}},
+    left=\ManuscriptStatementInset,
+    overlay unbroken={\draw[black,line width=0.4pt]
+      ([xshift=10.2pt,yshift=-\ManuscriptSavedHeadingDrop]frame.north west)
+      -- ([xshift=10.2pt]frame.south west);},
+    overlay first={\draw[black,line width=0.4pt]
+      ([xshift=10.2pt,yshift=-\ManuscriptSavedHeadingDrop]frame.north west)
+      -- ([xshift=10.2pt]frame.south west);},
+    overlay middle={\draw[black,line width=0.4pt]
+      ([xshift=10.2pt]frame.north west) -- ([xshift=10.2pt]frame.south west);},
+    overlay last={\draw[black,line width=0.4pt]
+      ([xshift=10.2pt]frame.north west) -- ([xshift=10.2pt]frame.south west);}}%
+}
+\forlistloop{\ManuscriptStatementEnvironment}{\ResearchstatingEnvironments}
+\newcommand{\ManuscriptDefinitionEnvironment}[1]{%
+  \MFastEnvironment{definition}{#1}{manuscript common,
+    code={\ManuscriptStatementBodyfalse},
+    left=6.5pt,right=10pt,
+    borderline west={1.5pt}{-0.75pt}{gray}}%
+}
+\forlistloop{\ManuscriptDefinitionEnvironment}{\ResearchdefiningEnvironments}
+
+% AMS defers a heading until the first paragraph. Flush it before a leading
+% list, otherwise its first item can appear beside the underlined heading.
+\makeatletter
+\newcommand{\ManuscriptFlushPendingHead}{%
+  \if@inlabel
+    \leavevmode
+    \ifManuscriptStatementBody\vspace{\dimexpr3pt-\baselineskip\relax}\fi
+  \fi}
+\makeatother
+\AddToHook{env/enumerate/before}{\ManuscriptFlushPendingHead}
+\AddToHook{env/itemize/before}{\ManuscriptFlushPendingHead}
+\AddToHook{env/description/before}{\ManuscriptFlushPendingHead}
+
+
+% Proofs use native, page-breakable list indentation. The public style hook
+% changes appearance while SemanTeX retains its metadata and label wrapper.
+\makeatletter
+\SemanTeXSetProofStyle{%
+  \par\normalfont\small\pushQED{\qed}%
+  \list{}{%
+    \leftmargin=8pt\rightmargin=0pt\labelwidth=0pt\labelsep=.5em
+    \itemindent=0pt\listparindent=17pt\parsep=0pt plus1pt
+    \topsep=4pt plus1pt minus1pt\partopsep=0pt\itemsep=0pt}%
+  \item\relax\ManuscriptParagraphs
+  \noindent\textbf{#1\@addpunct{:}}\enspace\ignorespaces
+}{%
+  \popQED\endlist\@endpefalse
+}
+\AtBeginDocument{%
+  \hypersetup{pdftitle={\@title},pdfauthor={\@author}}%
+}
+% Place an abstract immediately following \maketitle onto the title page,
+% vertically centered with the title and author.
+\ExplSyntaxOn
+\bool_new:N \g__manuscript_titlepage_open_bool
+\cs_new_protected:Npn \ManuscriptTitlePageMarkOpen {
+  \bool_gset_true:N \g__manuscript_titlepage_open_bool
+}
+\cs_new_protected:Npn \ManuscriptTitlePageMarkClosed {
+  \bool_gset_false:N \g__manuscript_titlepage_open_bool
+}
+\cs_new_protected:Npn \ManuscriptIfTitlePageTF #1#2 {
+  \bool_if:NTF \g__manuscript_titlepage_open_bool {#1} {#2}
+}
+\cs_new_protected:Npn \ManuscriptTitlePagePeekAbstract {
+  \peek_meaning_ignore_spaces:NTF \par
+    { \__manuscript_eat_par:N }
+    {
+      \peek_meaning_ignore_spaces:NTF \begin
+        { \__manuscript_check_begin:nn }
+        { \ManuscriptTitlePageClose }
+    }
+}
+\cs_new_protected:Npn \__manuscript_eat_par:N #1 {
+  \ManuscriptTitlePagePeekAbstract
+}
+\cs_new_protected:Npn \__manuscript_check_begin:nn #1#2 {
+  \str_if_eq:nnTF {#2} {abstract}
+    { #1{#2} }
+    { \ManuscriptTitlePageClose #1{#2} }
+}
+\ExplSyntaxOff
+\newcommand{\ManuscriptTitlePageClose}{%
+  \ManuscriptTitlePageMarkClosed
+  \par\vskip 0pt plus 1.15fil\null
+  \end{titlepage}%
+  \setcounter{footnote}{0}%
+  \global\let\thanks\relax
+  \global\let\@thanks\@empty
+}
+\@ifclassloaded{book}{%
+  \renewcommand{\maketitle}{%
+    \begin{titlepage}%
+    \let\footnotesize\small
+    \let\footnoterule\relax
+    \let\footnote\thanks
+    \renewcommand{\thefootnote}{\@fnsymbol\c@footnote}%
+    \null\vskip 0pt plus 0.85fil
+    \begin{center}%
+      {\LARGE \@title \par}%
+      \vskip 2.4em%
+      {\large
+        \lineskip .75em%
+        \begin{tabular}[t]{c}%
+          \@author
+        \end{tabular}\par}%
+      \ifx\@date\@empty\else
+        \vskip 1.2em%
+        {\large \@date \par}%
+      \fi
+      \ifdefined\repositorylink
+        \vskip 1.2em%
+        {\small \repositorylink \par}%
+      \fi
+    \end{center}\par
+    \@thanks
+    \ManuscriptTitlePageMarkOpen
+    \ManuscriptTitlePagePeekAbstract
+  }%
+  \DeclareDocumentEnvironment{abstract}{}{%
+    \ManuscriptIfTitlePageTF{%
+      \vskip 3.4em
+      {\centering\normalsize\bfseries\abstractname\par}%
+      \vskip 0.85em
+      \list{}{%
+        \leftmargin=0.11\textwidth
+        \rightmargin=\leftmargin
+        \listparindent=1.5em
+        \itemindent=0pt
+        \parsep=0pt plus 1pt
+        \topsep=0pt
+        \partopsep=0pt}%
+      \item\relax\small\ignorespaces
+    }{\begin{quotation}\small\noindent\textbf{\abstractname}\par}%
+  }{%
+    \ManuscriptIfTitlePageTF{\endlist}{\end{quotation}}%
+  }%
+  \AddToHook{env/abstract/after}{%
+    \ManuscriptIfTitlePageTF{\ManuscriptTitlePageClose}{}%
+  }%
+}{}
+\makeatother
+\renewcommand{\qedsymbol}{\ensuremath{\blacksquare}}
+
+\newcommand{\ManuscriptIntroductionLayout}{%
+  \renewcommand{\thesection}{I}%
+  \MFastfalse\tcbset{breakable=false}\tcbset{manuscript common/.append style={breakable=false}}%
+  \renewcommand{\thefigure}{I.\arabic{figure}}%
+  \renewcommand{\thetable}{I.\arabic{table}}%
+}
+% Each synopsis links to the original statement and proof under their own number.
+\newenvironment{introresult}[1]{%
+  \begin{tcolorbox}[manuscript common,left=10pt,right=5pt,
+    borderline west={1.4pt}{0pt}{MidnightBlue},lines before break=4]
+    \noindent\textbf{#1}\par\nobreak\itshape\noindent\ignorespaces
+}{\end{tcolorbox}}
+\endinput

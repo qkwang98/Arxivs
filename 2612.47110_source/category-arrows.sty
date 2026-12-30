@@ -1,0 +1,340 @@
+\NeedsTeXFormat{LaTeX2e}[2020-10-01]
+\ProvidesPackage{category-arrows}[2026/12/04 Named categorical arrows with a bounded vector cache]
+% Shared vector renderer. No PGF/TikZ or clipped glyphs in inline symbols.
+\RequirePackage{amsmath,amssymb,expl3,xparse}
+\ExplSyntaxOn
+\sys_if_engine_pdftex:F
+  {\PackageError{category-arrows}{The~vector~backend~currently~requires~pdfTeX}{Use~the~project's~pdflatex~build.}}
+\dim_new:N \l__cta_quad_dim
+\dim_new:N \l__cta_axis_dim
+\dim_new:N \l__cta_rule_dim
+\dim_new:N \l__cta_width_dim
+\dim_new:N \l__cta_start_dim
+\dim_new:N \l__cta_end_dim
+\dim_new:N \l__cta_middle_dim
+\dim_new:N \l__cta_y_dim
+\dim_new:N \l__cta_bend_dim
+\dim_new:N \l__cta_tipheight_dim
+\box_new:N \l__cta_above_box
+\box_new:N \l__cta_below_box
+\tl_new:N \l__cta_pdf_tl
+\tl_new:N \l__cta_key_tl
+\tl_new:N \l__cta_text_tl
+\tl_new:N \l__cta_fallback_tl
+\tl_new:N \g__cta_bookmarks_tl
+\int_new:N \l__cta_head_int
+\int_new:N \l__cta_tail_int
+\int_new:N \l__cta_mark_int
+\int_new:N \l__cta_lines_int
+\int_new:N \l__cta_body_int
+\int_new:N \l__cta_direction_int
+\int_new:N \l__cta_curve_int
+\int_new:N \l__cta_adjoint_int
+\int_new:N \l__cta_long_int
+\int_new:N \l__cta_slot_int
+\int_new:N \l__cta_bucket_int
+\int_new:N \l__cta_step_int
+\int_new:N \l__cta_width_int
+\int_new:N \g__cta_hits_int
+\int_new:N \g__cta_misses_int
+\int_new:N \g__cta_resident_int
+% Two slots per hash bucket. Only these fixed names and boxes are allocated;
+% novel widths never allocate a control sequence or another box register.
+\int_step_inline:nn {256}
+  {\box_new:c{g__cta_cache_#1_box}\tl_new:c{g__cta_cache_#1_tl}}
+\int_step_inline:nn {128}{\int_new:c{g__cta_victim_#1_int}}
+\NewDocumentCommand\CategoryArrowCacheClear{}{
+  \int_step_inline:nn {256}
+    {\box_gclear:c{g__cta_cache_##1_box}\tl_gclear:c{g__cta_cache_##1_tl}}
+  \int_step_inline:nn {128}{\int_gzero:c{g__cta_victim_##1_int}}
+  \int_gzero:N\g__cta_hits_int\int_gzero:N\g__cta_misses_int
+  \int_gzero:N\g__cta_resident_int}
+\NewDocumentCommand\CategoryArrowCacheStats{}{
+  \iow_term:x{ARROW-CACHE~hits=\int_use:N\g__cta_hits_int~misses=\int_use:N\g__cta_misses_int~resident=\int_use:N\g__cta_resident_int~capacity=256}}
+\cs_new_protected:Npn\__cta_pdf:n#1{\tl_put_right:Nx\l__cta_pdf_tl{#1~}}
+\cs_new_protected:Npn\__cta_move:nn#1#2
+  {\__cta_pdf:n{\dim_to_decimal_in_bp:n{#1}~\dim_to_decimal_in_bp:n{#2}~m}}
+\cs_new_protected:Npn\__cta_line:nn#1#2
+  {\__cta_pdf:n{\dim_to_decimal_in_bp:n{#1}~\dim_to_decimal_in_bp:n{#2}~l}}
+\cs_new_protected:Npn\__cta_curve:nnnnnn#1#2#3#4#5#6
+  {\__cta_pdf:n{\dim_to_decimal_in_bp:n{#1}~\dim_to_decimal_in_bp:n{#2}~\dim_to_decimal_in_bp:n{#3}~\dim_to_decimal_in_bp:n{#4}~\dim_to_decimal_in_bp:n{#5}~\dim_to_decimal_in_bp:n{#6}~c}}
+\cs_new_protected:Npn\__cta_tip:nn#1#2{
+  \__cta_move:nn{#1-.29\l__cta_quad_dim}{#2+\l__cta_tipheight_dim}
+  \__cta_curve:nnnnnn{#1-.21\l__cta_quad_dim}{#2+.05\l__cta_quad_dim}
+    {#1-.10\l__cta_quad_dim}{#2}{#1}{#2}
+  \__cta_curve:nnnnnn{#1-.10\l__cta_quad_dim}{#2}
+    {#1-.21\l__cta_quad_dim}{#2-.05\l__cta_quad_dim}
+    {#1-.29\l__cta_quad_dim}{#2-\l__cta_tipheight_dim}
+  \__cta_pdf:n{S}}
+\cs_new_protected:Npn\__cta_circle:{
+  \__cta_move:nn{\l__cta_middle_dim+.12\l__cta_quad_dim}{\l__cta_y_dim}
+  \__cta_curve:nnnnnn
+    {\l__cta_middle_dim+.12\l__cta_quad_dim}{\l__cta_y_dim+.066274\l__cta_quad_dim}
+    {\l__cta_middle_dim+.066274\l__cta_quad_dim}{\l__cta_y_dim+.12\l__cta_quad_dim}
+    {\l__cta_middle_dim}{\l__cta_y_dim+.12\l__cta_quad_dim}
+  \__cta_curve:nnnnnn
+    {\l__cta_middle_dim-.066274\l__cta_quad_dim}{\l__cta_y_dim+.12\l__cta_quad_dim}
+    {\l__cta_middle_dim-.12\l__cta_quad_dim}{\l__cta_y_dim+.066274\l__cta_quad_dim}
+    {\l__cta_middle_dim-.12\l__cta_quad_dim}{\l__cta_y_dim}
+  \__cta_curve:nnnnnn
+    {\l__cta_middle_dim-.12\l__cta_quad_dim}{\l__cta_y_dim-.066274\l__cta_quad_dim}
+    {\l__cta_middle_dim-.066274\l__cta_quad_dim}{\l__cta_y_dim-.12\l__cta_quad_dim}
+    {\l__cta_middle_dim}{\l__cta_y_dim-.12\l__cta_quad_dim}
+  \__cta_curve:nnnnnn
+    {\l__cta_middle_dim+.066274\l__cta_quad_dim}{\l__cta_y_dim-.12\l__cta_quad_dim}
+    {\l__cta_middle_dim+.12\l__cta_quad_dim}{\l__cta_y_dim-.066274\l__cta_quad_dim}
+    {\l__cta_middle_dim+.12\l__cta_quad_dim}{\l__cta_y_dim}
+  \__cta_pdf:n{h~S}}
+\cs_new_protected:Npn\__cta_shaft:n#1{
+  \dim_add:Nn\l__cta_y_dim{#1}
+  \dim_compare:nNnTF{\l__cta_bend_dim}={0pt}{
+    \__cta_move:nn{\l__cta_start_dim}{\l__cta_y_dim}
+    \int_compare:nNnTF{\l__cta_mark_int}={1}{
+      \__cta_line:nn{\l__cta_middle_dim-.12\l__cta_quad_dim}{\l__cta_y_dim}
+      \__cta_pdf:n{S}
+      \__cta_move:nn{\l__cta_middle_dim+.12\l__cta_quad_dim}{\l__cta_y_dim}
+    }{}
+    \__cta_line:nn{\l__cta_end_dim}{\l__cta_y_dim}
+  }{
+    % Two cubic segments have horizontal tangents at both arrow ends and at
+    % the crown. No trig, floating-point evaluation, or rotated-head overlay.
+    \__cta_move:nn{\l__cta_start_dim}{\l__cta_y_dim}
+    \__cta_curve:nnnnnn{.23\l__cta_width_dim}{\l__cta_y_dim}
+      {.27\l__cta_width_dim}{\l__cta_y_dim+\l__cta_bend_dim}
+      {\l__cta_middle_dim}{\l__cta_y_dim+\l__cta_bend_dim}
+    \__cta_curve:nnnnnn{.73\l__cta_width_dim}{\l__cta_y_dim+\l__cta_bend_dim}
+      {.77\l__cta_width_dim}{\l__cta_y_dim}{\l__cta_end_dim}{\l__cta_y_dim}
+  }
+  \__cta_pdf:n{S}
+  \dim_sub:Nn\l__cta_y_dim{#1}}
+\cs_new_protected:Npn\__cta_arrow:{
+  \int_case:nn{\l__cta_body_int}
+    {{1}{\__cta_pdf:n{[\dim_to_decimal_in_bp:n{.16\l__cta_quad_dim}~\dim_to_decimal_in_bp:n{.11\l__cta_quad_dim}]~0~d}}
+     {2}{\__cta_pdf:n{[0~\dim_to_decimal_in_bp:n{.12\l__cta_quad_dim}]~0~d}}}
+  \int_case:nn{\l__cta_lines_int}
+    {{1}{\__cta_shaft:n{0pt}}
+     {2}{\__cta_shaft:n{-.07\l__cta_quad_dim}\__cta_shaft:n{.07\l__cta_quad_dim}}
+     {3}{\__cta_shaft:n{-.12\l__cta_quad_dim}\__cta_shaft:n{0pt}\__cta_shaft:n{.12\l__cta_quad_dim}}}
+  \__cta_pdf:n{[]~0~d}
+  \__cta_tip:nn{\l__cta_end_dim}{\l__cta_y_dim}
+  \int_compare:nNnT{\l__cta_head_int}={2}
+    {\__cta_tip:nn{\l__cta_end_dim-.17\l__cta_quad_dim}{\l__cta_y_dim}}
+  \int_case:nn{\l__cta_tail_int}{
+    {1}{\__cta_move:nn{.18\l__cta_quad_dim}{\l__cta_y_dim+.20\l__cta_quad_dim}
+        \__cta_curve:nnnnnn{.02\l__cta_quad_dim}{\l__cta_y_dim+.20\l__cta_quad_dim}
+          {.02\l__cta_quad_dim}{\l__cta_y_dim}{.18\l__cta_quad_dim}{\l__cta_y_dim}
+        \__cta_pdf:n{S}}
+    {2}{\__cta_move:nn{.04\l__cta_quad_dim}{\l__cta_y_dim-.16\l__cta_quad_dim}
+        \__cta_line:nn{.04\l__cta_quad_dim}{\l__cta_y_dim+.16\l__cta_quad_dim}\__cta_pdf:n{S}}
+    {3}{\__cta_tip:nn{.34\l__cta_quad_dim}{\l__cta_y_dim}}}
+  \int_compare:nNnT{\l__cta_mark_int}={1}{\__cta_circle:}
+  \int_compare:nNnT{\l__cta_mark_int}={2}{
+    \__cta_move:nn{\l__cta_middle_dim-.25\l__cta_quad_dim}{\l__cta_y_dim+.32\l__cta_quad_dim}
+    \__cta_curve:nnnnnn{\l__cta_middle_dim-.12\l__cta_quad_dim}{\l__cta_y_dim+.50\l__cta_quad_dim}
+      {\l__cta_middle_dim+.12\l__cta_quad_dim}{\l__cta_y_dim+.14\l__cta_quad_dim}
+      {\l__cta_middle_dim+.25\l__cta_quad_dim}{\l__cta_y_dim+.32\l__cta_quad_dim}\__cta_pdf:n{S}}}
+\cs_new_protected:Npn\__cta_build:{
+  \tl_clear:N\l__cta_pdf_tl
+  \__cta_pdf:n{q~\dim_to_decimal_in_bp:n{\l__cta_rule_dim}~w~1~J~1~j}
+  \int_compare:nNnT{\l__cta_direction_int}={1}
+    {\__cta_pdf:n{-1~0~0~1~\dim_to_decimal_in_bp:n{\l__cta_width_dim}~0~cm}}
+  \dim_set:Nn\l__cta_start_dim{.04\l__cta_quad_dim}
+  \int_compare:nNnT{\l__cta_tail_int}={1}{\dim_set:Nn\l__cta_start_dim{.18\l__cta_quad_dim}}
+  \dim_set:Nn\l__cta_end_dim{\l__cta_width_dim-.04\l__cta_quad_dim}
+  \dim_set:Nn\l__cta_middle_dim{.5\l__cta_width_dim}
+  \dim_set:Nn\l__cta_tipheight_dim{.15\l__cta_quad_dim}
+  \int_compare:nNnT{\l__cta_lines_int}={2}{\dim_set:Nn\l__cta_tipheight_dim{.20\l__cta_quad_dim}}
+  \int_compare:nNnT{\l__cta_lines_int}={3}{\dim_set:Nn\l__cta_tipheight_dim{.25\l__cta_quad_dim}}
+  \dim_set_eq:NN\l__cta_y_dim\l__cta_axis_dim
+  \dim_zero:N\l__cta_bend_dim
+  \int_compare:nNnT{\l__cta_curve_int}={1}{\dim_set:Nn\l__cta_bend_dim{.25\l__cta_quad_dim}}
+  \int_compare:nNnTF{\l__cta_adjoint_int}={1}{
+    \dim_add:Nn\l__cta_y_dim{.23\l__cta_quad_dim}
+    \dim_set:Nn\l__cta_bend_dim{.18\l__cta_quad_dim}
+    \__cta_arrow:
+    \__cta_pdf:n{q~-1~0~0~1~\dim_to_decimal_in_bp:n{\l__cta_width_dim}~0~cm}
+    \dim_set:Nn\l__cta_y_dim{\l__cta_axis_dim-.23\l__cta_quad_dim}
+    \dim_set:Nn\l__cta_bend_dim{-.18\l__cta_quad_dim}
+    \__cta_arrow:\__cta_pdf:n{Q}
+    \__cta_move:nn{\l__cta_middle_dim-.13\l__cta_quad_dim}{\l__cta_axis_dim-.09\l__cta_quad_dim}
+    \__cta_line:nn{\l__cta_middle_dim+.13\l__cta_quad_dim}{\l__cta_axis_dim-.09\l__cta_quad_dim}
+    \__cta_move:nn{\l__cta_middle_dim}{\l__cta_axis_dim-.09\l__cta_quad_dim}
+    \__cta_line:nn{\l__cta_middle_dim}{\l__cta_axis_dim+.11\l__cta_quad_dim}\__cta_pdf:n{S}
+  }{\__cta_arrow:}
+  \__cta_pdf:n{Q}
+  \__cta_text:
+  \hbox_gset:cn{g__cta_cache_\int_use:N\l__cta_slot_int _box}
+    {\hbox_to_zero:n{
+      % A nonpainting text carrier lets PDF readers extract ActualText for
+      % path-only symbols. Direct literals do not disturb pdfTeX's position.
+      \exp_args:Ne\__cta_direct:n{3~Tr~/Span~<<~/ActualText~<FEFF\l__cta_text_tl>~>>~BDC}
+      $\m@th\__cta_renderstyle:\mathord{-}$%
+      \__cta_direct:n{EMC~0~Tr}\hss}
+     \exp_args:NV\pdfliteral\l__cta_pdf_tl\kern\l__cta_width_dim}
+  \dim_set:Nn\l_tmpa_dim{.30\l__cta_quad_dim}
+  \int_compare:nNnT{\l__cta_curve_int}={1}{\dim_set:Nn\l_tmpa_dim{.38\l__cta_quad_dim}}
+  \int_compare:nNnT{\l__cta_mark_int}={2}{\dim_set:Nn\l_tmpa_dim{.55\l__cta_quad_dim}}
+  \int_compare:nNnT{\l__cta_adjoint_int}={1}{\dim_set:Nn\l_tmpa_dim{.50\l__cta_quad_dim}}
+  \box_gset_ht:cn{g__cta_cache_\int_use:N\l__cta_slot_int _box}{\l__cta_axis_dim+\l_tmpa_dim}
+  \box_gset_dp:cn{g__cta_cache_\int_use:N\l__cta_slot_int _box}{\dim_max:nn{0pt}{\l_tmpa_dim-\l__cta_axis_dim}}}
+% The first three hexadecimal digits of the key, read by TeX itself.
+\scan_new:N\s__cta_stop
+\cs_new:Npn\__cta_hash:w#1#2#3#4\s__cta_stop{"#1#2#3~}
+\cs_new_protected:Npn\__cta_cache:{
+  \tl_set:Nx\l__cta_key_tl{\pdfmdfivesum{
+    \dim_use:N\l__cta_quad_dim/\dim_use:N\l__cta_axis_dim/\dim_use:N\l__cta_rule_dim/\dim_use:N\l__cta_width_dim/
+    \int_use:N\l__cta_head_int/\int_use:N\l__cta_tail_int/\int_use:N\l__cta_mark_int/\int_use:N\l__cta_lines_int/
+    \int_use:N\l__cta_body_int/\int_use:N\l__cta_direction_int/\int_use:N\l__cta_curve_int/\int_use:N\l__cta_adjoint_int}}
+  \int_set:Nn\l__cta_bucket_int{1+\int_mod:nn{\exp_after:wN\__cta_hash:w\l__cta_key_tl\s__cta_stop}{128}}
+  \int_set:Nn\l__cta_slot_int{2*\l__cta_bucket_int-1}
+  \tl_if_eq:cNTF{g__cta_cache_\int_use:N\l__cta_slot_int _tl}\l__cta_key_tl
+    {\int_gincr:N\g__cta_hits_int}
+    {\int_incr:N\l__cta_slot_int
+     \tl_if_eq:cNTF{g__cta_cache_\int_use:N\l__cta_slot_int _tl}\l__cta_key_tl
+       {\int_gincr:N\g__cta_hits_int}
+       {\int_set:Nn\l__cta_slot_int{2*\l__cta_bucket_int-1+\int_use:c{g__cta_victim_\int_use:N\l__cta_bucket_int _int}}
+        \tl_if_empty:cT{g__cta_cache_\int_use:N\l__cta_slot_int _tl}{\int_gincr:N\g__cta_resident_int}
+        \tl_gset_eq:cN{g__cta_cache_\int_use:N\l__cta_slot_int _tl}\l__cta_key_tl
+        \int_gincr:N\g__cta_misses_int\__cta_build:}}
+  % The next miss evicts the other way; this gives each bucket two-way LRU.
+  \int_gset:cn{g__cta_victim_\int_use:N\l__cta_bucket_int _int}{\int_mod:nn{\l__cta_slot_int}{2}}}
+\cs_new_protected:Npn\__cta_render:nn#1#2{
+  \group_begin:
+  \__cta_style:N#1
+  \dim_set:Nn\l__cta_width_dim{1.2\l__cta_quad_dim}
+  \int_compare:nNnT{\l__cta_mark_int}={1}{
+    \int_compare:nNnT{\l__cta_head_int}={2}{\dim_add:Nn\l__cta_width_dim{.2\l__cta_quad_dim}}
+    \int_compare:nNnT{\l__cta_tail_int}>{0}{\dim_add:Nn\l__cta_width_dim{.15\l__cta_quad_dim}}}
+  \int_compare:nNnT{\l__cta_adjoint_int}={1}{\dim_set:Nn\l__cta_width_dim{1.8\l__cta_quad_dim}}
+  \int_compare:nNnT{\l__cta_long_int}={1}{\dim_set:Nn\l__cta_width_dim{2.4\l__cta_quad_dim}}
+  \__cta_labels:nn #2
+  % Round up by less than 1/32 math em, preserving label clearance.
+  \int_set:Nn\l__cta_step_int{\dim_to_decimal_in_sp:n{.03125\l__cta_quad_dim}}
+  \int_set:Nn\l__cta_width_int{\dim_to_decimal_in_sp:n{\l__cta_width_dim}}
+  \dim_set:Nn\l__cta_width_dim{\int_eval:n{\int_div_truncate:nn{\l__cta_width_int+\l__cta_step_int-1}{\l__cta_step_int}*\l__cta_step_int}sp}
+  \__cta_cache:
+  \mathop{\kern0pt\box_use:c{g__cta_cache_\int_use:N\l__cta_slot_int _box}}\limits
+    \__cta_printlabels:nn #2
+  \group_end:}
+\cs_new_protected:Npn\__cta_style:N#1{
+  \cs_set_eq:NN\__cta_renderstyle:#1
+  \cs_set_eq:NN\__cta_font:\textfont\cs_set_eq:NN\__cta_labelstyle:\scriptstyle
+  \token_if_eq_meaning:NNT#1\scriptstyle
+    {\cs_set_eq:NN\__cta_font:\scriptfont\cs_set_eq:NN\__cta_labelstyle:\scriptscriptstyle}
+  \token_if_eq_meaning:NNT#1\scriptscriptstyle
+    {\cs_set_eq:NN\__cta_font:\scriptscriptfont\cs_set_eq:NN\__cta_labelstyle:\scriptscriptstyle}
+  \dim_set:Nn\l__cta_quad_dim{\fontdimen6\__cta_font:2}
+  \dim_set:Nn\l__cta_axis_dim{\fontdimen22\__cta_font:2}
+  \dim_set:Nn\l__cta_rule_dim{\fontdimen8\__cta_font:3}
+  \str_if_eq:eeT{\math@version}{bold}{\dim_set:Nn\l__cta_rule_dim{1.35\l__cta_rule_dim}}}
+\cs_new_protected:Npn\__cta_labels:nn#1#2{
+  \tl_if_empty:nF{#1}{\hbox_set:Nn\l__cta_above_box{$\m@th\__cta_labelstyle:#1$}
+    \dim_set:Nn\l__cta_width_dim{\dim_max:nn{\l__cta_width_dim}{\box_wd:N\l__cta_above_box+.7\l__cta_quad_dim}}}
+  \tl_if_empty:nF{#2}{\hbox_set:Nn\l__cta_below_box{$\m@th\__cta_labelstyle:#2$}
+    \dim_set:Nn\l__cta_width_dim{\dim_max:nn{\l__cta_width_dim}{\box_wd:N\l__cta_below_box+.7\l__cta_quad_dim}}}}
+\cs_new_protected:Npn\__cta_printlabels:nn#1#2{
+  \tl_if_empty:nF{#1}{^{\box_use:N\l__cta_above_box}}
+  \tl_if_empty:nF{#2}{\sb{\box_use:N\l__cta_below_box}}}
+\cs_new_protected:Npn\__cta_public:nnn#1#2#3{
+  \mathrel{\group_begin:
+    \__cta_reset:
+    #1\mathpalette\__cta_render:nn{{#2}{#3}}\group_end:}}
+\cs_new_protected:Npn\__cta_reset:{
+    \int_set:Nn\l__cta_head_int{1}\int_zero:N\l__cta_tail_int\int_zero:N\l__cta_mark_int
+    \int_set:Nn\l__cta_lines_int{1}\int_zero:N\l__cta_body_int\int_zero:N\l__cta_direction_int
+    \int_zero:N\l__cta_curve_int\int_zero:N\l__cta_adjoint_int\int_zero:N\l__cta_long_int}
+\cs_new_protected:Npn\__cta_direct:n#1{\pdfliteral~direct{#1}}
+\cs_new_protected:Npn\__cta_text:{
+  \tl_set:Nn\l__cta_text_tl{2192}\tl_set:Nn\l__cta_fallback_tl{->}
+  \int_compare:nNnTF{\l__cta_direction_int}={0}{
+    \int_compare:nNnT{\l__cta_head_int}={2}{\tl_set:Nn\l__cta_text_tl{21A0}\tl_set:Nn\l__cta_fallback_tl{->>}}
+    \int_case:nn{\l__cta_tail_int}{
+      {1}{\tl_set:Nn\l__cta_text_tl{21AA}\tl_set:Nn\l__cta_fallback_tl{hook->}}
+      {2}{\tl_set:Nn\l__cta_text_tl{21A6}\tl_set:Nn\l__cta_fallback_tl{|->}}
+      {3}{\tl_set:Nn\l__cta_text_tl{21A3}\tl_set:Nn\l__cta_fallback_tl{>->}}}
+    \int_case:nn{\l__cta_lines_int}{
+      {2}{\tl_set:Nn\l__cta_text_tl{21D2}\tl_set:Nn\l__cta_fallback_tl{=>}}
+      {3}{\tl_set:Nn\l__cta_text_tl{21DB}\tl_set:Nn\l__cta_fallback_tl{==>}}}
+  }{
+    \tl_set:Nn\l__cta_text_tl{2190}\tl_set:Nn\l__cta_fallback_tl{<-}
+    \int_compare:nNnT{\l__cta_head_int}={2}{\tl_set:Nn\l__cta_text_tl{219E}\tl_set:Nn\l__cta_fallback_tl{<<-}}
+    \int_case:nn{\l__cta_tail_int}{
+      {1}{\tl_set:Nn\l__cta_text_tl{21A9}\tl_set:Nn\l__cta_fallback_tl{<-hook}}
+      {2}{\tl_set:Nn\l__cta_text_tl{21A4}\tl_set:Nn\l__cta_fallback_tl{<-|}}
+      {3}{\tl_set:Nn\l__cta_text_tl{21A2}\tl_set:Nn\l__cta_fallback_tl{<-<}}}}
+  \int_case:nn{\l__cta_mark_int}{
+    {1}{\tl_put_right:Nn\l__cta_text_tl{25CB}\tl_put_right:Nn\l__cta_fallback_tl{(o)}}
+    {2}{\tl_put_right:Nn\l__cta_text_tl{223C}\tl_put_right:Nn\l__cta_fallback_tl{(equiv)}}}
+  \int_compare:nNnT{\l__cta_adjoint_int}={1}{\tl_set:Nn\l__cta_text_tl{21C422A3}\tl_set:Nn\l__cta_fallback_tl{adjoint}}}
+% Named families are assembled from small presets at definition time. There is
+% no public key parser and no key parsing in the typesetting path.
+\cs_new_protected:Npn\__cta_define:nn#1#2{
+  \group_begin:\__cta_reset:#2\__cta_text:
+  \tl_gput_right:Nx\g__cta_bookmarks_tl{
+    \exp_not:N\def\exp_not:c{#1}{\exp_not:V\l__cta_fallback_tl}
+    \exp_not:N\def\exp_not:c{x#1}{\exp_not:V\l__cta_fallback_tl}}
+  \group_end:
+  \cs_if_exist:cTF{#1}
+    {\exp_args:Nc\RenewDocumentCommand{#1}{}{\__cta_public:nnn{#2}{}{}}}
+    {\exp_args:Nc\NewDocumentCommand{#1}{}{\__cta_public:nnn{#2}{}{}}}
+  \cs_if_exist:cTF{x#1}
+    {\exp_args:Nc\RenewDocumentCommand{x#1}{O{} O{}}{\__cta_public:nnn{#2}{##1}{##2}}}
+    {\exp_args:Nc\NewDocumentCommand{x#1}{O{} O{}}{\__cta_public:nnn{#2}{##1}{##2}}}}
+\cs_new_protected:Npn\__cta_family:nn#1#2{
+  \__cta_define:nn{#1}{#2}
+  \__cta_define:nn{marked#1}{#2\int_set:Nn\l__cta_mark_int{1}}
+  \__cta_define:nn{long#1}{#2\int_set:Nn\l__cta_long_int{1}}
+  \__cta_define:nn{longmarked#1}{#2\int_set:Nn\l__cta_long_int{1}\int_set:Nn\l__cta_mark_int{1}}
+  \__cta_define:nn{left#1}{#2\int_set:Nn\l__cta_direction_int{1}}
+  \__cta_define:nn{leftmarked#1}{#2\int_set:Nn\l__cta_direction_int{1}\int_set:Nn\l__cta_mark_int{1}}
+  \__cta_define:nn{longleft#1}{#2\int_set:Nn\l__cta_long_int{1}\int_set:Nn\l__cta_direction_int{1}}
+  \__cta_define:nn{longleftmarked#1}{#2\int_set:Nn\l__cta_long_int{1}\int_set:Nn\l__cta_direction_int{1}\int_set:Nn\l__cta_mark_int{1}}}
+\__cta_family:nn{to}{}
+\__cta_family:nn{mono}{\int_set:Nn\l__cta_tail_int{1}}
+\__cta_family:nn{epi}{\int_set:Nn\l__cta_head_int{2}}
+\__cta_family:nn{tailto}{\int_set:Nn\l__cta_tail_int{3}}
+\__cta_family:nn{mapsto}{\int_set:Nn\l__cta_tail_int{2}}
+\__cta_define:nn{bito}{\int_set:Nn\l__cta_lines_int{2}}
+\__cta_define:nn{trito}{\int_set:Nn\l__cta_lines_int{3}}
+\__cta_define:nn{longbito}{\int_set:Nn\l__cta_lines_int{2}\int_set:Nn\l__cta_long_int{1}}
+\__cta_define:nn{longtrito}{\int_set:Nn\l__cta_lines_int{3}\int_set:Nn\l__cta_long_int{1}}
+\__cta_define:nn{equivto}{\int_set:Nn\l__cta_mark_int{2}}
+\__cta_define:nn{longequivto}{\int_set:Nn\l__cta_mark_int{2}\int_set:Nn\l__cta_long_int{1}}
+\__cta_define:nn{dashto}{\int_set:Nn\l__cta_body_int{1}}
+\__cta_define:nn{dottedto}{\int_set:Nn\l__cta_body_int{2}}
+\__cta_define:nn{curvedto}{\int_set:Nn\l__cta_curve_int{1}\int_set:Nn\l__cta_long_int{1}}
+\__cta_define:nn{adjoint}{\int_set:Nn\l__cta_adjoint_int{1}}
+\__cta_define:nn{longadjoint}{\int_set:Nn\l__cta_adjoint_int{1}\int_set:Nn\l__cta_long_int{1}}
+% Mathematical interpretations and manuscript compatibility aliases live in
+% notation.sty. This package supplies shapes without assigning active/inert.
+% Adjoint is a new name, so its optional two labels have no legacy ambiguity.
+\cs_set_eq:NN\adjoint\xadjoint\cs_set_eq:NN\longadjoint\xlongadjoint
+% Directed limits reuse the same geometry/cache. The operator's first baseline
+% remains the word baseline, so inline and display limits keep AMS spacing.
+\box_new:N\l__cta_operator_box
+\cs_new_protected:Npn\__cta_limit:nnn#1#2#3{
+  \group_begin:
+  \__cta_reset:\__cta_style:N#2
+  \int_set:Nn\l__cta_direction_int{#1}
+  \hbox_set:Nn\l__cta_operator_box{$\m@th#2\operator@font#3$}
+  \dim_set:Nn\l__cta_width_dim{\box_wd:N\l__cta_operator_box}
+  \dim_set:Nn\l__cta_quad_dim{.65\l__cta_quad_dim}
+  \dim_set:Nn\l__cta_rule_dim{.75\l__cta_rule_dim}
+  \dim_zero:N\l__cta_axis_dim
+  \__cta_cache:
+  \vtop{\offinterlineskip\box_use:N\l__cta_operator_box
+    \kern.08\l__cta_quad_dim
+    \hbox{\box_use:c{g__cta_cache_\int_use:N\l__cta_slot_int _box}}}
+  \group_end:}
+\cs_new_protected:Npn\__cta_limit_left:nn{\__cta_limit:nnn{1}}
+\cs_new_protected:Npn\__cta_limit_right:nn{\__cta_limit:nnn{0}}
+\cs_new_eq:NN\plainlim\lim
+\DeclareMathOperator*{\plaincolim}{colim}
+\RenewDocumentCommand\lim{}{\mathop{\mathpalette\__cta_limit_left:nn{lim}}\displaylimits}
+\NewDocumentCommand\colim{}{\mathop{\mathpalette\__cta_limit_right:nn{colim}}\displaylimits}
+\cs_new_eq:NN\Lim\lim\cs_new_eq:NN\Colim\colim
+\tl_gput_right:Nn\g__cta_bookmarks_tl{\def\lim{lim}\def\Lim{lim}\def\colim{colim}\def\Colim{colim}}
+\AddToHook{package/hyperref/after}{
+  \exp_args:NV\pdfstringdefDisableCommands\g__cta_bookmarks_tl}
+\ExplSyntaxOff
+\endinput

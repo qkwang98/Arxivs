@@ -1,0 +1,556 @@
+\documentclass[11pt]{amsart}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{longtable}
+\setlength{\LTcapwidth}{\textwidth}
+\makeatletter
+\def\LT@makecaption#1#2#3{%
+  \LT@mcol\LT@cols c{\hbox to\z@{\hss\parbox[t]\LTcapwidth{%
+    \reset@font
+    \sbox\@tempboxa{#1{\textsc{#2.} }#3}%
+    \ifdim\wd\@tempboxa>\hsize
+      #1{\textsc{#2.} }#3%
+    \else
+      \hbox to\hsize{\hfil\box\@tempboxa\hfil}%
+    \fi
+    \endgraf\vskip 0.6\baselineskip}%
+  \hss}}}
+\makeatother
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=green!50!black,
+  urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{remark}[theorem]{Remark}
+
+\lstdefinelanguage{Macaulay2}{
+  morekeywords={ideal, monomialIdeal, loadPackage, rationalPower, rationalSymbolicPower,
+    rationalSaturatedPower, isInRationalPower, isInRationalSymbolicPower,
+    rationalReesAlgebra, rationalPowerFiltration, rationalSymbolicPowerFiltration,
+    monomialReesValuations, monomialSymbolicReesValuations, newtonPolyhedron,
+    symbolicRegion, jumpingNumbers, symbolicJumpingNumbers,
+    integralClosure, vertices, facets, degrees, Strategy, intersect, ass},
+  sensitive=true,
+  morecomment=[l]{--},
+  morestring=[b]"
+}
+
+\lstset{
+  language=Macaulay2,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blue!70!black},
+  commentstyle=\color{gray!70!black}\itshape,
+  stringstyle=\color{red!60!black},
+  frame=single,
+  framerule=0.4pt,
+  rulecolor=\color{black!25},
+  backgroundcolor=\color{gray!5},
+  breaklines=true,
+  columns=fullflexible,
+  aboveskip=0.8\baselineskip,
+  belowskip=0.8\baselineskip
+}
+
+\DeclareMathOperator{\Ass}{Ass}
+\DeclareMathOperator{\Min}{Min}
+\DeclareMathOperator{\Frac}{Frac}
+\DeclareMathOperator{\grade}{grade}
+\DeclareMathOperator{\sat}{sat}
+\DeclareMathOperator{\RV}{RV}
+\DeclareMathOperator{\NP}{NP}
+\DeclareMathOperator{\conv}{conv}
+\DeclareMathOperator{\cone}{cone}
+\DeclareMathOperator{\supp}{supp}
+\DeclareMathOperator{\lcm}{lcm}
+
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\kk}{\Bbbk}
+\newcommand{\p}{\mathfrak{p}}
+\newcommand{\q}{\mathfrak{q}}
+\newcommand{\m}{\mathfrak{m}}
+\newcommand{\Mtwo}{\emph{Macaulay2}}
+\newcommand{\pkg}[1]{\texttt{#1}}
+
+\title[\pkg{RationalPowers} in Macaulay2]{A \Mtwo{} Package for Rational and Rational Symbolic Powers}
+
+\author{Dipendranath Mahato}
+\address{School of Mathematical and Statistical Sciences, The University of Texas Rio Grande Valley, Edinburg, TX 78539, USA}
+\email{dipendranath.mahato@utrgv.edu}
+\urladdr{https://dipendranathmahato.github.io/}
+
+\subjclass[2020]{13A15, 13B22, 13P99, 14Q99, 52B20}
+\keywords{rational power, rational symbolic power, integral closure, Rees algebra, Rees valuation, symbolic region, Macaulay2}
+
+\begin{document}
+
+\begin{abstract}
+We present the \Mtwo{} package \pkg{RationalPowers} (version~1.0) for computing \emph{rational powers} $\overline{I_u}$ (in the sense of Kirby--Mehran, Lejeune-Jalabert--Teissier, and Swanson--Huneke) and \emph{rational symbolic powers} $\overline{I_{(u)}}$ (introduced by Dey, H\`a, Mahato, and Mantero) of ideals in affine rings over a field, together with rational saturated powers $\sat_K(\overline{I_u})$, normalized rational Rees algebras, filtrations, jumping numbers, and polyhedral invariants. For monomial ideals in polynomial rings, the package implements exact Hilbert-basis algorithms over the Newton polyhedron $\NP(I)$ and the symbolic region $\Sigma(I)$. For arbitrary (non-monomial, possibly non-homogeneous) ideals in arbitrary affine rings---including non-normal domains, reducible rings, non-reduced rings, and rings over number fields, fraction fields, or polynomial towers---the package implements a characteristic-free Grauert--Remmert normalization algorithm combined with saturation and primary decomposition.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+Let $R$ be a commutative Noetherian ring and let $I \subseteq R$ be an ideal. For a non-negative rational number $u = p/e \in \QQ_{\ge 0}$ (with $p \in \ZZ_{\ge 0}$ and $e \in \ZZ_{>0}$), the $u$-th \emph{rational power} of $I$ (introduced by Kirby--Mehran \cite{KM71} and Lejeune-Jalabert--Teissier \cite{LJT08}, and systematically developed in Swanson--Huneke \cite[Definition~10.5.1]{SH06}) is defined by
+\[
+  \overline{I_{p/e}} \;=\; \bigl\{ r \in R \;\big|\; r^e \in \overline{I^p} \bigr\},
+\]
+where $\overline{I^p}$ denotes the integral closure of $I^p$ in $R$ (with $\overline{I_0} = R$). Each rational power $\overline{I_u}$ is an integrally closed ideal independent of the fractional representation of $u$, agrees with $\overline{I^n}$ when $u = n \in \ZZ_{>0}$, and defines a left-continuous filtration interpolating between integral closures of ordinary powers.
+
+To bridge rational powers and symbolic powers, Dey, H\`a, Mahato, and Mantero \cite{DHMM} introduced the $u$-th \emph{rational symbolic power} of $I$:
+\[
+  \overline{I_{(u)}} \;=\; \bigcap_{\p \in \Ass(I)} \bigl( \overline{I_u} R_\p \cap R \bigr),
+\]
+together with the $u$-th \emph{rational saturated power} of $I$ with respect to an ideal $K \subseteq R$,
+\[
+  \sat_K(\overline{I_u}) \;=\; \overline{I_u} : K^\infty.
+\]
+Following \cite[Remark~2.3 and Lemma~2.7]{DHMM}, when $u \in \ZZ_{>0}$ the subscript notation $\overline{I_{(u)}}$ distinguishes the $u$-th rational symbolic power from $\overline{I^{(u)}}$, the integral closure of the ordinary $u$-th symbolic power $I^{(u)}$. In general $\overline{I^{(u)}} \subseteq \overline{I_{(u)}}$, and the inclusion can be strict even for $u = 1$ (see \cite[Example~2.8]{DHMM}).
+
+Although \Mtwo{} \cite{M2} provides built-in tools for integral closures of integer powers via \pkg{IntegralClosure} \cite{IntegralClosure} and for integer symbolic powers via \pkg{SymbolicPowers}, no standard package computes rational powers of \emph{general} (non-monomial) ideals or rational symbolic powers (see \cite{DDLP+23} for prior computational algorithms for rational powers of monomial ideals). The package \pkg{RationalPowers} unifies both theories in a single implementation supporting:
+\begin{enumerate}[label=(\arabic*)]
+  \item fast polyhedral Hilbert-basis algorithms for $\overline{I_u}$ and $\overline{I_{(u)}}$ of monomial ideals via $\NP(I)$ and the symbolic region $\Sigma(I)$;
+  \item a characteristic-free Grauert--Remmert normalization algorithm for $\overline{I_u}$ and fixed-denominator filtrations $\{\overline{I_{m/e}}\}_{m \ge 1}$ in arbitrary affine rings (including over number fields, fraction fields, and polynomial towers);
+  \item computation of $\overline{I_{(u)}}$ for arbitrary ideals via saturation and primary decomposition (\cite[Theorem~3.4]{DHMM});
+  \item supporting invariants: Rees valuations $\RV(I)$ and $\RV_a(I)$, Newton polyhedra $\NP(I)$, symbolic regions $\Sigma(I)$, membership tests, and jumping numbers.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Availability.}
+The source code, documentation, and test suite for \pkg{RationalPowers} are publicly available at \url{https://github.com/dipendranathmahato/RationalPowers}.
+
+\medskip
+\noindent\textbf{Overview of the paper.}
+Section~\ref{sec:rp} develops the algorithms for computing rational powers $\overline{I_u}$: we prove the Hilbert-basis characterization for monomial ideals via homogenized Newton cones (Theorem~\ref{thm:monomial-hb}, Algorithm~\ref{alg:monomial-rp}) and establish the characteristic-free Grauert--Remmert normalization algorithm for general ideals in arbitrary affine rings and over extended coefficient fields (Theorem~\ref{thm:rees-ext}, Algorithm~\ref{alg:grauert-remmert}, and Remark~\ref{rem:general-rings}).
+Section~\ref{sec:rsp} presents the algorithms for rational symbolic powers $\overline{I_{(u)}}$ and rational saturated powers $\sat_K(\overline{I_u})$, covering both the general saturation/primary-decomposition method (Algorithm~\ref{alg:general-rsp}) and the polyhedral method over the symbolic region $\Sigma(I)$ for monomial ideals (Algorithm~\ref{alg:monomial-rsp}), together with an example illustrating the role of embedded primes in $\RV_a(I)$ (Remark~\ref{rem:embedded}).
+Section~\ref{sec:examples} summarizes the complete user interface of \pkg{RationalPowers} (Table~\ref{tab:functions}) and illustrates its capabilities through worked \Mtwo{} sessions on monomial ideals, squarefree ideals, almost-monomial primary ideals, singular quotient rings, and number fields.
+Finally, Section~\ref{sec:benchmarks} reports timing benchmarks comparing the polyhedral, Grauert--Remmert, and saturation strategies across representative examples (Table~\ref{tab:benchmarks}).
+
+\section{Algorithms for Rational Powers}\label{sec:rp}
+
+Let $R$ be an affine ring over a field $\kk$, let $I \subseteq R$ be an ideal, and let $u = p/e \in \QQ_{\ge 0}$ be written in lowest terms with $p \in \ZZ_{\ge 0}$ and $e \in \ZZ_{>0}$. The boundary cases $p = 0$ (returning $R$), $I = R$ (returning $R$), and $I = 0$ with $p > 0$ (returning $\sqrt{(0)}$) are handled directly.
+
+\subsection{Monomial Ideals via Homogenized Newton Cones}
+
+Suppose $R = \kk[x_1,\dots,x_n]$ and $I = (x^{\mathbf{a}_1},\dots,x^{\mathbf{a}_m})$ is a nonzero proper monomial ideal. Its Newton polyhedron is
+\[
+  \NP(I) \;=\; \conv(\mathbf{a}_1,\dots,\mathbf{a}_m) + \RR_{\ge 0}^n \;\subseteq\; \RR_{\ge 0}^n.
+\]
+By \cite[Proposition~1.4.6 and Section~10.5]{SH06}, $\overline{I_{p/e}}$ is a monomial ideal and $x^{\mathbf{u}} \in \overline{I_{p/e}}$ if and only if $\mathbf{u} \in \frac{p}{e}\NP(I) \cap \ZZ^n$.
+
+\begin{theorem}\label{thm:monomial-hb}
+Let $I = (x^{\mathbf{a}_1},\dots,x^{\mathbf{a}_m}) \subseteq \kk[x_1,\dots,x_n]$ be a nonzero monomial ideal and let $p,e \in \ZZ_{>0}$. Consider the rational polyhedral cone
+\[
+  K_{p,e}(I) \;=\; \cone\bigl((\mathbf{e}_1,0),\dots,(\mathbf{e}_n,0),(p\mathbf{a}_1,e),\dots,(p\mathbf{a}_m,e)\bigr) \;\subseteq\; \RR_{\ge 0}^{n+1},
+\]
+where $\mathbf{e}_1,\dots,\mathbf{e}_n$ are the standard basis vectors of $\RR^n$. Then the elements of the Hilbert basis of $K_{p,e}(I)$ whose last coordinate equals $1$ are in bijection with the minimal monomial generators of $\overline{I_{p/e}}$.
+\end{theorem}
+
+\begin{proof}
+A lattice point $(\mathbf{u}, 1) \in \ZZ_{\ge 0}^n \times \{1\}$ lies in $K_{p,e}(I)$ if and only if
+\[
+  (\mathbf{u},1) \;=\; \sum_{i=1}^n \mu_i (\mathbf{e}_i,0) + \sum_{k=1}^m \lambda_k (p\mathbf{a}_k, e)
+\]
+for some $\mu_i, \lambda_k \ge 0$. Comparing the last coordinate gives $\sum_{k=1}^m e\lambda_k = 1$, so setting $\theta_k = e\lambda_k \ge 0$ yields $\mathbf{u} = \sum_{i=1}^n \mu_i \mathbf{e}_i + \sum_{k=1}^m \theta_k \bigl(\tfrac{p}{e}\mathbf{a}_k\bigr) \in \tfrac{p}{e}\NP(I)$. Thus $(\mathbf{u},1) \in K_{p,e}(I) \cap \ZZ^{n+1}$ if and only if $x^{\mathbf{u}} \in \overline{I_{p/e}}$.
+
+Every lattice point in $K_{p,e}(I)$ with last coordinate $0$ lies in $\ZZ_{\ge 0}^n \times \{0\}$. Since the last coordinate is non-negative and additive on $K_{p,e}(I)$, a point $(\mathbf{u},1) \in K_{p,e}(I) \cap \ZZ^{n+1}$ is reducible in $K_{p,e}(I) \cap \ZZ^{n+1}$ if and only if $(\mathbf{u},1) = (\mathbf{u}',1) + (\mathbf{w},0)$ for some $(\mathbf{u}',1) \in K_{p,e}(I) \cap \ZZ^{n+1}$ and $\mathbf{w} \in \ZZ_{\ge 0}^n \setminus \{0\}$, i.e., if and only if $x^{\mathbf{u}'}$ properly divides $x^{\mathbf{u}}$. Hence the Hilbert basis elements at height $1$ are precisely the minimal monomial generators of $\overline{I_{p/e}}$.
+\end{proof}
+
+In \pkg{RationalPowers}, Theorem~\ref{thm:monomial-hb} is implemented in Algorithm~\ref{alg:monomial-rp} as the \pkg{"Polyhedral"} strategy via \pkg{coneFromVData} and \pkg{hilbertBasis} from \pkg{Polyhedra} \cite{Polyhedra}. Moreover, \pkg{monomialReesValuations} extracts the primitive Rees valuations $\{(v_j, v_j(I))\}_{j=1}^s$ directly from the bounded facets of $\NP(I)$, which yields:
+\begin{itemize}
+  \item \pkg{isInRationalPower}: $f \in \overline{I_{p/e}} \iff e \cdot v_j(\mathbf{u}) \ge p \cdot v_j(I)$ for every $j$ and every $\mathbf{u} \in \supp(f)$, avoiding any Hilbert-basis computation;
+  \item \pkg{jumpingNumbers}: since $r \mapsto \overline{I_r}$ is left-continuous and can jump only at multiples of $1/v_j(I)$, we assemble all candidates $q_1 < \dots < q_r$ of the form $k/v_j(I)$ in the requested interval together with a probe $q_{r+1} = q_r + \frac{1}{2L}$ (where $L = \lcm_j v_j(I)$) and retain those $q_i$ satisfying $\overline{I_{q_i}} \neq \overline{I_{q_{i+1}}}$.
+\end{itemize}
+
+\begin{algorithm}[ht]
+\caption{Polyhedral Rational Power of a Monomial Ideal (\pkg{Strategy => "Polyhedral"})}\label{alg:monomial-rp}
+\begin{algorithmic}[1]
+\Require Nonzero proper monomial ideal $I = (x^{\mathbf{a}_1},\dots,x^{\mathbf{a}_m}) \subseteq \kk[x_1,\dots,x_n]$; reduced exponent $u = p/e \in \QQ_{>0}$.
+\Ensure Minimal monomial generating set of $\overline{I_{p/e}}$.
+\State Form the ray matrix $M \in \ZZ^{(n+1)\times(n+m)}$ with columns $(\mathbf{e}_1,0),\dots,(\mathbf{e}_n,0),(p\mathbf{a}_1,e),\dots,(p\mathbf{a}_m,e)$.
+\State Construct $K_{p,e}(I) \gets \cone(M) \subseteq \RR_{\ge 0}^{n+1}$ and compute its Hilbert basis $\mathcal{H}$.
+\State $\mathcal{G} \gets \{ x^{\mathbf{h}} \mid (\mathbf{h}, 1) \in \mathcal{H} \}$.
+\State \Return $\langle \mathcal{G} \rangle$.
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{General Ideals via Grauert--Remmert Normalization}
+
+For a principal ideal $I = (f)$ in a polynomial ring $R = \kk[x_1,\dots,x_n]$, unique factorization $f = c \prod_i f_i^{m_i}$ immediately gives $\overline{(f)_{p/e}} = \bigl(\prod_i f_i^{\lceil m_i p / e \rceil}\bigr)$. For arbitrary ideals in a normal affine domain $R$, we compute the integral closure of a graded Rees-extension subalgebra of $R[T]$ whose $m$-th graded piece is precisely $\overline{I_{m/e}}$.
+
+\begin{theorem}\label{thm:rees-ext}
+Let $R$ be a normal affine domain, let $I = (f_0,\dots,f_r) \subseteq R$ be a nonzero ideal with $a = f_0 \neq 0$, and let $e \in \ZZ_{>0}$. Let $B \subseteq R[T]$ be any finitely generated $\ZZ_{\ge 0}$-graded $R$-subalgebra satisfying
+\[
+  R[IT^e, aT] \;\subseteq\; B \;\subseteq\; \overline{R[IT^e]}^{R[T]}.
+\]
+Choose $f \in R \setminus \{0\}$ with $\sqrt{fR} = \sqrt{aR}$ (e.g., the squarefree part of $a$ when $R$ is a UFD, or $f = a$ in general), and let $J = \sqrt{fB}$. Then:
+\begin{enumerate}[label=(\arabic*)]
+  \item The integral closure of $B$ in $\Frac(B) = \Frac(R[T])$ is
+  \[
+    \overline{B} \;=\; \overline{R[IT^e]}^{R[T]} \;=\; \bigoplus_{m \ge 0} \overline{I_{m/e}}\, T^m.
+  \]
+  \item The localization $B_f$ equals $R_f[T]$ and is normal. Consequently, by the Grauert--Remmert normality criterion, $B$ is normal (i.e., $B = \overline{B}$) if and only if
+  \[
+    \operatorname{Hom}_B(J, J) \;=\; \tfrac{1}{f}\bigl(fJ :_B J\bigr) \;=\; B.
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Since $a \in R \setminus \{0\}$ and $aT \in B$, we have $T = (aT)/a \in \Frac(B)$, so $\Frac(B) = \Frac(R[T])$. Because $R$ is normal, $R[T]$ is integrally closed in $\Frac(R[T])$, so $\overline{B} = \overline{R[IT^e]}^{R[T]} \subseteq R[T]$ is $\ZZ_{\ge 0}$-graded. For any $y \in R$ and $m \ge 0$:
+\begin{align*}
+  y T^m \in \overline{R[IT^e]}^{R[T]}
+  &\iff (y T^m)^e = y^e (T^e)^m \in \overline{R[IT^e]}^{R[T]} \cap R[T^e] = \overline{R[IT^e]}^{R[T^e]} \\
+  &\iff y^e \in \overline{I^m} \iff y \in \overline{I_{m/e}},
+\end{align*}
+where the penultimate equivalence uses $\overline{R[Iu]}^{R[u]} = \bigoplus_{m \ge 0} \overline{I^m} u^m$ \cite[Proposition~5.2.1]{SH06}.
+
+(2) Since $\sqrt{fR} = \sqrt{aR}$, inverting $f$ inverts $a$, so $T = (aT)/a \in B_f$ and thus $B_f = R_f[T]$, which is normal because $R$ is normal. Since $B$ is a reduced Noetherian ring and $f \in J = \sqrt{fB}$ is a nonzerodivisor with $B_f$ normal, the Grauert--Remmert criterion \cite[Section~3.6]{SH06} states that $B$ is normal if and only if $\operatorname{Hom}_B(J, J) = B$, and every element of $\operatorname{Hom}_B(J, J) = \frac{1}{f}(fJ :_B J)$ lies in $\overline{B} \subseteq R[T]$.
+\end{proof}
+
+In \pkg{RationalPowers}, \pkg{Strategy => "Rees"} implements Theorem~\ref{thm:rees-ext} via Algorithm~\ref{alg:grauert-remmert}, storing $B \subseteq R[T]$ by its homogeneous generators $\{(c_k, m_k)\}$ representing $c_k T^{m_k}$. When $R$ is a polynomial ring, the initial algebra is seeded with the prime-factor roots $\prod_i p_i^{\lceil m \cdot \nu_{p_i}(g)/e \rceil} T^m \in \overline{I_{m/e}} T^m$ for each generator $g$ of $I$ and $1 \le m \le e$. At each iteration, we present $B$ with its inclusion $B \hookrightarrow R[T]$, compute $J = \sqrt{fB}$ and $(fJ :_B J)$, split each element of $(fJ :_B J) \setminus fB$ into its $T$-homogeneous components $c T^m \in R[T]$, divide $c$ by $f$ in $R$, and adjoin any new generators $(c/f, m)$ while pruning redundant ones. Because $\overline{B}$ is a finite $B$-module, Algorithm~\ref{alg:grauert-remmert} terminates strictly at $\overline{B}$ in any characteristic, without relying on Jacobian ideals or graded ring presentations (handling non-homogeneous normalizations directly via $T$-exponents in $R[T]$). Once $\overline{B}$ is computed, the ideals $\overline{I_{p/e}}$ for $p = 1,\dots,m$ are read off directly from the pruned generators by dynamic programming, so \pkg{rationalPowerFiltration(I, e, m)} runs the normalization loop only \emph{once}.
+
+\begin{algorithm}[ht]
+\caption{Grauert--Remmert Normalization for General Rational Powers (\pkg{Strategy => "Rees"})}\label{alg:grauert-remmert}
+\begin{algorithmic}[1]
+\Require Nonzero proper ideal $I = (f_0,\dots,f_r)$ in a normal affine domain $R$; denominator $e \in \ZZ_{>0}$; target numerators $p_1,\dots,p_s \in \ZZ_{>0}$.
+\Ensure The rational powers $\overline{I_{p_1/e}},\dots,\overline{I_{p_s/e}}$ and the normalized algebra $\overline{B_e}$.
+\State Choose a lowest-degree nonzero generator $a \in \{f_0,\dots,f_r\}$.
+\If{$R$ is a polynomial ring}
+  \State $f \gets$ squarefree part of $a$; for each $g \in \{f_0,\dots,f_r\}$ and $1 \le m < e$, set $r_{g,m} \gets \prod_i p_i^{\lceil m \cdot \nu_{p_i}(g)/e\rceil}$.
+\Else
+  \State $f \gets a$; set $r_{g,m} \gets g$ for all $g \in \{f_0,\dots,f_r\}$ and $1 \le m < e$.
+\EndIf
+\State $\mathcal{G} \gets \textsc{Prune}\bigl(\{(r_{g,m}, m) : 1 \le m < e\} \cup \{(g, e)\}\bigr)$.
+\Loop
+  \State Present $B = R[\{c T^m : (c,m) \in \mathcal{G}\}]$ with its inclusion $\iota : B \hookrightarrow R[T]$.
+  \State $J \gets \sqrt{fB}$; compute generators $\mathcal{H}$ of $(fJ :_B J)$ not in $fB$.
+  \State $\mathcal{E} \gets \emptyset$.
+  \For{each $h \in \mathcal{H}$ and each $T$-homogeneous term $c T^m$ of $\iota(h) \in R[T]$}
+    \State Compute $q = c / f \in R$ and append $(q, m)$ to $\mathcal{E}$.
+  \EndFor
+  \State Remove from $\mathcal{E}$ all $(q,m)$ already belonging to the degree-$m$ piece of $B$.
+  \If{$\mathcal{E} = \emptyset$}
+    \State \textbf{break} \Comment{$B = \overline{B_e}$ by Theorem~\ref{thm:rees-ext}(2)}
+  \EndIf
+  \State $\mathcal{G} \gets \textsc{Prune}(\mathcal{G} \cup \mathcal{E})$.
+\EndLoop
+\State Set $P_0 \gets R$; for $m = 1,\dots,\max_i p_i$, set $P_m \gets \sum_{(c,d) \in \mathcal{G},\, d \le m} c \cdot P_{m-d}$.
+\State \Return $(P_{p_1},\dots,P_{p_s})$ and $B$.
+\end{algorithmic}
+\end{algorithm}
+
+\begin{remark}[Arbitrary affine rings and extended coefficient fields]\label{rem:general-rings}
+If $R$ is a non-normal affine domain with normalization $\iota : R \hookrightarrow \overline{R}$, then \cite[Proposition~1.6.1]{SH06} gives $\overline{I_{p/e}} = \iota^{-1}\bigl(\overline{(I\overline{R})_{p/e}}\bigr)$. For an arbitrary (possibly reducible or non-reduced) affine ring $R$, \cite[Proposition~1.1.5]{SH06} gives
+\[
+  \overline{I_{p/e}} \;=\; \bigcap_{\p \in \Min(R)} \pi_\p^{-1}\Bigl(\overline{\bigl(I(R/\p)\bigr)_{p/e}}\Bigr),
+\]
+where $\pi_\p : R \to R/\p$ is the canonical projection (contributing $\p$ whenever $I \subseteq \p$ and $p > 0$). Finally, for coefficient rings not directly supported by \pkg{integralClosure} or \pkg{minimalPrimes}, the package automatically reduces to a supported model: polynomial towers $k[a][x]$ are flattened, number fields $k(\alpha)[x]$ built with \pkg{toField} are modeled as $k[x,\alpha]/(\text{min.\ poly.})$, and fraction fields $\Frac(A)[x]$ are handled by clearing denominators in $A[x]$ (using the fact that rational powers commute with localization).
+\end{remark}
+
+\section{Algorithms for Rational Symbolic and Saturated Powers}\label{sec:rsp}
+
+\subsection{General Ideals via Saturation and Primary Decomposition}
+
+For arbitrary ideals in arbitrary affine rings, \pkg{rationalSymbolicPower} implements \cite[Theorem~3.4]{DHMM}. Given $J = \overline{I_u}$, let
+\[
+  K_u \;=\; \bigcap_{\substack{\p \in \Ass_R(J) \\ \grade(\p, R/I) \ge 1}} \p
+  \;=\; \bigcap_{\substack{\p \in \Ass_R(J) \\ \forall \q \in \Ass_R(I),\; \p \not\subseteq \q}} \p
+\]
+(with $K_u = R$ if the index set is empty). Then
+\[
+  \overline{I_{(u)}} \;=\; \sat_{K_u}(\overline{I_u}) \;=\; \overline{I_u} : K_u^\infty
+\]
+(\pkg{Strategy => "Saturation"}, the default for non-monomial ideals). Equivalently, if $J = \bigcap_i Q_i$ is an irredundant primary decomposition, then $\overline{I_{(u)}}$ is the intersection of all $Q_i$ whose radical $\sqrt{Q_i}$ is contained in some $\q \in \Ass_R(I)$ (\pkg{Strategy => "PrimaryDecomposition"}).
+
+For a fixed denominator $e$, the command \pkg{rationalSymbolicPowerFiltration(I, e, m)} computes $\{\overline{I_{1/e}},\dots,\overline{I_{m/e}}\}$ using a single normalization of $B_e$ and then saturates each graded piece with respect to $\Ass_R(I)$ via Algorithm~\ref{alg:general-rsp}.
+
+\begin{algorithm}[ht]
+\caption{Rational Symbolic Power of a General Ideal (\pkg{Strategy => "Saturation"})}\label{alg:general-rsp}
+\begin{algorithmic}[1]
+\Require Ideal $I$ in an affine ring $R$; rational exponent $u = p/e \in \QQ_{>0}$.
+\Ensure The rational symbolic power $\overline{I_{(u)}}$.
+\State Compute $J \gets \overline{I_u}$ (via Algorithm~\ref{alg:grauert-remmert} and Remark~\ref{rem:general-rings}).
+\State Compute $\mathcal{A} \gets \Ass_R(I)$ and $\mathcal{B} \gets \{ \p \in \Ass_R(J) \mid \p \not\subseteq \q \text{ for all } \q \in \mathcal{A} \}$.
+\If{$\mathcal{B} = \emptyset$}
+  \State \Return $J$.
+\EndIf
+\State Set $K_u \gets \bigcap_{\p \in \mathcal{B}} \p$ and \Return $J : K_u^\infty$.
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Monomial Ideals via the Symbolic Region \texorpdfstring{$\Sigma(I)$}{Sigma(I)}}
+
+Let $I \subseteq R = \kk[x_1,\dots,x_n]$ be a nonzero proper monomial ideal. Each Rees valuation $v \in \RV(I)$ is a monomial valuation $v(x^{\mathbf{a}}) = \langle \lambda, \mathbf{a}\rangle$ ($\lambda \in \ZZ_{\ge 0}^n \setminus \{0\}$ primitive) with center $c(v) = (x_i \mid \lambda_i > 0)$. Following \cite[Definition~4.4]{DHMM} (via \cite[Proposition~10.4.1]{SH06}), for each $\p \in \Ass(I)$ we have $\RV(I R_\p) = \RV_\p(I) = \{v \in \RV(I) \mid c(v) \subseteq \p\}$, and we set
+\[
+  \RV_a(I) \;=\; \bigcup_{\p \in \Ass(I)} \RV_\p(I) \;=\; \bigl\{ v \in \RV(I) \;\big|\; c(v) \subseteq \p \text{ for some } \p \in \Ass(I) \bigr\}.
+\]
+Defining the \emph{symbolic region} \cite[Section~4]{DHMM}
+\[
+  \Sigma(I) \;=\; \bigcap_{v \in \RV_a(I)} \bigl\{ \mathbf{a} \in \RR_{\ge 0}^n \;\big|\; v(x^{\mathbf{a}}) \ge v(I) \bigr\},
+\]
+we obtain the valuative and convex-geometric description (\cite[Proposition~4.5 and Theorem~4.6]{DHMM}):
+\[
+  \overline{I_{(u)}} \;=\; \bigl\langle \{ x^{\mathbf{a}} \mid \mathbf{a} \in u \cdot \Sigma(I) \cap \ZZ^n \} \bigr\rangle.
+\]
+As in Theorem~\ref{thm:monomial-hb}, the minimal generators of $\overline{I_{(p/e)}}$ are precisely the height-$1$ elements of the Hilbert basis of the H-representation cone
+\[
+  K^s_{p,e}(I) \;=\; \bigl\{ (\mathbf{a}, t) \in \RR_{\ge 0}^{n+1} \;\big|\; e \cdot v(x^{\mathbf{a}}) - p \cdot v(I)\, t \ge 0 \ \forall\, v \in \RV_a(I) \bigr\},
+\]
+which \pkg{Strategy => "Polyhedral"} computes via \pkg{coneFromHData} and \pkg{hilbertBasis} as summarized in Algorithm~\ref{alg:monomial-rsp}.
+
+\begin{algorithm}[ht]
+\caption{Polyhedral Rational Symbolic Power of a Monomial Ideal (\pkg{Strategy => "Polyhedral"})}\label{alg:monomial-rsp}
+\begin{algorithmic}[1]
+\Require Nonzero proper monomial ideal $I \subseteq \kk[x_1,\dots,x_n]$; reduced exponent $u = p/e \in \QQ_{>0}$.
+\Ensure Minimal monomial generating set of $\overline{I_{(p/e)}}$.
+\State Extract primitive Rees valuations $\RV(I) = \{(\lambda_j, c_j)\}$ from the bounded facets of $\NP(I)$.
+\State Compute $\mathcal{A} \gets \Ass(I)$ and filter $\RV_a(I) \gets \{(\lambda_j, c_j) \in \RV(I) \mid \exists\,\p \in \mathcal{A},\; c(\lambda_j) \subseteq \p\}$.
+\State Construct the H-cone $K^s_{p,e}(I) = \{(\mathbf{a}, t) \in \RR_{\ge 0}^{n+1} \mid e\langle \lambda_j, \mathbf{a}\rangle - p c_j t \ge 0 \ \forall\, (\lambda_j, c_j) \in \RV_a(I)\}$.
+\State Compute the Hilbert basis $\mathcal{H}$ of $K^s_{p,e}(I)$ and set $\mathcal{G} \gets \{x^{\mathbf{h}} \mid (\mathbf{h}, 1) \in \mathcal{H}\}$.
+\State \Return $\langle \mathcal{G} \rangle$.
+\end{algorithmic}
+\end{algorithm}
+
+\begin{remark}[Embedded primes and $\RV_a(I)$]\label{rem:embedded}
+When $\Ass(I) = \Min(I)$, every $v \in \RV(I)$ satisfies $I \subseteq c(v)$, so $c(v) \subseteq \p \in \Min(I)$ forces $c(v) = \p$. When $I$ has embedded primes, however, the inclusion $c(v) \subseteq \p$ in \cite[Definition~4.4]{DHMM} can be strict and cannot be replaced by equality. For instance, in $\QQ[x,y,z,w]$, take
+\[
+  I_{\mathrm{emb}} \;=\; (xy, yz, zx) \cap (x^4, y^4, z^4, w^4).
+\]
+Then $\Ass(I_{\mathrm{emb}}) = \{(x,y), (x,z), (y,z), (x,y,z,w)\}$, so $\overline{(I_{\mathrm{emb}})_{(u)}} = \overline{(I_{\mathrm{emb}})_u}$ for all $u \in \QQ_+$. The Rees valuation $v$ with weight $(1,1,1,0)$ and $v(I_{\mathrm{emb}}) = 2$ has center $(x,y,z) \notin \Ass(I_{\mathrm{emb}})$, yet $(x,y,z) \subsetneq (x,y,z,w) \in \Ass(I_{\mathrm{emb}})$. At $u = 2$, the monomial $xyz w^{10}$ satisfies $v'(xyz w^{10}) \ge 2 v'(I_{\mathrm{emb}})$ for all $v' \in \RV(I_{\mathrm{emb}})$ with $c(v') \in \Ass(I_{\mathrm{emb}})$, whereas $v(xyz w^{10}) = 3 < 4$, so $xyz w^{10} \notin \overline{(I_{\mathrm{emb}})_{(2)}} = \overline{(I_{\mathrm{emb}})_2}$.
+\end{remark}
+
+\section{Package Reference and Examples}\label{sec:examples}
+
+Table~\ref{tab:functions} lists all 14 exported functions of \pkg{RationalPowers}. Every function accepting a rational exponent $u \in \QQ_{\ge 0}$ also accepts a non-negative integer $n \in \ZZ_{\ge 0}$ or a separate numerator/denominator pair $(p, e) \in \ZZ_{\ge 0} \times \ZZ_{>0}$, and \pkg{rationalPower}, \pkg{rationalSymbolicPower}, and \pkg{rationalSaturatedPower} preserve the \pkg{MonomialIdeal} type when given monomial-ideal inputs.
+
+\begin{table}[ht]
+\centering
+\caption{Exported functions in \pkg{RationalPowers} (version 1.0).}\label{tab:functions}
+\small
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.55\textwidth}@{}}
+\toprule
+Function & Description \\
+\midrule
+\pkg{rationalPower(I, u)} & Rational power $\overline{I_u}$ (\pkg{"Polyhedral"} or \pkg{"Rees"}) \\
+\pkg{rationalSymbolicPower(I, u)} & Rational symbolic power $\overline{I_{(u)}}$ (\pkg{"Polyhedral"}, \pkg{"Saturation"}, or \pkg{"PrimaryDecomposition"}) \\
+\pkg{rationalSaturatedPower(I, K, u)} & Rational saturated power $\sat_K(\overline{I_u}) = \overline{I_u} : K^\infty$ \\
+\pkg{isInRationalPower(f, I, u)} & Membership test $f \in \overline{I_u}$ \\
+\pkg{isInRationalSymbolicPower(f, I, u)} & Membership test $f \in \overline{I_{(u)}}$ \\
+\pkg{rationalReesAlgebra(I, e)} & Normalized rational Rees algebra $\overline{B_e} = \bigoplus_{m\ge 0} \overline{I_{m/e}} T^m$ \\
+\pkg{rationalPowerFiltration} & Fixed-denominator or monomial jumping filtration of $\overline{I_u}$ \\
+\pkg{rationalSymbolicPowerFiltration} & Fixed-denominator or monomial jumping filtration of $\overline{I_{(u)}}$ \\
+\pkg{monomialReesValuations(I)} & Rees valuations $\RV(I)$ of a monomial ideal \\
+\pkg{monomialSymbolicReesValuations(I)} & Symbolic Rees valuations $\RV_a(I)$ of a monomial ideal \\
+\pkg{newtonPolyhedron(I)} & Newton polyhedron $\NP(I)$ as a \pkg{Polyhedron} \\
+\pkg{symbolicRegion(I)} & Symbolic region $\Sigma(I)$ as a \pkg{Polyhedron} \\
+\pkg{jumpingNumbers(I, a, b)} & Jumping exponents of $r \mapsto \overline{I_r}$ \\
+\pkg{symbolicJumpingNumbers(I, a, b)} & Jumping exponents of $r \mapsto \overline{I_{(r)}}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{example}[Monomial ideal, Rees valuations, and jumping numbers]
+For $I = (x^2, y^3) \subseteq \QQ[x,y]$, the single Rees valuation is $v = (3,2)$ with $v(I) = 6$, yielding five jumping numbers in $(0,1]$:
+\begin{lstlisting}
+i1 : loadPackage "RationalPowers";
+i2 : R = QQ[x,y]; I = ideal(x^2, y^3);
+i3 : rationalPower(I, 1/2)
+o3 = ideal (x, y^2)
+i4 : rationalPower(I, 5/6)
+o4 = ideal (x*y, x^2, y^3)
+i5 : monomialReesValuations I
+o5 = {({3, 2}, 6)}
+i6 : jumpingNumbers(I, 1)
+o6 = {1/3, 1/2, 2/3, 5/6, 1}
+i7 : isInRationalPower(y, I, 1/3), isInRationalPower(y, I, 1/2)
+o7 = (true, false)
+\end{lstlisting}
+\end{example}
+
+\begin{example}[Symbolic region and Theorem~2.12 of \cite{DHMM}]
+For the squarefree monomial ideal $I = (xy, yz, zx) \subseteq \QQ[x,y,z]$ (\cite[Example~2.5]{DHMM}), $\overline{I_2} \subsetneq \overline{I_{(2)}} = \overline{I_{(3/2)}} = I^{(2)}$, the symbolic region $\Sigma(I)$ recovers the fractional vertex $(\frac{1}{2}, \frac{1}{2}, \frac{1}{2})$ of \cite{CEHH17}, and the symbolic jumping numbers are integers by \cite[Theorem~2.12]{DHMM}:
+\begin{lstlisting}
+i8 : R3 = QQ[x,y,z]; I = ideal(x*y, y*z, z*x);
+i9 : rationalPower(I, 2)
+o9 = ideal (y^2*z^2, x*y*z^2, x^2*z^2, x*y^2*z, x^2*y*z, x^2*y^2)
+i10 : rationalSymbolicPower(I, 2)
+o10 = ideal (x*y*z, y^2*z^2, x^2*z^2, x^2*y^2)
+i11 : rationalSymbolicPower(I, 3/2) == rationalSymbolicPower(I, 2)
+o11 = true
+i12 : jumpingNumbers(I, 2), symbolicJumpingNumbers(I, 2)
+o12 = ({1, 3/2, 2}, {1, 2})
+i13 : vertices newtonPolyhedron I, vertices symbolicRegion I
+o13 = (| 1 1 0 |, | 1 1 0 1/2 |)
+       | 1 0 1 |  | 1 0 1 1/2 |
+       | 0 1 1 |  | 0 1 1 1/2 |
+i14 : isInRationalPower(x*y*z, I, 2), isInRationalSymbolicPower(x*y*z, I, 2)
+o14 = (false, true)
+\end{lstlisting}
+\end{example}
+
+\begin{example}[Strict containment $\overline{I^{(1)}} \subsetneq \overline{I_{(1)}}$ (\cite{DHMM,LLYZ24})]
+For the $(x,y)$-primary almost-monomial ideal $I[0] = (x^3, y^3, x^2y, x^2z - xy^2) \subseteq \QQ[x,y,z]$ (\cite[Example~2.8]{DHMM}), the integral closure of $I[0]$ acquires an embedded prime $(x,y,z)$, so saturating yields a strictly larger rational symbolic power at both $u = 1$ and $u = 1/2$:
+\begin{lstlisting}
+i15 : I0 = ideal(x^3, y^3, x^2*y, x^2*z - x*y^2);
+i16 : integralClosure I0
+o16 = ideal (x^2*z, y^3, x*y^2, x^2*y, x^3)
+i17 : rationalSymbolicPower(I0, 1)
+o17 = ideal (x^2, y^3, x*y^2)
+i18 : rationalPower(I0, 1/2), rationalSymbolicPower(I0, 1/2)
+o18 = (ideal (x*z, y^2, x*y, x^2), ideal (x, y^2))
+\end{lstlisting}
+\end{example}
+
+\begin{example}[Singular quotient rings, repeated factors, and extended coefficient fields]
+The Grauert--Remmert engine handles normal non-UFD domains (such as the quadratic cone), non-normal and non-homogeneous domains (such as the cuspidal and nodal cubics), repeated common factors, and number or fraction fields:
+\begin{lstlisting}
+i19 : S1 = QQ[x,y,z] / ideal(x*y - z^2);
+i20 : rationalPower(ideal(x), 1/2), rationalSymbolicPower(ideal(x), 1/2)
+o20 = (ideal (z, x), ideal (z, x))
+i21 : C = QQ[x,y] / ideal(y^2 - x^2*(x + 1));
+i22 : rationalPower(ideal(x_C), 1/2)
+o22 = ideal (y, x)
+i23 : K = toField(QQ[i]/(i^2 + 1)); SK = K[x,y];
+i24 : rationalPower(ideal(x^2 + i*y^3, x*y), 1/2)
+o24 = ideal (x, y^2)
+\end{lstlisting}
+\end{example}
+
+\section{Benchmarks}\label{sec:benchmarks}
+
+Table~\ref{tab:benchmarks} reports wall-clock timings measured in \Mtwo{} 1.22 (Ubuntu 22.04 WSL2, x86\_64). On monomial ideals, the homogenized-cone Hilbert basis method (\pkg{"Polyhedral"}) outperforms general Grauert--Remmert normalization by an order of magnitude (e.g., $0.008\text{ s}$ vs.\ $0.101\text{ s}$ for $\overline{(x^2,y^3)_{5/6}}$). For non-monomial ideals, \pkg{rationalPowerFiltration} amortizes normalization across all numerators (computing $\overline{(x^2-y^3, xy)_{m/2}}$ for $m=1,2,3$ in $0.319\text{ s}$, compared to $0.309\text{ s}$ for $m=1$ alone).
+
+{\small\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{@{}llrr@{}}
+\caption{Timings for representative computations in \pkg{RationalPowers} (\Mtwo{} 1.22).}\label{tab:benchmarks} \\
+\toprule
+Computation & Strategy & \#\,Gens & Time (s) \\
+\midrule
+\endfirsthead
+\caption[]{Timings for representative computations in \pkg{RationalPowers} (continued).} \\
+\toprule
+Computation & Strategy & \#\,Gens & Time (s) \\
+\midrule
+\endhead
+\midrule
+\multicolumn{4}{r}{\footnotesize\itshape Continued on next page} \\
+\endfoot
+\bottomrule
+\endlastfoot
+$\overline{(x^2, y^3)_{5/6}}$ in $\QQ[x,y]$ & \pkg{"Polyhedral"} & 3 & 0.008 \\
+$\overline{(x^2, y^3)_{5/6}}$ in $\QQ[x,y]$ & \pkg{"Rees"} & 3 & 0.101 \\
+$\overline{(x^4, xy^2, y^5, z^3)_{2/3}}$ in $\QQ[x,y,z]$ & \pkg{"Polyhedral"} & 8 & 0.011 \\
+$\overline{(x^4, xy^2, y^5, z^3)_{(2/3)}}$ in $\QQ[x,y,z]$ & \pkg{"Polyhedral"} & 8 & 0.017 \\
+$\overline{(xy, yz, zx)_{(2)}}$ in $\QQ[x,y,z]$ & \pkg{"Polyhedral"} & 4 & 0.017 \\
+$\overline{(xy, yz, zx)_{(2)}}$ in $\QQ[x,y,z]$ & \pkg{"Saturation"} & 4 & 0.018 \\
+$\overline{(I_{\mathrm{emb}})_{(2)}}$ (Remark~\ref{rem:embedded}) in $\QQ[x,y,z,w]$ & \pkg{"Polyhedral"} & 203 & 0.065 \\
+$\overline{(I_{\mathrm{emb}})_{(2)}}$ (Remark~\ref{rem:embedded}) in $\QQ[x,y,z,w]$ & \pkg{"Saturation"} & 203 & 0.063 \\
+$\overline{((x+y)^3, (x+y)^2 y)_{1/3}}$ in $\QQ[x,y]$ & \pkg{"Rees"} & 1 & 0.159 \\
+$\overline{(x^2 - y^3, xy)_{1/2}}$ in $\QQ[x,y]$ & \pkg{"Rees"} & 2 & 0.309 \\
+Filtration $\overline{(x^2 - y^3, xy)_{m/2}}$ ($m=1,2,3$) & \pkg{"Rees"} (single norm.) & 4 & 0.319 \\
+$\overline{I[0]_{(1)}}$ (Example~2.8 of \cite{DHMM}) & \pkg{"Saturation"} & 3 & 0.132 \\
+$\overline{I[0]_{(1/2)}}$ (Example~2.8 of \cite{DHMM}) & \pkg{"Saturation"} & 2 & 0.652 \\
+$\overline{(x)_{1/2}}$ in $\QQ[x,y,z]/(xy - z^2)$ & \pkg{"Rees"} & 2 & 0.062 \\
+$\overline{(x)_{(1/2)}}$ in $\QQ[x,y,z]/(xy - z^2)$ & \pkg{"Saturation"} & 2 & 0.072 \\
+$\overline{(x)_{3/2}}$ in $\QQ[x,y]/(y^2 - x^3)$ & \pkg{"Rees"} & 2 & 0.103 \\
+$\overline{(x)_{1/2}}$ in $\QQ[x,y]/(y^2 - x^2(x+1))$ & \pkg{"Rees"} & 2 & 0.084 \\
+$\overline{(x^2 + i y^3, xy)_{1/2}}$ in $\QQ(i)[x,y]$ & \pkg{"Rees"} & 2 & 0.447 \\
+\end{longtable}
+}
+
+\section*{Acknowledgments}
+
+The author thanks S.~Dey, T.~H.~H\`a, and P.~Mantero, co-authors of \cite{DHMM}, for their collaboration on rational symbolic powers, which underlies the \texttt{rationalSymbolicPower} function in this package.
+
+The author acknowledges the use of Claude Opus 5.6 (Anthropic), which helped identify errors in an earlier version of the package and proposed modifications to substantial parts of the code. The author reviewed and extended this code and takes full responsibility for the package.
+
+\begin{thebibliography}{99}
+
+\bibitem{Polyhedra}
+R.~Birkner,
+\emph{Polyhedra: a \Mtwo{} package for computations with convex polyhedra},
+J.\ Softw.\ Algebra Geom.\ \textbf{1} (2009), 11--15.
+
+\bibitem{BDHM}
+S.~Bisui, S.~Das, T.~H.~H\`a, and J.~Monta\~no,
+\emph{Rational powers, invariant ideals, and the summation formula},
+Trans.\ Amer.\ Math.\ Soc., to appear.
+
+\bibitem{CEHH17}
+S.~M.~Cooper, R.~J.~D.~Embree, H.~T.~H\`a, and A.~H.~Hoefel,
+\emph{Symbolic powers of monomial ideals},
+Proc.\ Edinb.\ Math.\ Soc.\ (2) \textbf{60} (2017), no.~1, 39--55.
+
+\bibitem{DHMM}
+S.~Dey, T.~H.~H\`a, D.~Mahato, and P.~Mantero,
+\emph{Rational symbolic powers of ideals},
+Israel J.\ Math., to appear.
+
+\bibitem{DDLP+23}
+P.~Dongre, B.~Drabkin, J.~Lim, E.~Partida, E.~Roy, D.~Ruff, A.~Seceleanu, and T.~Tang,
+\emph{Computing rational powers of monomial ideals},
+J.\ Symbolic Comput.\ \textbf{116} (2023), 39--57.
+
+\bibitem{IntegralClosure}
+D.~Eisenbud, M.~Stillman, and A.~Taylor,
+\emph{IntegralClosure: a \Mtwo{} package for computing integral closures of affine domains and ideals},
+available with \Mtwo{}.
+
+\bibitem{M2}
+D.~R.~Grayson and M.~E.~Stillman,
+\emph{Macaulay2, a software system for research in algebraic geometry},
+available at \url{https://macaulay2.com/}.
+
+\bibitem{KM71}
+D.~Kirby and H.~A.~Mehran,
+\emph{Fractional powers of a submodule of an algebra},
+Mathematika \textbf{18} (1971), 8--13.
+
+\bibitem{LJT08}
+M.~Lejeune-Jalabert and B.~Teissier,
+\emph{Cl\^oture int\'egrale des id\'eaux et \'equisingularit\'e},
+Ann.\ Fac.\ Sci.\ Toulouse Math.\ (6) \textbf{17} (2008), no.~4, 781--859,
+with an appendix by Jean-Jacques Risler.
+
+\bibitem{Lew23}
+J.~Lewis,
+\emph{Limit behavior of the rational powers of monomial ideals},
+J.\ Algebra Appl.\ \textbf{22} (2023), no.~3, Paper No.~2350069, 17~pp.
+
+\bibitem{LLYZ24}
+N.~Li, Z.~Li, Z.-H.~Yang, and L.~Zhi,
+\emph{The integral closure of a primary ideal is not always primary},
+J.\ Symbolic Comput.\ \textbf{125} (2024), Paper No.~102315, 6~pp.
+
+\bibitem{SH06}
+I.~Swanson and C.~Huneke,
+\emph{Integral Closure of Ideals, Rings, and Modules},
+London Mathematical Society Lecture Note Series, vol.~336,
+Cambridge University Press, Cambridge, 2006.
+
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,104 @@
+\NeedsTeXFormat{LaTeX2e}[2020-10-01]
+\ProvidesPackage{fast-boxes}[2026/12/29 Fast drawing of the framed statements]
+% The options of tcolorbox are set once, and each frame is one raw PDF stroke.
+% tcolorbox still measures the boxes and breaks them across pages. Unbreakable
+% and nested boxes use tcolorbox unchanged.
+\newif\ifMFast \MFasttrue
+\AddToHook{begindocument/end}{\tcbset{manuscript common}}
+\ExplSyntaxOn
+\cs_new:Npn \mfast@bp #1 { \dim_to_decimal_in_bp:n {#1} }
+\ExplSyntaxOff
+\def\mfast@rule@statement{%
+  \pdfliteral{q 0 G 0.3985 w \mfast@bp{10.2pt} \mfast@bp{\tcb@height
+      \ifx\tcb@split@state\mfast@unbroken-\ManuscriptSavedHeadingDrop\else
+      \ifx\tcb@split@state\mfast@first-\ManuscriptSavedHeadingDrop\fi\fi}
+    m \mfast@bp{10.2pt} 0 l S Q}}
+\def\mfast@rule@definition{%
+  \pdfliteral{q 0.5 G 1.49442 w 0 \mfast@bp{\tcb@height} m 0 0 l S Q}}
+\def\mfast@unbroken{unbroken}\def\mfast@first{first}
+\def\mfast@box{%
+  \setbox\z@\hbox{\raise\dimexpr\kvtcb@bbbottom\relax\hbox{%
+    \mfast@rule
+    \kern\kvtcb@leftupper
+    \raise\dimexpr\tcb@height-\tcb@break@topsep-\ht\tcb@upperbox\relax\box\tcb@upperbox}}%
+  \wd\z@\tcb@width
+  \ht\z@\dimexpr\tcb@height+\kvtcb@bbtop+\kvtcb@bbbottom\relax
+  \dp\z@\z@
+  \leavevmode\box\z@}
+\def\mfast@sdraw@U{%
+  \begingroup
+  \tcbdimto\tcb@natheight{\tcb@h@padtitle+\kvtcb@top@rule+\kvtcb@bottom@rule+\kvtcb@boxsep*2+\kvtcb@top+\kvtcb@bottom+\tcb@h@upper+\csname tcb@h@breaksep@\tcb@split@state\endcsname}%
+  \let\tcb@height\tcb@natheight
+  \csname tcb@before@\tcb@split@state\endcsname
+  \mfast@box
+  \csname tcb@after@\tcb@split@state\endcsname
+  \endgroup}
+\def\mfast@standalone{%
+  \edef\tcb@split@state{unbroken}%
+  \let\kvtcb@top@rule=\kvtcb@top@rule@stand
+  \let\kvtcb@bottom@rule=\kvtcb@bottom@rule@stand
+  \let\kvtcb@bbtop=\kvtcb@bbtop@stand
+  \let\kvtcb@bbbottom=\kvtcb@bbbottom@stand
+  \let\tcb@break@topsep=\tcb@zpt
+  \let\tcb@break@bottomsep=\tcb@zpt
+  \tcb@set@normal@unbroken@beforeafter
+  \setcounter{tcbbreakpart}{1}%
+  \tcbdimto\tcb@natheight{\tcb@h@padtitle+\kvtcb@top@rule+\kvtcb@bottom@rule+\kvtcb@boxsep*2+\kvtcb@top+\kvtcb@bottom+\tcb@h@upper}%
+  \let\tcb@height\tcb@natheight
+  \tcb@before@unbroken
+  \mfast@box
+  \tcb@after@unbroken}
+\let\mfast@orig@sdraw\tcb@sdraw@U
+\let\mfast@orig@standalone\tcb@drawcolorbox@standalone
+\newenvironment{mfastbox}[2]{%
+  \tcb@count@boxes
+  \global\advance\c@tcblayer 1\relax
+  \expandafter\setbox\csname tcb@footnote@i\endcsname\box\@mpfootins
+  \csedef{tcb@footnote@cnt@i}{\the\c@mpfootnote}%
+  \let\tcb@space\tcb@zpt
+  \let\tcb@outer@textheight\tcbtextheight
+  \let\tcbtextheight\tcb@zpt
+  \let\tcbtextwidth\tcb@zpt
+  \def\kvtcb@savedelimiter{#2}%
+  \tcb@wrap@environmenttrue
+  \csname mfast@options@#1\endcsname
+  \expandafter\let\expandafter\mfast@rule\csname mfast@rule@#1\endcsname
+  \def\tcb@end@tcolorboxenvironment{\end{mfastbox}}%
+  \tcb@afteroptions@hook
+  \let\tcb@drawcolorbox@standalone\mfast@standalone
+  \let\tcb@sdraw@U\mfast@sdraw@U
+  \tcb@init@breakable
+  \let\iftcb@minipage\if@minipage
+  \let\iftcb@nobreak\if@nobreak
+  \let\tcblower\tcb@error@nolower
+  \tcb@height@adjust
+  \tcb@hasLowerfalse
+  \tcb@@capture@minipage
+}{\endtcolorbox}
+\def\mfast@options@statement{%
+  \def\kvtcb@breakminlines{4}%
+  \let\kvtcb@lefttitle\ManuscriptStatementInset
+  \let\kvtcb@leftupper\ManuscriptStatementInset
+  \let\kvtcb@leftlower\ManuscriptStatementInset
+  \ManuscriptStatementBodytrue\global\advance\ManuscriptStatementSerial by1
+  \edef\ManuscriptStatementID{\the\ManuscriptStatementSerial}}
+\def\mfast@options@definition{%
+  \def\kvtcb@lefttitle{6.5pt}\def\kvtcb@leftupper{6.5pt}\def\kvtcb@leftlower{6.5pt}%
+  \def\kvtcb@righttitle{10pt}\def\kvtcb@rightupper{10pt}\def\kvtcb@rightlower{10pt}%
+  \ManuscriptStatementBodyfalse}
+% #1 kind, #2 environment, #3 options for tcolorbox
+\newcommand{\MFastEnvironment}[3]{%
+  \AddToHook{env/#2/before}{%
+    \let\mfast@next\@secondoftwo
+    \ifMFast\ifnum\c@tcblayer=\z@\ifinner\else\let\mfast@next\@firstoftwo\fi\fi\fi
+    \mfast@next
+      {\begin{mfastbox}{#1}{#2}}%
+      {\ifnum\c@tcblayer>\z@
+         \let\tcb@sdraw@U\mfast@orig@sdraw
+         \let\tcb@drawcolorbox@standalone\mfast@orig@standalone
+       \fi
+       \begin{tcolorbox}[{savedelimiter={#2},#3,wrap@environment,%
+         code={\def\tcb@end@tcolorboxenvironment{\end{tcolorbox}}}}]}%
+  }%
+  \AddToHook{env/#2/after}{\tcb@end@tcolorboxenvironment}}
+\endinput
