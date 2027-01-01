@@ -1,0 +1,228 @@
+\section{The full-path circuit}
+\label{sec:full-path-app}
+
+The full-path circuit stores a tableau $P$ by keeping a separate wire for each diagram $P_j$.
+This makes the action of an adjacent transposition $s_j=(j,j+1)$ local.
+It changes only $P_j$, and its coefficients are determined by $P_{j-1},P_j,P_{j+1}$.
+Indeed, in Young's orthogonal basis we have~\cite[Section~2.4]{BruinsmaGrinkoOzols2026}
+\begin{equation}
+  \Rrep_\lambda(s_j)\ket P
+    =\frac{1}{\Delta_j}\ket P+\sqrt{1-\frac{1}{\Delta_j^{2}}}\;\ket{P'},
+    \qquad \Delta_j=\cont(P_{j+1}\setminus P_j)-\cont(P_j\setminus P_{j-1}).
+  \label{eq:young}
+\end{equation}
+Here the content $\cont(\square)$ of a cell is its column index minus its row index, and $P'$ is obtained from $P$ by exchanging the entries $j$ and $j+1$.
+If $P'$ is not standard, then $\Delta_j=\pm1$ and the second term vanishes.
+Otherwise the two possible intermediate diagrams span a plane on which $s_j$ acts by a reflection, implemented by a rotation and a sign flip.
+
+This already gives the gate $\Eop_\lambda$ of~\eqref{eq:E-def} as a sequence of controlled transpositions.
+The induced transform~\eqref{eq:uind-matrix} must also absorb the letter $i$ into the output path.
+We derive a recursion with one small orthogonal block per level (\cref{sec:induction}) and arrange the wires so that each block acts on neighboring diagrams (\cref{sec:full-path}).
+We then prove the full-path bounds of \cref{tab:resources} (\cref{sec:cg-cost}).
+
+\subsection{The induced transform level by level}
+\label{sec:induction}
+
+We call the diagrams of size $m$ \emph{level}~$m$.
+The recursion starts with $\Uind{1}^{\varnothing}$, which maps the empty path and letter $1$ to the one-cell path.
+At each subsequent level we use the local blocks of the embedding operation of Bruinsma, Grinko and Ozols~\cite[Definition~5.16 and Theorem~5.17]{BruinsmaGrinkoOzols2026}.
+We derive their entries here since both the full-path circuit and the compressed circuit of \cref{sec:compressed} use them.
+
+Fix $m\ge2$ and $\alpha\vdash m-1$.
+We write an input basis vector of $\Uind{m}^\alpha$ as $\ket{T\to\alpha,i}$, where the prefix $T$ ends at some $\kappa\vdash m-2$, and an output basis vector as $\ket{S\to\mu}$, where the prefix $S$ ends at some $\beta\vdash m-1$.
+Thus $\kappa\to\alpha$ and $\beta\to\mu$.
+We need only consider $\mu$ with $\alpha\to\mu$, since the other summands are absent from~\eqref{eq:uind-matrix}.
+
+Suppose first that $i=m$.
+Then $t_m^{(m)}=e$, and~\eqref{eq:uind-matrix} keeps the input path and appends each diagram $\mu$ with $\alpha\to\mu$, with amplitude
+\begin{equation}
+ A_{m;\alpha,\alpha}[\mu,\star]=\sqrt{\frac{d_\mu}{m\,d_\alpha}} .
+ \label{eq:star}
+\end{equation}
+The symbol $\star$ marks this case in what follows.
+
+Now let $i<m$ and factor $t_i^{(m)}=t_i^{(m-1)}s_{m-1}$.
+By~\eqref{eq:young}, $\Rrep_\mu(s_{m-1})$ changes only the diagram of size $m-1$, from $\alpha$ to some $\beta$ with $\kappa\to\beta\to\mu$.
+By~\eqref{eq:prefix-action}, the remaining factor acts on the prefix $T\to\beta$ as $\Rrep_\beta(t_i^{(m-1)})$.
+This is the action in the $V_\beta$ component of $\Uind{m-1}^\kappa\ket{T,i}$, whose prefactor in~\eqref{eq:uind-matrix} is $\sqrt{d_\beta/((m-1)d_\kappa)}$.
+Taking the ratio of the prefactors at the two levels gives, for $i<m$ and $\kappa\to\beta$,
+\begin{align}
+ \bra{S\to\mu} \Uind{m}^\alpha\ket{T\to\alpha,i}
+   &=A_{m;\alpha,\beta}[\mu,\kappa]\;\bra{S}\Uind{m-1}^\kappa\ket{T,i},
+ \label{eq:factor}\\
+ A_{m;\alpha,\beta}[\mu,\kappa]
+   &=\sqrt{\frac{(m-1)\,d_\kappa d_\mu}{m\,d_\alpha d_\beta}}\;
+     \bra{T\to\beta\to\mu}\Rrep_\mu(s_{m-1})\ket{T\to\alpha\to\mu}.
+ \label{eq:A}
+\end{align}
+By~\eqref{eq:young}, the matrix entry in~\eqref{eq:A} depends only on the four diagrams $\kappa,\alpha,\beta,\mu$ and not on $T$.
+
+Equations~\eqref{eq:star} and~\eqref{eq:factor} give a two-step implementation of $\Uind{m}^\alpha$.
+For $i<m$ we first apply $\Uind{m-1}^\kappa$ to $\ket{T,i}$, retaining $\kappa$ alongside the resulting prefix $S$.
+For $i=m$ we take $S=T\to\alpha$ and retain $\star$ instead.
+In the second step we keep $S$ fixed and apply $A_{m;\alpha,\beta}$ to the retained label, obtaining the final diagram $\mu$.
+The columns of this block are the common predecessors of $\alpha,\beta$, together with $\star$ if $\alpha=\beta$, and its rows are their common successors.
+The first step is a direct sum of unitaries by \cref{lem:induced-unitary}.
+Since the composition is also unitary, the second step is unitary on each summand indexed by $S$.
+Thus every block is real orthogonal.
+
+If $\alpha\ne\beta$, the only possible column is $\alpha\cap\beta$ and the only possible row is $\alpha\cup\beta$, so a nonempty block is a single entry.
+This entry is $+1$ by orthogonality and positivity of the off-diagonal coefficient in~\eqref{eq:young}.
+We call this change of path through a different diagram of size $m-1$ a \emph{detour}.
+
+If $\alpha=\beta$, we call the block a \emph{return}.
+Its columns are $\star$ and the diagrams $\kappa$ obtained by removing a cell of $\alpha$, its rows are the diagrams $\mu$ obtained by adding a cell to $\alpha$, and the diagonal coefficient in~\eqref{eq:young} gives
+\begin{equation}
+ A_{m;\alpha,\alpha}[\mu,\kappa]
+  = \frac{1}{\cont(\mu\setminus\alpha)-\cont(\alpha\setminus\kappa)}
+     \sqrt{\frac{(m-1)\,d_\kappa d_\mu}{m\,d_\alpha^2}} .
+ \label{eq:return}
+\end{equation}
+For example, at $m=2$ we have $\alpha=\beta=(1)$.
+In the row order $(2),(1,1)$, the columns $\star$ and $\varnothing$ are $(1,1)^{\mathsf T}/\sqrt2$ and $(1,-1)^{\mathsf T}/\sqrt2$, respectively.
+The circuit must therefore distinguish a new letter at this level from the empty diagram carried up from level~$1$.
+
+\subsection{The circuit}
+\label{sec:full-path}
+
+We assume $d\ge2$, since for $d=1$ the transform is trivial.
+As in \cref{fig:cg-layer}, the wires $\reg W_0,\ldots,\reg W_d$ initially hold $i,P_1,\ldots,P_d$, with $P_d=\lambda$.
+Each wire has $O(d\log(d+1))$ qubits and can store a diagram as $d$ binary row lengths or the reserved symbol $\star$.
+All controls, including $\lambda$, are read from the wires, so the circuit acts coherently on superpositions of shapes.
+
+To implement $\Eop_\lambda$, we apply $Y_1,\ldots,Y_{d-1}$ in this order.
+The gate $Y_j$ acts by~\eqref{eq:young} on $\reg W_j$ if $i\le j$, using the diagrams on the two neighboring wires as controls, with $P_0=\varnothing$ supplied as a constant for $j=1$.
+The active gates thus implement $t_i^{-1}=s_{d-1}\cdots s_i$, with the empty product for $i=d$.
+On each resulting path $T\to\lambda$, the last two wires hold $\nu=T_{d-1}$ and $\lambda$.
+They serve as the register $\reg X$ in~\eqref{eq:split}, while the other wires together with $\nu$ specify $\ket{T,i}$.
+Thus $\Split$ only relabels the wires.
+
+To implement $\Uind{d}^\nu$, we first arrange the wires so that each stage $A_m$ of the recursion finds its two controls next to its target.
+Since $t_i=s_i\cdots s_{d-1}$, every diagram of size less than $i$ remains unchanged.
+We can therefore put $T_2,\ldots,T_{i-1}$ directly in their output positions and mark the first level still to be computed.
+If $i=1$, the gate $\Ins_d$ replaces the letter on $\reg W_0$ by $\varnothing$.
+If $i\ge2$, it writes on each wire $\reg W_j$ with $0\le j\le d-1$ the value
+\begin{equation}
+ w_j=\begin{cases}
+        T_{j+2}, &0\leq j<i-2,\\
+        \star, &j=i-2,\\
+        T_j, &i-2<j\leq d-1 .
+      \end{cases}
+ \label{eq:insertion}
+\end{equation}
+For example, when $d=5$ and $i=4$, the wires after $\Ins_5$ hold $(T_2,T_3,\star,T_3,\nu,\lambda)$.
+The two copies of $T_3$ on either side of the marker select the return at level~$4$.
+
+In general, stage $A_m$ reads $\alpha$ from $\reg W_{m-1}$ and $\beta$ from $\reg W_{m-3}$, with $\beta=(1)$ for $m=2$.
+It acts on $\reg W_{m-2}$ only when both controls are diagrams of size $m-1$.
+On the column labels it applies $A_{m;\alpha,\beta}$, on the row labels it applies the transpose, and it fixes all other values.
+These two sets of labels are disjoint, so the stage is an orthogonal involution.
+
+We apply $A_2,\ldots,A_d$ in order and denote the output path by $Q$.
+For $m<i$, the wire $\reg W_{m-1}$ holds $\star$ or a diagram of size $m+1$, so the stage is skipped.
+For $m=i\ge2$, both controls hold $T_{i-1}$ and the target holds $\star$, so the stage writes $Q_i$ according to~\eqref{eq:star}.
+For $m>i$, the controls hold $T_{m-1}$ and $Q_{m-1}$, and the target holds $T_{m-2}$, including $T_0=\varnothing$ when $m=2$ and $i=1$.
+Thus the stage writes $Q_m$ with precisely the coefficient in~\eqref{eq:factor}.
+After the last stage the wires $\reg W_0,\ldots,\reg W_{d-2}$ hold $Q_2,\ldots,Q_d$, and $\reg W_{d-1}$ and $\reg W_d$ still hold $\nu$ and $\lambda$.
+The diagram $Q_1=(1)$ is fixed and is not stored.
+
+\begin{figure}[tbp]
+\centering
+\begin{quantikz}[row sep=0.22cm,column sep=0.24cm,wire types={q,q,q,q,q,q,n}]
+ \lstick{$\ket{\lambda}_{\reg{W}_5}$}
+ & \qw\gategroup[6,steps=4,style={draw=black!40,rounded corners,inner xsep=0pt,inner ysep=3pt},label style={label position=above,inner sep=2pt}]{$\Eop_\lambda$}
+ & \qw & \qw & \valctrl{1} & \qw\gategroup[6,steps=5,style={draw=black!40,rounded corners,inner xsep=0pt,inner ysep=3pt},label style={label position=above,inner sep=2pt}]{$\Uind{5}^\nu$} & \qw & \qw & \qw & \qw & \rstick{$\ket{\lambda}_{\reg{W}_5}$}\\
+ \lstick{$\ket{P_4}_{\reg{W}_4}$}
+ & \qw & \qw & \valctrl{1} & \gate{Y_4}
+ & \valctrl{1}
+ & \qw & \qw & \qw & \valctrl{1} & \rstick{$\ket{\nu}_{\reg{W}_4}$}\\
+ \lstick{$\ket{P_3}_{\reg{W}_3}$}
+ & \qw & \valctrl{1} & \gate{Y_3} & \valctrl{-1}
+ & \gate[4]{\Ins_5} & \qw & \qw & \valctrl{1} & \gate{A_5} & \rstick{$\ket{Q_5=\mu}_{\reg{W}_3}$}\\
+ \lstick{$\ket{P_2}_{\reg{W}_2}$}
+ & \valctrl{1} & \gate{Y_2} & \valctrl{-1} & \qw
+ & & \qw & \valctrl{1} & \gate{A_4} & \valctrl{-1} & \rstick{$\ket{Q_4}_{\reg{W}_2}$}\\
+ \lstick{$\ket{(1)}_{\reg{W}_1}$}
+ & \gate{Y_1} & \valctrl{-1} & \qw & \qw
+ & & \valctrl{1} & \gate{A_3} & \valctrl{-1} & \qw & \rstick{$\ket{Q_3}_{\reg{W}_1}$}\\
+ \lstick{$\ket{i}_{\reg{W}_0}$}
+ & \ctrl{-1} & \ctrl{-1} & \ctrl{-2} & \ctrl{-3}
+ & & \gate{A_2} & \valctrl{-1} & \qw & \qw & \rstick{$\ket{Q_2}_{\reg{W}_0}$}\\
+ & \push{\rule{0pt}{3ex}\scriptstyle i\leq 1} & \push{\rule{0pt}{3ex}\scriptstyle i\leq 2} & \push{\rule{0pt}{3ex}\scriptstyle i\leq 3} & \push{\rule{0pt}{3ex}\scriptstyle i\leq 4} & & & & & &
+\end{quantikz}
+\caption{The full-path circuit for $\CGop^\lambda$ with $d=5$, on the wires $\reg W_0,\ldots,\reg W_5$ of \cref{sec:full-path}.
+The first group implements $\Eop_\lambda$ by controlled transpositions $Y_j$.
+The second implements $\Uind{5}^\nu$ by the insertion~\eqref{eq:insertion} followed by the stages $A_m$.
+A diamond selects a gate by the value on its wire, and a dot enables $Y_j$ if the letter satisfies the condition written below it.
+The lower controls of $Y_1$ and $A_2$ are the constants $\varnothing$ and $(1)$, which are not drawn.}
+\label{fig:cg-layer}
+\end{figure}
+
+\subsection{Gate count, depth and ancilla qubits}
+\label{sec:cg-cost}
+
+The gate $Y_j$ uses at most one controlled rotation and a sign flip, and a detour simply exchanges $\alpha\cap\beta$ with $\alpha\cup\beta$.
+It remains to implement a return for a diagram $\alpha\vdash m-1$ supplied in superposition.
+We first show how to compute its entries without computing the dimensions $d_\alpha$ and $d_\mu$.
+
+Let $x_1<\cdots<x_h$ be the contents of the cells that can be added to $\alpha$ and $y_1<\cdots<y_{h-1}$ the contents of the cells that can be removed.
+These contents interlace, $x_1<y_1<x_2<\cdots<y_{h-1}<x_h$.
+Since $\alpha$ has $h-1$ distinct positive row lengths, $h(h-1)/2\le m-1$ and hence $h=O(\sqrt m)$.
+Let $\mu_i$ be the diagram obtained by adding the cell of content $x_i$.
+Its \emph{growth probability} is~\cite[Lemma~2.4]{BruinsmaGrinkoOzols2026}
+\begin{equation}
+  p_i=p(\alpha,\mu_i)=\frac{d_{\mu_i}}{m\,d_\alpha}=
+  \prod_{\ell<i}\frac{x_i-y_\ell}{x_i-x_\ell}
+  \prod_{i\le\ell<h}\frac{y_\ell-x_i}{x_{\ell+1}-x_i}.
+  \label{eq:growth}
+\end{equation}
+The column $\star$ is $(\sqrt{p_i})_i$ by~\eqref{eq:star}.
+For the predecessor $\kappa$ obtained by removing the cell of content $y_j$, formula~\eqref{eq:return} gives the column $v_j/\sqrt{p(\kappa,\alpha)}$, where $v_j=(\sqrt{p_i}/(x_i-y_j))_i$.
+Orthogonality gives $\norm{v_j}=\sqrt{p(\kappa,\alpha)}$, so we can obtain the remaining columns by normalizing the $v_j$.
+The products~\eqref{eq:growth} and the normalizations together take $O(h^2)$ arithmetic operations.
+
+Interlacing puts every factor of~\eqref{eq:growth} in $[0,1]$.
+We round within this interval, so the error of each product is bounded by the sum of the errors of its factors.
+By the branching rule, $d_{\mu_i}\ge d_\alpha$ and $d_\alpha\ge d_\kappa$, giving $p_i\ge1/m$ and $\norm{v_j}\ge1/\sqrt{m-1}$.
+Thus taking square roots and normalizing amplify rounding errors by at most a polynomial in $m$.
+
+\paragraph{Synthesis of a return.}
+Using the unchanged diagram $\alpha$, we reversibly encode each row or column label by a corner index and a tag distinguishing inputs from outputs, reserving one input index for $\star$.
+We undo this encoding after the return.
+Let $A$ be the matrix of the return and let $\ket{u_c}=\sum_i A[i,c]\ket{\mu_i}$ be its column $c$ in the output code.
+The pairs $\ket c,\ket{u_c}$ span mutually orthogonal planes because $A$ is orthogonal and the two codes are disjoint.
+Reflection in the hyperplane perpendicular to $(\ket c-\ket{u_c})/\sqrt2$ exchanges $\ket c$ and $\ket{u_c}$ and fixes the other pairs.
+The product of these reflections therefore implements $A$ on the input code and $A^{\mathsf T}$ on the output code.
+
+For each reflection, $h$ Givens rotations successively eliminate the $\ket{\mu_i}$ components of the normal vector, leaving $\ket c$.
+We flip the sign of $\ket c$ and undo the rotations.
+After $j$ rotations the pivot is $\sqrt{(1+\sum_{i\le j}A[i,c]^2)/2}\ge1/\sqrt2$, so all rotation angles are well conditioned.
+For each Givens rotation we recode the two basis states to differ in one bit and rotate that bit conditional on the common bits.
+We compute the angle from the partial sums in a binary register and apply one controlled rotation per angle bit.
+For a contribution $\theta$ to the angle, two CNOTs interleaved with a half-angle circuit $W$ and its inverse give the identity when disabled and $WXW^\dagger X$ when enabled, where $X$ is the bit flip.
+Since $X$ reverses the angle of a real plane rotation, the latter product gives the desired rotation and cancels any global phase of $W$.
+We then undo the angle computation and the recoding.
+
+\paragraph{Resources.}
+Each return uses $2h^2=O(m)$ rotations and $h$ sign flips.
+For the error estimate it suffices to use the looser bound of $2d^2$ rotations per stage.
+The bounds on probabilities, norms and pivots allow us to implement each rotation with error $\eps/(4d^3)$ using $O(\log(d/\eps))$ bits of precision, including guard bits.
+The error of a controlled stage is the maximum over its control values, so the errors of the $2(d-1)$ stages $Y_j$ and $A_m$ sum to at most $\eps$.
+
+To find all corners, we compare consecutive row lengths and collect the marked positions with a reversible sorting network.
+We pad the corner lists to a common length $O(\sqrt d)$ and run the same $O(d)$ arithmetic operations on every branch, disabling rotations at unused indices.
+Since the control diagrams remain unchanged, we can uncompute the entries and angles after applying the block.
+Each stage thus uses $\softO(d)$ gates and ancilla qubits.
+
+For the insertion~\eqref{eq:insertion}, we move $i$ into a temporary register, leaving $\reg W_0$ blank.
+If $i\ge3$, we clear the fixed diagram $(1)$ on $\reg W_1$ and swap $\reg W_j$ with the blank $\reg W_{j-2}$ for $j=2,\ldots,i-2$ in increasing order.
+We then copy $T_{i-1}$ into the blank $\reg W_{i-3}$ by bitwise CNOTs, retaining the original on $\reg W_{i-1}$, and write $\star$ on the remaining blank $\reg W_{i-2}$.
+For $i=2$ we write the marker directly on $\reg W_0$, and for $i=1$ we write $\varnothing$ there.
+The marker position, or its absence for $i=1$, lets us erase the temporary letter by a scan of the wires.
+Controlling the swaps and CNOTs by comparisons with $i$ costs $\softO(d^2)$ gates and $\softO(d)$ ancilla qubits.
+In total the path occupies $\softO(d^2)$ qubits, and the circuit uses $\softO(d^2)$ gates and depth and $\softO(d)$ ancilla qubits, which proves part~(a) of \cref{thm:cg}.
+
+In the cascade of \cref{sec:cascade}, the gate $\Rec$ converts the pair $(\lambda,\nu)$ on the wires $\reg W_d$ and $\reg W_{d-1}$ into a record by scanning the row lengths of $\lambda$, $\nu$ and $Q_d$.
+To restore the input layout for the next letter, we relabel the wires $\reg W_0,\ldots,\reg W_{d-2}$ as $\reg W_2,\ldots,\reg W_d$ and restore the wire $\reg W_1$, which holds the fixed diagram $(1)$.
+Each ideal step restores the ancillas and unused padding to $\ket0$.
+With error $\eps/n$ per step we can therefore reuse the workspace throughout the cascade, giving the full-path bounds of \cref{tab:resources}.

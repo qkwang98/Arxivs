@@ -1,0 +1,431 @@
+\section{A circuit for large alphabets}
+\label{sec:compressed}
+
+For a word of length $n$, at most $n$ entries of the output tableau lie below the first row (\cref{lem:shapes}).
+When $d$ is large, storing just these entries saves space, but the circuits of \cref{sec:full-path-app,sec:coordinates} still traverse up to $d$ levels for each letter.
+Two observations let us avoid this dependence on $d$.
+First we move the controlled permutations $\Eop_\lambda$ to the beginning of the cascade, where they simply relabel the letters (\cref{sec:two-passes}).
+Then we group consecutive levels of the induced transform into intervals and implement each interval by a tree of rotations (\cref{sec:compressed-routing,sec:compressed-interval}).
+This gives the last row of \cref{tab:resources} and, as a consequence, a CG transform for diagrams with few cells below the first row (\cref{sec:compressed-cg}).
+We assume $d\ge2$, since for $d=1$ all labels are fixed.
+
+\paragraph{The first letter.}
+Consider the first step of the cascade with input letter $i=1$.
+The initial tableau has shape $(d)$, so $\Eop_{(d)}$ is the identity and $\Split$ leaves the one-row tableau $P$ of shape $\nu=(d-1)$.
+In the recursion of \cref{sec:induction}, the stages at the levels $m=2,\ldots,d$ are returns as long as the output path has a single row.
+By~\eqref{eq:return}, the return at level $m$ receives the amplitude $1/\sqrt{m-1}$ on the one-row path, leaves $1/\sqrt m$ on it, and puts $-1/\sqrt{m(m-1)}$ on the path that places the entry $m$ in the second row, for which all later stages are detours.
+Hence
+\begin{equation}
+  \Uind{d}^{(d-1)}\ket{P,1}=\frac{1}{\sqrt d}\,\ket{P\to(d)}-\sum_{m=2}^{d}\frac{1}{\sqrt{m(m-1)}}\;\ket{Q_{(m,2)}},
+  \label{eq:first-letter}
+\end{equation}
+where $Q_{(m,2)}$ is the tableau of shape $(d-1,1)$ whose second row contains the entry $m$.
+Each of the $d-1$ rotations couples the one-row path to a different tableau $Q_{(m,2)}$.
+Only the amplitude on the one-row path passes from one rotation to the next.
+We will exploit this same property whenever the rows below the first row stay fixed over a range of levels.
+
+\subsection{Compressed tableaux}
+\label{sec:compressed-tableaux}
+
+We call the rows of a diagram below its first row its \emph{tail}, and the cells in these rows \emph{tail cells}.
+By \cref{lem:shapes}, a tableau that occurs after $s$ letters has at most $s$ tail cells.
+We write a tail cell of a tableau as a pair $(e,r)$ of its entry $e$ and its row $r$.
+A \emph{compressed tableau} is the list of the tail cells of a tableau, sorted by increasing entry.
+It determines the tableau: the entries that do not appear in the list fill the first row in increasing order, and the entries of each tail row fill it from left to right.
+Likewise, counting the tail cells with entries at most $m$ in each row gives the tail of the diagram $P_m$ on the path, and the length of its first row follows by subtraction from $m$.
+The register $\reg T$ consists of $n$ slots of $O(\log(d+1))$ qubits each, of which the unused ones are blank.
+It starts with the empty list, which encodes the tableau $Q^{(0)}$ of shape $(d)$.
+Whenever a circuit stores a diagram, it stores only its tail, which has at most $n$ cells.
+
+\subsection{Two passes over the word}
+\label{sec:two-passes}
+
+Write step $s$ of the cascade~\eqref{eq:cg-cascade} as $\CGop_s=L_sE_s$, where $L_s$ consists of the gates of \cref{fig:l-step} that follow the controlled permutation $E_s$.
+The gate $E_s$ applies $\Rrep_\lambda(\sigma_i)$ to the tableau, where $i$ is the letter in position $s$ and $\sigma_i=t_i^{-1}$.
+As a relabeling of the alphabet, $\sigma_i$ sends $i$ to $d$, decreases every letter $x>i$ by one and fixes every letter $x<i$.
+Let $D_s$ be the gate that applies $\sigma_i$ to each of the letters in positions $1,\ldots,s-1$, controlled by the letter $i$ in position $s$.
+By \cref{thm:main}, the transform $\Sch^{(d,s-1)}$ maps the relabeling of the first $s-1$ letters by $\sigma_i$ to the action of $\sigma_i$ on the tableau, so
+\begin{equation}
+ E_s\bigl(\Sch^{(d,s-1)}\otimes\id\bigr)=\bigl(\Sch^{(d,s-1)}\otimes\id\bigr)D_s .
+ \label{eq:move-cycle}
+\end{equation}
+We use this identity to move $E_n$ to the right of $\Sch^{(d,n-1)}=\CGop_{n-1}\cdots\CGop_1$, then $E_{n-1}$ to the right of $\Sch^{(d,n-2)}$, and so on.
+The gate $E_1$ is the identity, because it acts on the trivial representation.
+We obtain
+\begin{equation}
+ \Sch^{(d,n)}
+   =\underbrace{(L_n E_n)\cdots(L_1 E_1)}_{\text{cascade}}
+   =\underbrace{L_n\cdots L_1}_{\text{second pass}}\;\underbrace{D_2\cdots D_n}_{\text{first pass}} .
+ \label{eq:two-passes}
+\end{equation}
+The circuit therefore makes two passes over the word (\cref{fig:compressed-passes}).
+The first pass applies $D_n,\ldots,D_2$ in this order.
+It runs from the last letter to the first, and each gate $D_s$ is controlled by a letter that the gates $D_{s+1},\ldots,D_n$ have already relabeled.
+We write $\tilde i_s$ for the letter in position $s$ after the first pass.
+For example, for $d=5$ the first pass maps the word $(5,4,2)$ to $(4,3,2)$ by $D_3$ and then to $(3,3,2)$ by $D_2$, which is controlled by the relabeled second letter $3$.
+The second pass applies $L_1,\ldots,L_n$ to the relabeled letters, from the first letter to the last.
+
+\begin{figure}[htbp]
+\centering
+\input{figures/compressed-passes}
+\caption{Top: the two passes~\eqref{eq:two-passes} for $n=3$.
+The gates $D_3$ and $D_2$ of the first pass relabel the earlier letters by $\sigma_i$, where $i$ is the letter on the wire with the diamond, and leave the relabeled letter $\tilde i_s$ in $\reg X_s$.
+Bottom: the gate $L_s$ of the second pass, which is the circuit of \cref{fig:l-step} without the controlled permutation.
+For $Q^{(s-1)}=P\to\lambda$ with $P\in\Path(\nu)$, the gate $\Split$ puts $(P,\tilde i_s)$ on the triple line and $(\lambda,\nu)$ on the lower wire.
+The induced transform, selected by $\nu$, consists of the $n$ stages of \cref{fig:compressed-stage}, and $\Rec$, controlled by the output tableau $Q^{(s)}$, writes the record $\xi^{(s)}$.}
+\label{fig:compressed-passes}
+\end{figure}
+
+The first pass consists of $\binom n2$ controlled relabelings of a single letter, each implemented by a comparison and reversible arithmetic.
+In the gate $L_s$, the relabelings $\Split$ and $\Rec$ act on compressed tableaux.
+The gate $\Split$ removes the record with entry $d$ if present and stores its row $a$.
+If the record is absent, it sets $a=1$ and leaves the list unchanged.
+We keep the tail of the resulting shape $\nu$ throughout induction.
+Comparing it with the tail of the output shape $\mu$ gives the row $b$ of the added cell, with $b=1$ if the tails agree.
+The gate $\Rec$ retains $(a,b)$ and erases the stored tail of $\nu$ using $\mu$ and $b$.
+It remains to implement the induced transform $\Uind{d}^\nu$, selected by $\nu$, on a compressed tableau with at most $n-1$ tail cells.
+
+\subsection{The induced transform on compressed tableaux}
+\label{sec:compressed-routing}
+
+Let $P\in\Path(\nu)$ be the input tableau and $Q$ an output tableau.
+We follow the recursion of \cref{sec:induction} and group its levels.
+The stage at level $m$ compares the diagrams $P_{m-1}$ and $Q_{m-1}$.
+They have the same size, so they are equal exactly when their tails are equal.
+If they differ, the stage is a detour, which has amplitude $+1$ and forces $Q_m=P_{m-1}\cup Q_{m-1}$.
+If they are equal, the stage is a return, which applies the matrix given by~\eqref{eq:star} and~\eqref{eq:return}.
+
+\paragraph{The continuing coordinate and sites.}
+Consider returns at two consecutive levels $m$ and $m+1$.
+A row of the return at level $m$ adds a cell to the diagram $P_{m-1}$, and a column of the return at level $m+1$ removes a cell from $P_m$.
+If the entry $m$ lies in the first row of both the input and the output tableau, then the cell that is added to the first row at level $m$ is the cell that is removed from the first row at level $m+1$.
+We identify these two coordinates and call the result the \emph{continuing coordinate}, denoted $\circ$.
+Every other coordinate belongs to a single level, and we call it a \emph{site}.
+An input site of level $m$ is either $(m,\star)$, for the column $\star$, or $(m,r)$, for the column that removes the last cell of the tail row $r$.
+An output site $(m,h)$ stands for the row that adds a cell to the tail row $h$, which creates the tail cell $(m,h)$ of the output tableau.
+In these terms, a run of consecutive returns passes amplitude along the continuing coordinate, receives amplitude at input sites and releases amplitude at output sites.
+In the example~\eqref{eq:first-letter}, the continuing coordinate carries the amplitude of the one-row path and the output sites are $(m,2)$.
+
+\paragraph{Registers.}
+The compressed induced transform acts on two lists of tail cells and on a \emph{channel register} $\reg C$, which holds either $\circ$ or a site.
+The list $\reg B$ holds the tail cells of the output tableau that are already determined, and the list $\reg S$ holds the tail cells of the input tableau that have not been read yet.
+We initialize the three registers by moving the letter into the channel,
+\begin{equation}
+  (P,i)\longleftrightarrow
+  \bigl(B=P_{<i},\ S=P_{\ge i},\ C=(i,\star)\bigr),
+  \label{eq:initialize-lists}
+\end{equation}
+where $P_{<i}$ and $P_{\ge i}$ consist of the tail cells of $P$ with entries less than $i$ and at least $i$, respectively.
+This initialization follows~\eqref{eq:uind-matrix}: the cycle $t_i$ does not change the diagrams of size less than $i$, so the tail cells of $P$ with entries below $i$ belong to the output as well, and the recursion starts in the column $\star$ at level $i$.
+No separate copy of the letter remains, because the site $(i,\star)$ contains it.
+
+Let $\eta(B)$ and $\eta(S)$ be the vectors that count the tail cells of the two lists in each tail row, and let $\tau$ be the tail of $\nu$.
+Between two stages, the lists determine whether the recursion is in a return or in a detour:
+\begin{equation}
+ \Delta=\eta(B)+\eta(S)-\tau
+   =\begin{cases}
+       0 & \text{in a return},\\
+       \mathbf e_h & \text{in a detour with an extra output cell in the tail row }h ,
+     \end{cases}
+ \label{eq:tail-counts}
+\end{equation}
+where $\mathbf e_h$ is the unit vector of row $h$.
+During a detour no amplitude is in transit, and the channel holds $\circ$ as a blank value.
+
+\begin{figure}[htbp]
+\centering
+\input{figures/compressed-stage}
+\caption{Stage $j$ of the compressed induced transform, for $j=0,\ldots,n-1$.
+The routing gates $R_j^{\rm in}$ and $R_j^{\rm out}$ update the lists $\reg B$, $\reg S$ and the channel $\reg C$ by the rules~\eqref{eq:routes}.
+Between them, $\Theta_j$ computes the descriptor $\theta$ of~\eqref{eq:range} from the lists and $\nu$, the interval gate $V_\theta$ of \cref{fig:compressed-interval} acts on the channel, and $\Theta_j^\dagger$ erases the descriptor, whose controls $V_\theta$ does not change.}
+\label{fig:compressed-stage}
+\end{figure}
+
+We index the stages by the number of output tail cells already written.
+Stage $j$ acts on branches with $\abs B=j$ and either appends one cell to $B$ or completes the output.
+It consists of two classical routing gates $R_j^{\rm in}$ and $R_j^{\rm out}$ with an interval gate $V_\theta$ between them (\cref{fig:compressed-stage}).
+The routing gates handle detours, while $V_\theta$ performs a whole run of returns.
+We will see that $n$ stages, numbered $0,\ldots,n-1$, suffice.
+
+\paragraph{The interval gate.}
+After $R_j^{\rm in}$ we test $\abs B=j$ and $\Delta=0$ on the updated lists.
+When both tests pass, the diagrams in the run have the same tail $\eta=\eta(B)$ until amplitude leaves at an output site or the input reaches its next tail cell.
+The gate $\Theta_j$ computes the descriptor of this run,
+\begin{equation}
+ \theta=(\eta(B),\ell,b),\qquad
+ \ell=1+\operatorname{last}(B),\qquad b=\operatorname{first}(S),
+ \label{eq:range}
+\end{equation}
+where $\operatorname{last}(B)$ is the entry of the last tail cell of $B$ and $\operatorname{first}(S)$ is the entry of the first tail cell of $S$, with the default values $0$ for an empty $B$ and $d$ for an empty $S$.
+On all other branches $\Theta_j$ leaves a blank descriptor, for which the interval gate is the identity.
+The interval gate $V_\theta$ applies the returns of the levels $m=\ell,\ldots,b$ in increasing order.
+These are the matrices
+\begin{equation}
+  A_m=A_{m;\alpha_m,\alpha_m},\qquad
+  \alpha_m=(m-1-j,\eta),
+  \label{eq:interval-returns}
+\end{equation}
+where $(m-1-j,\eta)$ denotes the diagram with $m-1-j$ cells in the first row and tail $\eta$.
+The matrix $A_m$ acts on $\circ$ and on the sites of level $m$, and we set $A_1=[1]$, which maps the site $(1,\star)$ to $\circ$.
+The run includes the level $b$, because the return $A_b$ compares the diagrams $P_{b-1}$ and $Q_{b-1}$, which do not yet contain the tail cell with entry $b$.
+If two tail cells of the input have consecutive entries, it can happen that $\ell=b+1$, in which case $V_\theta$ is the identity; we also allow $\ell=d+1$.
+
+Amplitude can enter the run at any of its levels: at the level $i$ of the initial site $(i,\star)$, at the level of an input site created by the routing gate, or at the level $\ell$ on the continuing coordinate.
+An input site of level $m$ is not affected by the matrices of the earlier levels, and an output site of level $m$ is not affected by those of the later levels.
+The product $A_b\cdots A_\ell$ therefore implements the entire run, even if the level at which the run is entered is in superposition.
+
+\Needspace{10\baselineskip}
+\paragraph{The routing gates.}
+For a nonempty list we write $S=(e,r)\,S'$, where $(e,r)$ is its first tail cell, and we write $B\cdot x$ for the list $B$ with $x$ appended.
+Each routing gate tests $\abs B=j$ on its own input.
+When this holds it uses the corresponding rules below, where $h$ denotes a tail row.
+Each gate leaves the other configurations that reach it unchanged.
+\begin{equation}
+\setlength{\arraycolsep}{6pt}
+\begin{array}{@{}llccc@{}}
+ \toprule
+ \text{Gate}&\text{Condition}& B_{\rm new}&S_{\rm new}& C_{\rm new}\\
+ \midrule
+ R_j^{\rm in} & C=\circ,\ \Delta=\mathbf e_h,\ S\ne\varnothing,\ r=h
+     & B & S' & (e+1,r)\\
+              & C=\circ,\ \Delta=\mathbf e_h,\ S\ne\varnothing,\ r\ne h
+     & B\cdot(e+1,r) & S' & \circ\\
+ \midrule
+ R_j^{\rm out}& \Delta=0,\ C=(m,h)
+     & B\cdot(m,h) & S & \circ\\
+              & \Delta=0,\ C=\circ,\ S\ne\varnothing
+     & B\cdot(e+1,r) & S' & \circ\\
+ \bottomrule
+\end{array}
+\label{eq:routes}
+\end{equation}
+These rules translate the recursion~\eqref{eq:factor} to compressed tableaux.
+Suppose first that the interval gate ends at an output site $(m,h)$.
+The output tableau then has the tail cell $(m,h)$, which the third rule appends to $B$.
+A detour begins, in which the output has one extra cell in row $h$.
+As long as the input adds cells to the first row, the detour forces the output to do the same.
+When the input reaches its next tail cell $(e,r)$, there are two cases, which the gate $R^{\rm in}$ of the next stage distinguishes.
+If $r=h$, the input fills the extra cell, so the two paths agree at level $e$, and a return begins at level $e+1$ in the column that removes this cell.
+The first rule therefore moves the tail cell from $S$ to the input site $(e+1,r)$, which is valid because the last cell added to $P_e$ is removable.
+If $r\ne h$, the union of the two diagrams forces the output to add a cell to row $r$ one level later.
+The second rule appends the resulting tail cell $(e+1,r)$ to $B$, and the detour continues.
+
+Suppose now that the interval gate ends on $\circ$ and that $S$ is not empty.
+At the level $b=e$ the input adds a cell to the tail row $r$, whereas the output has added a cell to the first row.
+The union of the two diagrams again forces the tail cell $(e+1,r)$ of the output.
+This is the fourth rule.
+The output prefix now consists of $P_e$ with one extra cell in its first row, so the next run starts on $\circ$ with a removable first-row cell.
+The output is complete if the interval ends on $\circ$ with $S$ empty, or if $S$ is empty during a detour with $\Delta=\mathbf e_h$.
+A match that consumes the last cell of $S$ still starts a return at level $e+1$.
+
+In particular, $B$ always records the tail of a valid output prefix through its last recorded entry.
+This holds initially by truncation of $P$.
+An output site adds an addable cell, a forced step takes the union of two Young diagrams, and a match leaves $B$ unchanged.
+Thus $\alpha_\ell$ in~\eqref{eq:interval-returns} is a Young diagram whenever an interval starts, and the subsequent $\alpha_m$ simply extend its first row.
+
+\paragraph{Reversibility and termination.}
+We show that each routing gate is injective on the configurations that reach it.
+At the start of stage $j$ there are two possibilities.
+An untouched input has $C=(i,\star)$, $\abs B\ge j$, $\Delta=0$ and $\ell\le i\le b$.
+Every other branch has $C=\circ$ and $\abs B\le j$.
+The initialization~\eqref{eq:initialize-lists} gives the first case.
+An untouched input waits until $j=\abs B$, when its site lies in the interval and $V_\theta$ consumes it.
+If the second rule applies, it increases $\abs B$ to $j+1$, so both remaining gates act as the identity.
+On the other active branches the interval gate outputs a site or $\circ$, and $R_j^{\rm out}$ leaves $C=\circ$ with at most one new cell in $B$.
+This proves the assertion for stage $j+1$.
+
+Consequently, $\abs B=j+1$ and $C=\circ$ at the end of stage $j$ identify exactly the branches that appended a cell.
+If its row is $r$, then $\Delta=\mathbf e_r$ identifies the third rule, $\Delta=0$ the fourth, and $\Delta=\mathbf e_h$ with $h\ne r$ the second.
+Thus we can undo $R_j^{\rm out}$ and then apply $V_\theta^\dagger$.
+At this point a removal site identifies the first rule uniquely, and $\abs B=j+1$ with $C=\circ$ identifies the second.
+To restore a consumed input cell, we decrease its recorded entry by one and put it back at the front of $S$.
+These inverse rules give a reversible circuit for each routing gate.
+We compute the new configuration in blank registers, swap it with the old one and use the inverse to erase the old configuration by bitwise XOR.
+The two computations may use arbitrary defaults off their respective domains.
+
+If $\nu$ has $k$ tail cells, then~\eqref{eq:tail-counts} gives $\abs B+\abs S\in\{k,k+1\}$ between stages.
+Thus a list $B$ of length $k+1$ has $S=\varnothing$ and $\Delta=\mathbf e_h$, so no further rule applies.
+Every initial site is consumed by stage $k$, and every active branch either appends a cell or finishes.
+Since $k\le n-1$, the stages $j=0,\ldots,n-1$ suffice.
+At the end $B$ is the compressed output tableau, $S$ is empty and $C=\circ$.
+
+\subsection{The interval gate}
+\label{sec:compressed-interval}
+
+The interval gate $V_\theta$ is a product of up to $d$ returns.
+We implement it by $O(\log d)$ layers of gates, which is possible because consecutive returns share only the continuing coordinate.
+We first reduce every return to a single rotation between $\circ$ and one site, and then merge these rotations pairwise along a binary tree.
+
+\paragraph{One rotation per level.}
+We order the coordinates of $A_m$ so that $\circ$ comes first.
+On the input side it is followed by $\star$ and the sites that remove a tail cell, and on the output side by the sites that add a tail cell.
+The input coordinate $\circ$ exists only if the last cell of the first row of $\alpha_m$ is removable.
+This cell is removable for every $m>\ell$, because $\alpha_m$ is obtained from $\alpha_{m-1}$ by adding a cell to the first row.
+If it is not removable for $m=\ell$, which includes the case $\alpha_1=\varnothing$, we extend $A_\ell$ by a fictitious input $\circ$ that is mapped to a dummy output site with amplitude $1$.
+This input is never occupied, since a run entered on $\circ$ follows the fourth rule of~\eqref{eq:routes}, which leaves the first row removable.
+
+Write the first row of $A_m$ as $(a_m,u_m^{\mathsf T})$, so that $a_m$ is the amplitude that stays on $\circ$, and let $s_m=\norm{u_m}=\sqrt{1-a_m^2}$.
+The entry at $\star$ is positive by~\eqref{eq:star}, so $s_m>0$.
+The coefficient $a_m$ is nonnegative by~\eqref{eq:return} when the first row is removable, and is zero for a fictitious input.
+Choose an orthogonal matrix $U_m$ whose first column is $u_m/s_m$.
+For example, reflect about the hyperplane perpendicular to $e_1+u_m/s_m$ and negate the first column.
+Since $e_1$ labels $\star$, this normal vector has norm at least $\sqrt2$.
+There is an orthogonal matrix $W_m$ such that
+\begin{equation}
+ A_m=(1\oplus W_m)\bigl(C(a_m)\oplus I\bigr)(1\oplus U_m^{\mathsf T}),
+ \qquad C(a)=\begin{pmatrix}a&\sqrt{1-a^2}\\-\sqrt{1-a^2}&a\end{pmatrix}.
+ \label{eq:plane}
+\end{equation}
+Indeed, the matrix $A_m(1\oplus U_m)(C(a_m)^{\mathsf T}\oplus I)$ is orthogonal and its first row is $(1,0,\ldots,0)$, so it has the form $1\oplus W_m$.
+In~\eqref{eq:plane}, the matrix $U_m^{\mathsf T}$ acts on the input sites of level $m$, the rotation $C(a_m)$ couples $\circ$ to the first site of level $m$, and $W_m$ acts on the output sites of level $m$.
+The site basis changes at level $m$ commute with the rotations at every other level because they fix $\circ$.
+In the product $A_b\cdots A_\ell$ we can therefore apply all the matrices $U_m^{\mathsf T}$ first, then the rotations $C(a_\ell),\ldots,C(a_b)$ in this order, and finally all the matrices $W_m$.
+
+\paragraph{Merging two rotations.}
+Let $G(x)$ denote the rotation of the plane whose first column is the unit vector $x$.
+Suppose that $C_L(a_L)$ couples $\circ$ to a site $L$ and that $C_R(a_R)$ couples $\circ$ to a different site $R$.
+Both cosines lie in $[0,1]$, and we write $s_L,s_R$ for the nonnegative sines.
+Let $s=\sqrt{1-a_L^2a_R^2}$.
+For $s>0$, multiplying the two rotations in the coordinates $(\circ,L,R)$ gives
+\begin{align}
+ C_R(a_R)\,C_L(a_L)
+  &=\bigl(1\oplus G(y)\bigr)\bigl(C(a_La_R)\oplus1\bigr)\bigl(1\oplus G(x)^{\mathsf T}\bigr),
+ \label{eq:merge}\\
+ x&=(a_Rs_L,s_R)/s,\qquad y=(s_L,a_Ls_R)/s.
+ \label{eq:merge-vectors}
+\end{align}
+For $s=0$ both cosines equal one and we take $G(x)=G(y)=I$.
+Thus two consecutive rotations amount to a single rotation between $\circ$ and the site $L$, preceded and followed by a rotation of the plane spanned by $L$ and $R$.
+The cosine of the merged rotation is the product $a_La_R$ of the two cosines.
+The site $L$ then represents the pair, and the step can be repeated.
+
+\paragraph{Cosines of merged rotations.}
+Merging the rotations of the levels $u,\ldots,v$ gives a rotation with cosine $a_{[u,v]}=a_ua_{u+1}\cdots a_v$.
+Computing this product one factor at a time would undo the saving from the tree.
+Instead, set $a_{[u,v]}=1$ for an empty interval and $a_{[u,v]}=0$ for an interval containing the fictitious input.
+In every other case the first row of $\alpha_u$ is removable.
+Extend the notation~\eqref{eq:interval-returns} to the predecessor $\alpha_{u-1}$ obtained by removing this cell and to the successor $\alpha_{v+1}$ obtained by extending the first row of $\alpha_v$.
+Let $p_m=p(\alpha_m,\alpha_{m+1})$ be the first-row growth probability~\eqref{eq:growth}.
+For $u\le m\le v$, the contents of the added and removed first-row cells differ by one, so~\eqref{eq:return} gives
+\begin{equation}
+ a_m^2=\frac{p_m}{p_{m-1}},\qquad
+ a_{[u,v]}^2=\prod_{m=u}^v a_m^2=\frac{p_v}{p_{u-1}} .
+ \label{eq:products}
+\end{equation}
+Thus two endpoint probabilities determine the rotation for the whole interval.
+For an empty tail, $p_m=1/m$ and hence $a_{[2,d]}=1/\sqrt d$, in agreement with~\eqref{eq:first-letter}.
+
+\begin{figure}[htbp]
+\centering
+\input{figures/compressed-interval}
+\caption{Top: the interval gate $V_\theta$ for two address bits, on the encoding $(f,z,c)$ of the channel with $z=z_1z_0$.
+The layers $U_m^{\mathsf T}$ and $W_m$ act on the sites of each level as in~\eqref{eq:plane}, the layers $\mathcal X_r^{\mathsf T}$ and $\mathcal Y_r$ apply the rotations $G(x)^{\mathsf T}$ and $G(y)$ of~\eqref{eq:merge}, and $C(a)$ is the merged rotation with $a=a_{[\ell,b]}$.
+An open circle requires the value zero, a filled circle the value one, and a diamond selects the gate by the value on its wire.
+Bottom: the implementation of one layer $\mathcal X_r^{\mathsf T}$ or $\mathcal Y_r$.
+With $w$ denoting the controls of the layer, the angle $\omega(w)$ is computed into a blank register, the gate $G_\omega$ rotates the bit $z_r$ by this angle, and the angle is uncomputed.}
+\label{fig:compressed-interval}
+\end{figure}
+
+\paragraph{The circuit.}
+Inside the interval gate we encode the channel in three registers $(f,z,c)$.
+The continuing coordinate is encoded as $(0,0,0)$ and a site of level $m$ as $(1,m-\ell,c)$.
+The \emph{address} $z=m-\ell$ has $q=\lceil\log_2(d+1)\rceil$ bits.
+To number the sites at level $m$, pair the input $\star$ with the output that adds a cell to row $2$, or with the dummy output if this cell is not addable.
+Pair each removal from a tail row $r$ with the addition to row $r+1$.
+This is a bijection because row $r$ ends in a removable cell exactly when the next row is shorter.
+We number these pairs consecutively by $c$, starting with $c=0$ for $\star$ and continuing in increasing order of $r$.
+This numbering omits the unused row labels padded by identities in the Lean formalization.
+The gate acts as the identity on the unused addresses, which lie to the right of $b-\ell$.
+
+The circuit has $2q+3$ layers (\cref{fig:compressed-interval}).
+The first layer applies $U_m^{\mathsf T}$ to the register $c$, selected by the address, and the last layer applies $W_m$.
+Between them, the rotations $C(a_m)$, which couple $\circ$ to the sites with $c=0$, are merged along a binary tree on the addresses.
+At layer $r$ of the tree, the two sites to be merged have the addresses $(z_{>r},0,0^r)$ and $(z_{>r},1,0^r)$.
+They differ in the bit $z_r$, and each of them represents a block of $2^r$ consecutive addresses.
+The common high bits $z_{>r}$ determine the two blocks and hence, after clipping to $[\ell,b]$, the two intervals of levels whose cosines $a_L$ and $a_R$ enter~\eqref{eq:merge}.
+The layer $\mathcal X_r^{\mathsf T}$ acts on the states with $f=1$, $c=0$ and $z_{<r}=0$.
+It computes the angle of $G(x)^{\mathsf T}$ from~\eqref{eq:merge-vectors} and~\eqref{eq:products}, rotates the bit $z_r$ and uncomputes the angle.
+This last step is possible because the angle depends only on the common high bits and the interval descriptor.
+In this way it applies $G(x)^{\mathsf T}$ to all pairs of the layer simultaneously and leaves all other states unchanged.
+The layer $\mathcal Y_r$ applies $G(y)$ in the same manner.
+If the right block consists only of unused addresses, then $a_R=1$ and both rotations are the identity.
+The circuit applies $\mathcal X_0^{\mathsf T},\ldots,\mathcal X_{q-1}^{\mathsf T}$, then the rotation $C(a_{[\ell,b]})$ to the bit $f$ on the states with $z=c=0$, and then $\mathcal Y_{q-1},\ldots,\mathcal Y_0$.
+For example, with two address bits the layer $r=0$ pairs the address $00$ with $01$ and $10$ with $11$, and the layer $r=1$ pairs the two representatives $00$ and $10$.
+
+\subsection{Gate count, depth and ancilla qubits}
+\label{sec:compressed-cost}
+
+The diagrams $\alpha_m$ have at most $n$ tail cells.
+Their distinct positive tail row lengths sum to at most $n$, so, including the first row, they have $h=O(\sqrt{n+1})$ addable cells.
+The routing gates and the lists of addable and removable cells are implemented by reversibly sorting, counting and moving the at most $n$ tail cells, with $\softO(n)$ gates.
+For a given address, \cref{sec:cg-cost} gives all entries of $A_m$ with $O(h^2)$ arithmetic operations.
+Computing $W_m$ from~\eqref{eq:plane} costs the same, since multiplying by $U_m$ is a rank-one update with a sign change, and $C(a_m)$ mixes only two columns.
+We implement $U_m^{\mathsf T}$ and $W_m$ by the column reflections of \cref{sec:cg-cost}, with a temporary tag that separates the input code from the output code.
+In every layer the address is a control of the arithmetic, so no gate loops over the $d$ levels.
+
+\paragraph{Precision.}
+Empty intervals and fictitious inputs are tested exactly.
+In all other cases~\eqref{eq:products} gives $a_{[u,v]}^2\ge1/d$.
+Moreover $1-a_{[u,v]}^2\ge1-a_v^2\ge p_v\ge1/d$, because the first row of $A_v$ is a unit vector whose entry at $\star$ is $\sqrt{p_v}$.
+Every layer computes its ratios~\eqref{eq:products} directly from the endpoints of its intervals, and not from the results of earlier layers.
+Since the growth probabilities are at least $1/d$, the sines in the denominators of~\eqref{eq:merge-vectors} are at least $1/\sqrt d$, and the pivots of the reflections are bounded from below, rounding errors grow by at most a factor polynomial in $n$ and $d$.
+Hence $O(\log(2nd/\eps))$ bits of precision suffice to implement each layer with error $\eps/(n^2(2q+3))$, uniformly over its controls.
+
+Each layer uses $\softO(n)$ gates and $\softO(n)$ ancilla qubits, including the computation of its angles and their uncomputation, and later layers reuse the ancilla qubits.
+An interval gate has $2q+3$ layers, an induced transform has $n$ stages, and the second pass has $n$ gates $L_s$.
+The circuit thus contains at most $n^2$ interval gates, whose errors add up to at most $\eps$.
+Together with the $\softO(n^2)$ gates of the first pass, the circuit uses $\softO(n^3)$ gates and depth and $\softO(n)$ ancilla qubits.
+This count proves the last row of \cref{tab:resources} and completes the proof of \cref{thm:main}.
+
+\subsection{Coupling a single letter on compressed tableaux}
+\label{sec:compressed-cg}
+
+The compressed induced transform also gives a Clebsch--Gordan transform whose cost depends on the number of tail cells of $\lambda$ instead of $d$.
+The only gate of \cref{fig:l-step} that is still missing on compressed tableaux is $\Eop_\lambda$, which the two-pass circuit avoids.
+We obtain it from the Schur transform itself.
+
+\begin{corollary}[Clebsch--Gordan transform on compressed tableaux]
+\label{cor:compressed-cg}
+Let $0\le K\le d-1$ and $0<\eps<1$.
+There is a circuit, controlled by $\lambda$, that implements $\CGop^\lambda$ with error $\eps$ for all $\lambda\vdash d$ with $d-\lambda_1\le K$, using $\softO((K+1)^3)$ gates and depth and $\softO(K+1)$ ancilla qubits.
+\end{corollary}
+
+\begin{proof}
+For $K=0$ the only shape is $(d)$, so $\Eop_\lambda$ is the identity and one stage suffices for induction.
+Suppose $K\ge1$ and let $k=d-\lambda_1$.
+Any vacillating tableau $H_\lambda$ of length $K$ and shape $\lambda$ will do.
+For a reversible choice, we construct one as follows.
+Its first $K-k$ steps remove and restore the last cell of the first row, and its last $k$ steps move one cell each from the first row to the tail, filling the tail of $\lambda$ row by row as in the proof of \cref{lem:shapes}.
+Let $\mathcal S_K=\Sch^{(d,K)}$, implemented by the two-pass circuit~\eqref{eq:two-passes}.
+Its inverse maps $\ket P\ket{H_\lambda}$ to a state of $K$ letters.
+Since $\mathcal S_K$ maps the relabeling of the letters to the action on the tableau,
+\begin{equation}
+ \mathcal S_K\,\rho_{d,K}(\sigma_i)\,\mathcal S_K^\dagger\,\ket P\ket{H_\lambda}
+   =\Rrep_\lambda(t_i^{-1})\ket P\ket{H_\lambda}.
+ \label{eq:compressed-cycle}
+\end{equation}
+In particular, the label $H_\lambda$ is unchanged.
+The circuit of \cref{fig:compressed-cycle} writes its records, applies $\mathcal S_K^\dagger$, relabels the $K$ letters by $\sigma_i$, applies $\mathcal S_K$ and erases the records using $\lambda$.
+This implements $\Eop_\lambda$ even on a superposition of shapes.
+After $\Split$ the prefix shape $\nu$ has at most $K$ tail cells, so one compressed induced transform with $K+1$ stages finishes the coupling.
+Each of the transforms $\mathcal S_K$ and $\mathcal S_K^\dagger$ costs $\softO((K+1)^3)$ gates, and the induced transform costs $\softO((K+1)^2)$.
+We implement each of the three with error $\eps/3$.
+The inverse $\mathcal S_K^\dagger$ has the same error as $\mathcal S_K$ on the image of the ideal transform, by unitarity.
+\end{proof}
+
+\begin{figure}[htbp]
+\centering
+\input{figures/compressed-cycle}
+\caption{The gate $\Eop_\lambda$ of \cref{fig:l-step} on compressed tableaux, as in the proof of \cref{cor:compressed-cg}.
+The two gates $\oplus H_\lambda$, selected by $\lambda$, write and erase the records of the vacillating tableau $H_\lambda$.
+Between the transforms $\mathcal S_K^\dagger$ and $\mathcal S_K$ the third wire holds $K$ letters, which are relabeled by $\sigma_i$.}
+\label{fig:compressed-cycle}
+\end{figure}
+
+\paragraph{The cascade with compressed gates.}
+\Cref{cor:compressed-cg} also makes the cascade~\eqref{eq:cg-cascade} itself efficient for large alphabets, without the reordering~\eqref{eq:two-passes}.
+For arbitrary shapes the corollary requires $K=d-1$, which gives only a bound polynomial in $d$.
+Before step $s$ of the cascade, however, every shape that occurs satisfies $d-\lambda_1\le K_s=\min\{s-1,d-1\}$.
+In step $s$ we therefore use the circuit of \cref{cor:compressed-cg} with $K=K_s$ on all branches, allow one more tail cell in the output, and apply $\Rec$ as in~\eqref{eq:row-record}.
+Since $K_s+1\le\min\{n,d\}$, implementing each step with error $\eps/n$ gives total error at most $\eps$ with $\softO(n\min\{n,d\}^3)$ gates.
+The transforms $\mathcal S_K$ in \cref{fig:compressed-cycle} are implemented by~\eqref{eq:two-passes} directly, so this cascade never calls itself.

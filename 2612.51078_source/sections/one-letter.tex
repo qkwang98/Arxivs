@@ -1,0 +1,106 @@
+\section{Clebsch--Gordan transform for the defining representation}
+\label{sec:letter}
+
+Fix $\lambda\vdash d$.
+We construct a unitary $\CGop^\lambda$ that realizes the decomposition~\eqref{eq:ind-res} in Young's orthogonal bases and outputs the multiplicity label $\nu$.
+Up to a reversible relabeling of basis states, the circuit has just two steps (\cref{fig:l-step}).
+First, the letter $i\in[d]$ in register $\reg X$ controls the action of $t_i^{-1}$ on the tableau $P\in\Path(\lambda)$ in register $\reg T$,
+\begin{equation}
+  \Eop_\lambda\ket{P}_{\reg T}\ket{i}_{\reg X}=\Rrep_\lambda(t_i^{-1})\ket{P}_{\reg T}\ket{i}_{\reg X}.
+  \label{eq:E-def}
+\end{equation}
+In Young's basis, the last step $\nu\to\lambda$ of each resulting path already identifies the summand $V_\nu$ in the restriction to $S_{d-1}$ by~\eqref{eq:prefix-action}.
+The relabeling $\Split$ makes $\nu$ available as a control and groups the prefix $T$ with the letter $i$,
+\begin{equation}
+  \Split\,\ket{T\to\lambda}_{\reg T}\ket{i}_{\reg X}
+    =\ket{T,i}_{\reg T}\ket{\lambda,\nu}_{\reg X},
+    \qquad T\in\Path(\nu),\quad\lambda\to\nu .
+  \label{eq:split}
+\end{equation}
+In the full-path encoding this only renames wires (\cref{sec:full-path}).
+In the coordinate and compressed encodings we use reversible arithmetic to extract the row of the cell removed from $\lambda$ (\cref{sec:coordinates,sec:two-passes}).
+We allow padding in $\reg X$ to hold the labels.
+
+The second step applies the induced transform $\Uind{d}^\nu$ of~\eqref{eq:uind-matrix} to $\ket{T,i}$, giving
+\begin{equation}
+  \CGop^\lambda=\Bigl(\,\sum_{\substack{\nu\vdash d-1\\\lambda\to\nu}} \bigl(\Uind{d}^\nu\bigr)_{\reg T}\otimes\proj{\lambda,\nu}_{\reg X}\Bigr)\,\Split\;\Eop_\lambda .
+  \label{eq:cg-factorization}
+\end{equation}
+
+\begin{theorem}[Clebsch--Gordan transform]
+\label{thm:cg}
+Let $\lambda\vdash d$.
+The operator $\CGop^\lambda$ of~\eqref{eq:cg-factorization} is a unitary
+\begin{equation}
+   \CGop^\lambda\colon V_\lambda\otimes\C^d
+      \longrightarrow\bigoplus_{\mu\vdash d}V_\mu\otimes\C^{B_{\lambda\mu}}
+   \label{eq:local-map}
+\end{equation}
+that intertwines $\Rrep_\lambda\otimes\rho_{d,1}$ with $\bigoplus_\mu\Rrep_\mu\otimes\id$, so that $S_d$ acts on the output tableau and fixes $\nu$.
+For every $0<\eps<1$, two circuits implement $\CGop^\lambda$ with error $\eps$, controlled by $\lambda$, with $\softO(d)$ ancilla qubits:
+(a)~the full-path circuit of \cref{sec:full-path-app}, with gate count and depth $\softO(d^2)$, and
+(b)~Beals induction with oblivious amplitude amplification (OAA) in \cref{sec:coordinates}, with $\softO(d^{3/2})$ for both.
+\end{theorem}
+
+\begin{figure}[t]
+\centering
+\tikzset{rrectangle phase/.append style={sharp corners}}
+% The overlay redraws the strand of T in the crossing of column 7 as a bundle.
+\begin{quantikz}[row sep=0.35cm,column sep=0.42cm,classical gap=0.05cm,wire types={b,q},
+  execute at end picture={
+    \path (group\tikzcdmatrixname-1-7.west |- \tikzcdmatrixname-1-7.center) coordinate (tA)
+          (group\tikzcdmatrixname-1-7.east |- \tikzcdmatrixname-2-7.center) coordinate (tB);
+    \draw[white,line width=4pt,shorten <=0.6pt,shorten >=0.6pt] (tA) to[out=0,in=180] (tB);
+    \draw[line width=0.1cm+0.8pt] (tA) to[out=0,in=180] (tB);
+    \draw[white,line width=0.1cm-0.8pt] (tA) to[out=0,in=180] (tB);
+    \draw[thick] (tA) to[out=0,in=180] (tB);}]
+ \lstick{$\ket{P}_{\reg{T}}$} & \slice[style=black!45,label style={pos=1,anchor=north}]{(a)} & \gate{\Rrep_\lambda(t_i^{-1})}\slice[style=black!45,label style={pos=1,anchor=north}]{(b)}
+ & \gate[2]{\Split}\slice[style=black!45,label style={pos=1,anchor=north}]{(c)}
+ & \gate{\Uind{d}^{\nu}}\slice[style=black!45,label style={pos=1,anchor=north}]{(d)} & \valctrl{1} & \permute{2,1} & \rstick{$\ket{\xi}_{\reg{H}}$}\setwiretype{q} \\
+ \lstick{$\ket{i}_{\reg{X}}$} & & \valctrl{-1} & & \valctrl{-1} & \gate{\Rec} & & \rstick{$\ket{Q}_{\reg{T}}$}\setwiretype{b}
+\end{quantikz}
+\caption{The CG transform~\eqref{eq:cg-factorization} runs from (a) to (d), and the Schur cascade adds $\Rec$.
+Only $\Eop_\lambda$ and $\Uind{d}^\nu$ can mix amplitudes.
+The gates $\Split$ and $\Rec$ relabel basis states reversibly, without measuring them.
+A diamond selects a gate by the value on its wire, and triple lines carry tableaux.}
+\label{fig:l-step}
+\end{figure}
+
+\begin{proof}[Proof of correctness]
+We follow a permutation $\pi\in S_d$ through the cuts (a)--(d) of \cref{fig:l-step}.
+
+\emph{From (a) to (b): the product becomes an induced representation.}
+At cut~(a), $\pi$ acts by $\Rrep_\lambda(\pi)\otimes\rho_{d,1}(\pi)$.
+Let $h=t_{\pi(i)}^{-1}\,\pi\,t_i\in S_{d-1}$, as in~\eqref{eq:ind-action}.
+Since $t_{\pi(i)}^{-1}\pi=h\,t_i^{-1}$,
+\begin{equation}
+  \Eop_\lambda\bigl(\Rrep_\lambda(\pi)\otimes\rho_{d,1}(\pi)\bigr)\ket P\ket{i}
+  =\Rrep_\lambda\bigl(t_{\pi(i)}^{-1}\pi\bigr)\ket P\ket{\pi(i)}
+  =\Rrep_\lambda(h)\,\Rrep_\lambda(t_i^{-1})\ket P\ket{\pi(i)} .
+  \label{eq:E-intertwines}
+\end{equation}
+Hence, at cut~(b), $\pi$ maps the letter $i$ to $\pi(i)$ and acts on the tableau only through $h\in S_{d-1}$.
+By~\eqref{eq:ind-action}, this is the representation induced from the restriction of $V_\lambda$ to $S_{d-1}$, as in~\eqref{eq:ind-res}.
+
+\emph{From (b) to (c): the last step of the path labels the restriction.}
+Write a tableau at cut~(b) as $T\to\lambda$ with $T\in\Path(\nu)$.
+By~\eqref{eq:prefix-action}, $h$ preserves the last step $\nu\to\lambda$ and acts on the prefix $T$ by $\Rrep_\nu(h)$.
+After the gate $\Split$, the registers therefore hold the pair $(\lambda,\nu)$, which $\pi$ leaves unchanged, and a vector $\ket{T,i}$ on which $\pi$ acts as in~\eqref{eq:ind-action} with $m=d$ and $\alpha=\nu$: the space at cut~(c) is the direct sum of the induced representations $\Ind_{S_{d-1}}^{S_d}V_\nu$ over all $\nu$ with $\lambda\to\nu$.
+
+\emph{From (c) to (d): the induced transform decomposes each summand.}
+For any $m$ and $\alpha\vdash m-1$, combining~\eqref{eq:ind-action}, \eqref{eq:uind-matrix} and~\eqref{eq:prefix-action} with the relation $t^{(m)}_{\pi(i)}h=\pi\,t^{(m)}_i$ gives
+\begin{equation}
+  \Uind{m}^\alpha\bigl(\pi\cdot\ket{T,i}\bigr)
+  =\bigoplus_{\mu}\sqrt{\frac{d_\mu}{m\,d_\alpha}}\;
+     \Rrep_\mu\bigl(t^{(m)}_{\pi(i)}h\bigr)\ket{T\to\mu}
+  =\Bigl(\bigoplus_{\mu}\Rrep_\mu(\pi)\Bigr)\Uind{m}^\alpha\ket{T,i},
+  \label{eq:U-intertwines}
+\end{equation}
+where $\mu$ ranges over the diagrams of size $m$ with $\alpha\to\mu$.
+For $m=d$ and $\alpha=\nu$ this shows that, at cut~(d), $\pi$ acts on the output tableau by $\Rrep_\mu(\pi)$ and fixes $(\lambda,\nu)$, and the labels that accompany a given shape $\mu$ form the set $B_{\lambda\mu}$.
+
+\emph{Unitarity.}
+The gate $\Eop_\lambda$ applies a unitary to the tableau for each letter, $\Split$ is a bijection between orthonormal bases, and the induced transform is unitary (\cref{lem:induced-unitary}).
+\end{proof}
+
+Both circuits of \cref{thm:cg} have a cost polynomial in $d$; for diagrams with few cells below the first row, \cref{cor:compressed-cg} gives a third circuit, whose cost is polylogarithmic in $d$.

@@ -1,0 +1,60 @@
+\section{Applications}
+\label{sec:applications}
+
+\subsection{Efficient simulation of random permutations}
+\label{sec:simulation}
+
+How efficiently can we simulate $t$ quantum queries to the \emph{same} uniformly random permutation $\pi\in S_d$ without storing its table?
+The algorithm can interleave arbitrary operations with calls to $\ket i\mapsto\ket{\pi(i)}$ and its inverse.
+
+The Fourier approach~\cites[Appendix~E]{GrinkoYoshida2025}[Section~4]{FoxmanEtAl2026} purifies the choice of $\pi$ in a basis indexed by pairs of standard tableaux $P,Q$ of the same shape $\lambda$,
+\begin{equation}
+  \ket{P,Q}\ \longleftrightarrow\
+  \sqrt{\frac{d_\lambda}{d!}}\sum_{\pi\in S_d}
+    \bra Q\Rrep_\lambda(\pi)\ket P\,\ket\pi .
+  \label{eq:permutation-memory}
+\end{equation}
+The uniform superposition corresponds to the unique pair of shape $(d)$.
+For a forward query, $\CGop^\lambda$ couples $P$ to the input letter, producing a tableau $P'$ of shape $\mu$ and a label $\nu\in B_{\lambda\mu}$.
+Since $B_{\lambda\mu}=B_{\mu\lambda}$, applying $(\CGop^\mu)^\dagger$ to $Q$ and the same $\nu$ gives a tableau $Q'$ of shape $\mu$ and the output letter.
+The factor $\sqrt{d_\lambda/d_\mu}$ in~\eqref{eq:reciprocity} accounts for the change of normalization.
+For an inverse query we swap the tableaux before and after the update since $\Rrep_\lambda(\pi^{-1})=\Rrep_\lambda(\pi)^\top$.
+
+Each query moves at most one cell, so after $s$ queries $d-\lambda_1\le K_s=\min\{s,d-1\}$.
+Using \cref{cor:compressed-cg} with cutoffs $K_s$ and $K_{s+1}$ for the forward and adjoint CG transforms would cost $\softO((s+1)^3)$ gates for the next query.
+At precision $\eps/(2t)$ per transform, the costs sum to $\softO(t^4)$ gates and the errors to at most $\eps$.
+We leave open whether one can update the tableaux directly in $\softO(s+1)$ gates per query, avoiding the conversion back to words in \cref{fig:compressed-cycle}.
+
+\subsection{Representation-theoretic multiplicities}
+\label{sec:multiplicities}
+
+Let $\Pi_W$ project orthogonally onto an $S_d$-invariant subspace $W\subseteq\cH_{d,n}$.
+Since $\Pi_W$ commutes with the action of $S_d$, \cref{thm:main} gives
+\begin{equation}
+  \Sch^{(d,n)}\Pi_W\bigl(\Sch^{(d,n)}\bigr)^\dagger
+  =\bigoplus_\lambda \id_{V_\lambda}\otimes M_\lambda,
+  \qquad
+  \operatorname{rank} M_\lambda=\dim\Hom_{S_d}(V_\lambda,W).
+  \label{eq:multiplicity-projector}
+\end{equation}
+To measure $M_\lambda$ on the vacillating tableau, append a fixed standard tableau of shape $\lambda$ and apply the inverse Schur transform.
+Perform the projective measurement $\{\Pi_W,\id-\Pi_W\}$ and apply the Schur transform again.
+The standard tableau returns unchanged, and each copy of $V_\lambda$ contributes one to the rank.
+
+For $W\cong V_\alpha\otimes V_\beta$ with $\alpha,\beta\vdash d$, this rank is the Kronecker coefficient $g(\alpha,\beta,\lambda)$~\cite{BravyiEtAl2024,IkenmeyerSubramanian2025}.
+Set $a=d-\alpha_1$ and $b=d-\beta_1$.
+By \cref{lem:shapes}, we can embed the two factors in blocks of $a$ and $b$ letters by fixing vacillating tableaux ending at $\alpha$ and $\beta$, respectively.
+An empty block carries the trivial irrep, and $g=0$ if $d-\lambda_1>a+b$.
+To test membership in $W$, apply the Schur transform to each block, write the joint test for the two paths into a single flag qubit and undo both transforms.
+Measuring only the flag preserves coherence within each outcome.
+On compressed tableaux the entire measurement to precision $\eps$ costs $\softO((a+b+1)^3)$ gates by \cref{thm:main}.
+\Cref{sec:cg-examples} shows how one copy can be a superposition of paths.
+
+For restriction coefficients, take $W$ to be the Weyl module of $\mathrm{GL}(d)$ of shape $\eta\vdash n$ with at most $d$ rows, restricted to permutation matrices.
+Apply the ordinary Schur transform~\cite{BurchardtEtAl2025}, test for a fixed $S_n$ tableau of shape $\eta$ and undo the transform.
+This selects one copy of $W$.
+Our transform replaces the Fourier transform over $S_d$ in~\cite[Example~A.7 of the full version]{ChristandlEtAl2026}, so both changes of basis cost only polylogarithmically many gates in $d$ for fixed $n$.
+
+For a maximally mixed input on $W$, we observe $\lambda$ with probability $d_\lambda\operatorname{rank}M_\lambda/\dim W$~\cite{LaroccaHavlicek2025}.
+Sampling alone can therefore miss a nonzero multiplicity.
+For example, the trivial irrep occurs once in $V_\alpha\otimes V_\alpha$ by Schur's lemma and self-duality, yet its probability is only $1/d_\alpha^2$.

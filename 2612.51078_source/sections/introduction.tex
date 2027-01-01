@@ -1,0 +1,70 @@
+\section{Introduction}
+\label{sec:intro}
+
+Schur--Weyl duality relates two actions on a register of qudits: a unitary applied to every qudit simultaneously, and a permutation of the qudits.
+Each action generates the commutant of the other, and the \emph{quantum Schur transform} is the change of basis in which the two actions affect separate registers.
+Bacon, Chuang and Harrow gave an efficient circuit for it as a cascade of Clebsch--Gordan (CG) transforms, each of which couples one more qudit to an irreducible representation (irrep) of the unitary group~\cite{BaconChuangHarrow2006,BaconChuangHarrow2007}.
+Its applications include spectrum estimation, compression and communication protocols~\cite{Harrow2005Thesis}, and spectrum testing~\cite{ODonnellWright2015}.
+
+Subsequent work extended the Schur transform in two directions.
+For qudits of large dimension, Krovi proposed a transform based on Fourier transforms over permutation modules~\cite{Krovi2019}, and Burchardt et al.\ corrected its last step and gave a variant of the Bacon--Chuang--Harrow cascade that stores compressed Gelfand--Tsetlin patterns~\cite{BurchardtEtAl2025}.
+For other pairs of commuting actions, the mixed Schur transform lets some of the qudits transform under the complex conjugate unitary, so that walled Brauer diagrams replace permutations in the commutant~\cite{Nguyen2023,GrinkoBurchardtOzols2023}; see also~\cite{FeiTimmermanHayden2023}.
+A closely related transform is the quantum Fourier transform over the symmetric group, which Beals constructed recursively along the chain of smaller symmetric groups~\cite{Beals1997}.
+Its induction step, made explicit in recent constructions~\cite{BruinsmaGrinkoOzols2026,RajakumarRathoreZhou2026}, is our main subroutine.
+
+In this paper we replace the unitary group by its subgroup of permutation matrices.
+We regard the basis states of a qudit as the letters of an alphabet and those of the register as words, on which the symmetric group acts by applying the same permutation to every letter.
+An operator commutes with all such relabelings exactly when its matrix entries depend only on which letters of the input and output words are equal.
+The commutant is therefore spanned by diagrams that are set partitions of the input and output positions, where each block requires its letters to agree.
+These diagrams form the \emph{partition algebra}, which Jones and Martin introduced in the study of the Potts model~\cite{Jones1994,Martin1994}; its image on words is exactly this commutant~\cite{HalversonRam2005}.
+
+A Schur transform for this pair is a change of basis after which the symmetric group acts on one register and the partition algebra on another.
+Chen et al.\ constructed bases for the irreducible modules of the partition algebra in their work on unitary designs~\cite[Theorem~IV.2]{ChenEtAl2024}.
+Foxman, Nehoran and Ding gave quantum Fourier transforms for the partition algebra acting on itself and posed the corresponding Schur transform on words as an open direction~\cite[Section~1.4.1]{FoxmanNehoranDing2026}.
+The natural strategy is that of Bacon, Chuang and Harrow: add one letter at a time, using a CG transform that couples an irrep of the symmetric group to its defining permutation representation on a single letter.
+In contrast to the unitary case, this coupling is not multiplicity-free: the same irrep can occur several times in the product, and the transform has to choose a basis among its copies.
+Harrow's CG transform for general finite groups stores each multiplicity as a vector in an invariant subspace rather than as a computational label~\cite[Section~8.1.3]{Harrow2005Thesis}.
+The same coupling governs each query to the Fourier-basis compressed oracle for random permutations, where its efficient implementation was left open~\cite{GrinkoYoshida2025}.
+
+\begin{center}
+\textit{Is there an efficient quantum circuit for the Schur transform of the symmetric group and the partition algebra, and can its cost be made polylogarithmic in the size of the alphabet?}
+\end{center}
+
+\subsection{Main results}
+\label{sec:results}
+
+We answer both parts of this question in the affirmative.
+\Cref{thm:cg,thm:main} state our two results formally, and \cref{tab:resources} lists the resources of every circuit.
+The bounds below hold up to factors polylogarithmic in the word length, the alphabet size and the inverse error.
+
+\paragraph{Clebsch--Gordan transform.}
+Our first result is a unitary that couples an arbitrary irrep of the symmetric group to its defining representation and decomposes the product into irreps, with an explicit label for each copy (\cref{sec:letter}).
+Irreps of the symmetric group correspond to Young diagrams: restricting an irrep to the subgroup that fixes one letter removes a cell from its diagram, and inducing back adds a cell.
+The intermediate diagram labels the copy.
+The letter controls the action of a permutation on the tableau register, turning the product into an induced representation (\cref{fig:l-step}).
+The induction step of the Fourier transform then decomposes this representation.
+Storing a tableau as its full sequence of diagrams gives a gate count and depth quadratic in the alphabet size (\cref{sec:full-path-app}).
+Storing the coordinates of its cells and performing Beals's induction step with oblivious amplitude amplification~\cite{RajakumarRathoreZhou2026} lowers the exponent to three halves (\cref{sec:coordinates}).
+Both circuits use linearly many ancilla qubits.
+
+\paragraph{Schur transform for the partition algebra.}
+Starting from the trivial representation, we couple one letter at a time (\cref{sec:cascade}).
+The symmetric group acts on the final standard Young tableau, and the partition algebra acts on the sequence of diagrams visited along the way, called a vacillating tableau.
+The cascade uses one CG transform per letter and reuses the same ancillas.
+
+For large alphabets we give a second circuit for the same unitary (\cref{sec:compressed}).
+It stores only the cells below the first row and makes two passes over the word.
+The first pass relabels the letters, and the second merges long runs of first-row rotations into trees of logarithmic depth.
+The gate count and depth are cubic in the word length and the ancilla count is linear, with only a polylogarithmic dependence on the alphabet size.
+
+\paragraph{Lean formalization.}
+We formalized the algebraic statements of \cref{thm:cg,thm:main} in Lean~4 with Mathlib as \texttt{cg\_spec} and \texttt{schur\_spec}.
+The proofs cover the ideal circuits on encoded inputs, including the two-pass circuit and \cref{cor:compressed-cg}.
+Qubit encodings, arithmetic, gate synthesis and the asymptotic resource bounds lie outside the formalization.
+The proofs and a guide to the paper are at \url{https://github.com/dgrinko/partition-schur-transform}.
+
+\paragraph{Related work.}
+Halverson and Ram showed that the Jucys--Murphy elements of the partition algebra have an eigenbasis indexed by vacillating tableaux~\cite{HalversonRam2005}, and Enyang gave explicit seminormal matrices~\cite{Enyang2013Seminormal}.
+\Cref{sec:properties} shows that our basis is adapted to the same chain of algebras.
+Our CG transform covers only the defining representation: for two general irreps the multiplicities are Kronecker coefficients, and whether they count natural combinatorial objects is a long-standing open question~\cite{BravyiEtAl2024}.
+Partition diagrams also span the permutation-equivariant linear layers of machine learning~\cite{MaronEtAl2019,PearceCrump2024,GodfreyEtAl2023}, which our transform block-diagonalizes.

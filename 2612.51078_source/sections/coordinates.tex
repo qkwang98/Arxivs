@@ -1,0 +1,80 @@
+\section{Beals induction with oblivious amplitude amplification}
+\label{sec:coordinates}
+
+The full-path circuit of \cref{sec:full-path-app} stores a diagram for each prefix of the tableau.
+In this appendix we store just the coordinates of the entries.
+An adjacent transposition then reads only two cells, so a cycle costs $\softO(d)$ gates.
+The difficulty is that Beals's induction step produces the desired tableau together with a copy of the input letter~\cites{Beals1997}[Section~4]{BruinsmaGrinkoOzols2026}.
+Erasing the letter one value at a time would bring the cost back to $\softO(d^2)$.
+Following Rajakumar, Rathore and Zhou~\cite[Theorem~4.2]{RajakumarRathoreZhou2026}, we erase it in $O(\sqrt d)$ calls to the induction step and its inverse.
+This gives the $\softO(d^{3/2})$ bound in \cref{thm:cg}(b).
+
+\paragraph{From a tableau to a prefix.}
+We store the row and column of each entry of $P\in\Path(\lambda)$ and the row lengths of $\lambda$, using $\softO(d)$ qubits.
+To implement $\Eop_\lambda$, we apply $Y_1,\ldots,Y_{d-1}$ in this order, as in \cref{sec:full-path}.
+For $i\le j$, the gate $Y_j$ acts by the transposition $s_j$ of~\eqref{eq:young}.
+We reversibly sort the two cells containing $j$ and $j+1$, keeping one bit for their order.
+The matrix in~\eqref{eq:young} acts on this bit, after which we undo the sorting.
+If the two entries cannot be exchanged, only the sign in~\eqref{eq:young} is needed.
+
+After $\Eop_\lambda$ the tableau has the form $T\to\lambda$.
+Suppose that $d$ occupies the last cell of row $a$.
+The gate $\Split$ moves $a$ into a record register, erases the column index using $\lambda_a$ and decrements $\lambda_a$.
+This leaves the prefix $T$ of shape $\nu$ with a blank last cell.
+We retain a copy of $\nu$ throughout induction and encode the letter $i$ as a digit in $\{0,1,\ldots,d\}$, reserving $0$ for the output.
+
+\paragraph{Producing the tableau.}
+Starting from $T\in\Path(\nu)$, the forward circuit adds the entry $d$ in superposition over all addable cells of $\nu$.
+By~\eqref{eq:star} the resulting state is $\sum_{\mu:\nu\to\mu}\sqrt{d_\mu/(d\,d_\nu)}\,\ket{T\to\mu}$, with the stored shape updated to $\mu$.
+We then apply $\Rrep_\mu(t_i)$, controlled by the digit, using the adjacent transpositions in reverse order to those in $\Eop_\lambda$.
+By~\eqref{eq:uind-matrix} the registers now hold $\ket i\otimes\Uind{d}^\nu\ket{T,i}$.
+Different letters can contribute to the same output tableau, so we cannot recover $i$ from the tableau to erase the digit.
+
+\paragraph{Erasing the digit.}
+We choose the amplitude of the digit $0$ so that an integer number of amplification rounds suffices for every input.
+Set $k=\lceil\sqrt d\,\rceil$ and $\theta=\pi/(4k+2)$, and choose a unitary $M$ on the digit register with
+\begin{equation}
+  M^\dagger\ket0=\sqrt{1-d\sin^2\theta}\;\ket0+\sin\theta\sum_{i=1}^d\ket i .
+  \label{eq:mix}
+\end{equation}
+The right-hand side is a unit vector since $d\sin^2\theta\le d\,\theta^2<\pi^2/16$.
+Write $A$ for the forward circuit followed by $M$, and let $\Pi_0$ and $\Pi_{\rm in}$ project onto digit $0$ and onto the valid initial states of the forward circuit, respectively.
+On the input subspace let $V$ denote the isometry $\ket{T,i}\mapsto\ket0\otimes\Uind{d}^\nu\ket{T,i}$, suppressing the unchanged copy of $\nu$.
+For every $v$ in that subspace,
+\begin{equation}
+  \Pi_0 A v=\sin\theta\,Vv,\qquad
+  \Pi_{\rm in}A^\dagger \Pi_0 A v=\sin^2\theta\,v .
+  \label{eq:induction-success}
+\end{equation}
+The first identity holds because $\bra0M\ket i=\sin\theta$ for every letter.
+Taking the adjoint of the restricted map $\Pi_0 A|_{\operatorname{im}\Pi_{\rm in}}=\sin\theta\,V$ and composing it with the map itself gives the second identity, since $V^\dagger V=\id$.
+
+For a unit input $v$, the vector $Av$ thus makes angle $\theta$ with the component orthogonal to the target subspace.
+The product of reflections $-A(\id-2\Pi_{\rm in})A^\dagger(\id-2\Pi_0)$ rotates $Av$ towards $Vv$ by $2\theta$ in their common plane~\cite[Lemma~4.1 and Theorem~4.2]{RajakumarRathoreZhou2026}.
+Neither reflection depends on $v$.
+After $k$ rounds the angle is $(2k+1)\theta=\pi/2$, so the ideal circuit outputs $Vv$ exactly.
+
+For a single CG transform, we use the retained control $\lambda$ and the label $\nu$ to erase $a$.
+In the cascade we keep $a$ and compare the output shape $\mu$ with $\nu$ to find the row $b$ of the added cell.
+Removing that cell from $\mu$ recovers $\nu$, so we can erase its copy and retain only the record $(a,b)$ of~\eqref{eq:row-record}.
+
+\paragraph{Cost and precision.}
+Each controlled cycle uses $O(d)$ adjacent transpositions.
+To prepare~\eqref{eq:mix}, we rotate $\ket0$ against each of the $d$ letters in turn, transferring amplitude $\sin\theta$ to each letter.
+The squared amplitude remaining at $\ket0$ is always at least $1-\pi^2/16$.
+To add the last cell, we compute the growth probabilities~\eqref{eq:growth} of the addable cells of $\nu$ and prepare their square roots from the blank code by a single reflection, as in \cref{sec:cg-cost}.
+
+The reflection for $\Pi_0$ tests a single digit.
+For $\Pi_{\rm in}$ we check that the digit is a letter, the last cell is blank, the stored shape agrees with the copy of $\nu$ and the work registers are initialized.
+We also check that the first $d-1$ entries form a standard tableau of shape $\nu$.
+Sorting the cells by row and then by column within each row lets us check that row $r$ has exactly the columns $1,\ldots,\nu_r$ in order of increasing entry.
+Sorting by column and then by row lets us check the column inequalities.
+We undo both sorts using separate workspace.
+The two tests and the shape updates cost $\softO(d)$ gates.
+
+The amplification uses $2k+1$ calls to $A$ or $A^\dagger$ in all.
+Including $\Eop_\lambda$, there are $O(d^{3/2})$ rotations.
+We use a fixed default angle for invalid control values and $O(\log(2d/\eps))$ bits of precision, including guard bits, to approximate each rotation within $\eps/(Cd^{3/2})$ for a sufficiently large constant $C$.
+The total error is at most $\eps$ by the composition bound in \cref{sec:notation}.
+Each call uses $\softO(d)$ gates and reuses the same $\softO(d)$ ancilla qubits.
+This gives gate count and depth $\softO(d^{3/2})$ for the CG transform and $\softO(nd^{3/2})$ for its cascade with error $\eps/n$ per letter.
